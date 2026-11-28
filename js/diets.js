@@ -492,7 +492,7 @@ function vDiets(parts) {
   /* View Diet of a version: the phone's own page; on the iPad it takes the species' place on the right, with Back to it */
   if (parts[2] === 'v' && spId) {
     if (isPhone()) return paneVersion(spId, +parts[3], { cls: 'pane--fill', back: `#/diets/${spId}` });
-    return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? null : spId }) + paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` });
+    return oneFab(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? null : spId }), paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` }));
   }
   if (isPhone()) {
     if (asgId) return paneDiet(asgId, { cls: 'pane--fill', back: '#/diets' });
@@ -506,10 +506,16 @@ function vDiets(parts) {
   if (a && a.sp === sp) S.lvl[sp] = a.level === 'species' || ended(a) ? 'species' : a.level;
   if (S.land === 'diets' && (!spId || a)) {
     const pickd = a || dietsFor(S.dKind)[0] || null;
-    return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null }) + (pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
+    return oneFab(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null }), pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
   }
-  return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? (a ? a.id : null) : sp })
-    + (a ? paneDiet(a.id, { cls: 'pane--fill pane--dcol', wide: isLand(), back: `#/diets/${sp}` }) : paneSpecies(sp, { cls: 'pane--fill' }));
+  return oneFab(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? (a ? a.id : null) : sp }),
+    a ? paneDiet(a.id, { cls: 'pane--fill pane--dcol', wide: isLand(), back: `#/diets/${sp}` }) : paneSpecies(sp, { cls: 'pane--fill' }));
+}
+/* iPad split (owner, 28 Nov 2026: "why two Raise Request options"): when the right side has its own Raise Request (the species or diet
+   picked, so it comes filled in), the list's New Request goes; where the right side has none, New Request stays */
+function oneFab(home, detail) {
+  if (!/class="az-fab[^"]*\bdfab\b/.test(detail)) return home + detail;
+  return home.replace(/<a class="az-fab az-fab--pill dfab[^"]*" href="#\/new\?dept=diet">[\s\S]*?<\/a><\/section>$/, '</section>').replace(/^<section class="pane has-fab /, '<section class="pane ') + detail;
 }
 /* a change has its own page on the phone (from a diet's history on the iPad it opens in a side sheet) */
 function vHistory(parts) {
