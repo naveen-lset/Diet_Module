@@ -239,6 +239,12 @@ const onDay = s => { const t = dayText(s); return t === 'today' || t === 'tomorr
 /* a request's days (owner, 20 Nov 2026: "one day, a particular week or different dates"): r.dates, or the one r.date of older requests */
 const reqDates = r => (r.dates && r.dates.length ? [...r.dates] : r.date ? [r.date] : []).sort();
 const runOf = ds => ds.length > 1 && ds.every((x, i) => !i || daysBetween(ds[i - 1], x) === 1);
+/* (owner, 30 Nov 2026: "Several Days is not working properly") a request of the new types runs every day from its start to its end, or only on
+   the days picked one by one (r.dates, Several Days); the runs are the unbroken stretches of those days */
+const dayRun = (a, b) => { const out = []; for (let x = a; x && b && x <= b; x = addDays(x, 1)) out.push(x); return out; };
+const runsOf = ds => [...ds].sort().reduce((o, x) => { const l = o[o.length - 1]; if (l && daysBetween(l[l.length - 1], x) === 1) l.push(x); else o.push([x]); return o; }, []);
+const runDays = r => (r.dates && r.dates.length) || r.kind === 'skip' ? reqDates(r) : dayRun(r.start, r.end);
+const gapDays = ds => ds.length > 1 && !runOf([...ds].sort());
 /* days in words: one day ("tomorrow", "Mon 23 Nov"), a run ("Mon 23 – Sun 29 Nov"), or a list ("21, 23 and 25 Nov") */
 function datesText(ds) {
   ds = [...ds].sort(); if (!ds.length) return ''; if (ds.length === 1) return dayText(ds[0]);
@@ -316,6 +322,9 @@ const reachedHN = r => isDiet(r) && r.events.some(e => e.kind === 'approved');
 /* the last day of a diet request, and the day it was asked to start */
 const reqEnd = r => r.kind === 'skip' ? (reqDates(r).slice(-1)[0] || r.date) : r.end;
 const reqStartAsked = r => r.reqStart || r.start || (r.kind === 'skip' ? reqDates(r)[0] : null);
+/* the first day the kitchen can start: the asked day, or today when the approvals came after it (food can't change on a day that has gone) */
+const kFirstDay = r => { const a = reqStartAsked(r); return a && a < TODAY ? TODAY : a; };
+const LATE_APPROVAL = 'Approved after the requested date';
 const kOverdue = r => r.state === 'waitstock' && !!r.wait && r.wait.until < TODAY;
 /* why the kitchen delays: chosen from a list (Sourav's Diet Tab, 30 Sep 2026) */
 const KDELAY_REASONS = [['Item Not In Stock', 'inventory_2'], ['Supplier Delay', 'local_shipping'], ['Kitchen Staff Unavailable', 'group_off'], ['Equipment Not Ready', 'build'], ['Preparation Time Needed', 'timer']];
@@ -440,14 +449,19 @@ function act(r, kind, uid, x = {}) {
     /* the kitchen has the job; nothing in the food has changed yet */
     case 'ack': ev('acked'); r.state = 'acked'; break;
     /* the kitchen says when it starts: the requested day, or a later one with a reason (both days are kept); the end date does not move */
+    /* (30 Nov 2026, proposed) approved after the asked day: the earliest start is today, and the reason says so by itself */
     case 'schedule': {
-      const asked = reqStartAsked(r), end = reqEnd(r);
-      if (!x.date || x.date < asked) throw new Error('The start date can\'t be before the requested date');
+      const asked = reqStartAsked(r), end = reqEnd(r), first = kFirstDay(r);
+      if (end && end < TODAY) throw new Error('The dates have passed');
+      if (!x.date || x.date < first) throw new Error(first > asked ? 'The start date can\'t be before today' : 'The start date can\'t be before the requested date');
       if (end && x.date > end) throw new Error('The start date has to be on or before the end date');
-      if (x.date > asked && !x.reason) throw new Error('Say why it starts later');
-      ev('scheduled', { date: x.date, req: asked, reason: x.date > asked ? x.reason : '', note: (x.note || '').trim() });
+      const why = x.date > asked ? (x.reason || (x.date === first ? LATE_APPROVAL : '')) : '';
+      if (x.date > asked && !why) throw new Error('Say why it starts later');
+      ev('scheduled', { date: x.date, req: asked, reason: why, note: (x.note || '').trim() });
       r.reqStart = asked; r.cstart = x.date;
       if (r.kind === 'skip') { const ds = reqDates(r).filter(dd => dd >= x.date); r.date = ds[0]; if (ds.length > 1) r.dates = ds; else delete r.dates; }
+      /* days picked one by one: those from the confirmed day on; the change starts on the first of them */
+      if (r.kind !== 'skip' && r.dates && r.dates.length) { r.dates = reqDates(r).filter(dd => dd >= x.date); r.start = r.dates[0]; r.state = 'scheduled'; break; }
       r.start = x.date; r.state = 'scheduled'; break;
     }
     /* Updated: the temporary change goes in from the confirmed day to the end date, beside the original diet (a time-bound diet, or the
@@ -455,7 +469,14 @@ function act(r, kind, uid, x = {}) {
     case 'update':
       if (planOf(r).block) throw new Error(planOf(r).block);
       if (r.base && diet(r.base)) r.before = JSON.parse(JSON.stringify(diet(r.base).meals));
-      applyApproval(r, at, uid); ev('updated'); r.state = 'updated'; break;
+      /* days picked one by one: one time-bound diet, set for each unbroken stretch of the days (Kitchen & Diet plans have one start and end) */
+      if (r.kind !== 'skip' && r.dates && r.dates.length) {
+        const runs = runsOf(reqDates(r)), st = r.start, en = r.end;
+        r.start = runs[0][0]; r.end = runs[0][runs[0].length - 1]; applyApproval(r, at, uid); r.start = st; r.end = en;
+        const made = D.assigns.filter(a => a.req === r.id);
+        runs.slice(1).forEach(run => made.forEach(a => D.assigns.push({ ...a, id: 'AS-' + (D.assigns.length + 1), start: run[0], end: run[run.length - 1] })));
+      } else applyApproval(r, at, uid);
+      ev('updated'); r.state = 'updated'; break;
     case 'delay': ev('delayed', { until: x.until, reason: x.reason, note: (x.note || '').trim() }); r.state = 'delayed'; r.delay = { until: x.until, reason: x.reason, note: (x.note || '').trim() }; break;
     case 'reject': ev('rejected', { reason: x.reason.trim() }); r.state = 'rejected'; break;
     case 'cancel': ev('cancelled', { reason: x.reason.trim() }); r.state = 'cancelled'; break;
@@ -465,7 +486,7 @@ function act(r, kind, uid, x = {}) {
     case 'reopen': ev('reopened', { reason: x.reason.trim() }); r.state = 'in_progress'; break;
     case 'kdelay':
       if (!x.until || x.until <= TODAY) throw new Error('Choose a day after today');
-      if (!x.reason) throw new Error('Choose why');
+      if (!x.reason) throw new Error('Choose a reason');
       ev('kdelay', { until: x.until, reason: x.reason, note: (x.note || '').trim() }); r.wait = { until: x.until, reason: x.reason, note: (x.note || '').trim() }; r.state = 'waitstock'; break;
     case 'nostock':   /* older demo data only: the kitchen no longer reports a substitute */
       if (!x.item) throw new Error('Choose the item');

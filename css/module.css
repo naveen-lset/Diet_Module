@@ -329,7 +329,9 @@ body.fill .device{position:fixed;top:env(safe-area-inset-top,0px);right:env(safe
 
 /* form */
 .az-section{gap:16px}
-.az-section__title{justify-content:space-between}
+/* (owner, 30 Nov 2026: "spacing was too much here") the title is an h2: drop the browser's 0.83em margins, so the section keeps the design
+   system's 12 px padding above the title and its 16 px gap below it (they had made 25 px and 29 px) */
+.az-section__title{justify-content:space-between;margin:0}
 .az-section__title small{font:var(--t-body-regular);color:var(--neutralSecondary)}
 .az-input{width:100%;text-align:left;cursor:pointer}
 .az-input input,.az-input textarea{flex:1;min-width:0;border:0;background:none;outline:none;font:var(--t-minor-regular);color:var(--OnSurfaceVariant);height:100%}
@@ -1970,7 +1972,7 @@ button.step{cursor:pointer}
 .why-c{height:auto;min-height:40px;padding:8px 14px;gap:6px;border-radius:var(--r-full);font:var(--t-body-medium);transition:background-color .2s,color .2s,transform .14s var(--ease-sheet)}
 .why-c:active{transform:scale(.96)}
 .why-more{background:transparent;color:var(--OnPrimaryContainer);padding-left:8px}
-.why-t{margin-top:4px}
+.why-t{margin-top:0}
 
 /* ---- the Request page as the Hub's Incident record ---- */
 .req-b .rhd{background:var(--OnPrimaryContainer);color:var(--white);padding:4px 16px 16px;display:flex;flex-direction:column;gap:8px}
@@ -2806,8 +2808,29 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .rvw{flex:none;border-radius:var(--r-12);overflow:hidden;background:var(--white)}
 .rvw .rq2-row:first-child{border-top:0}
 .rvw .rq2-row__v > b{display:block;font:500 16px/22px var(--font);color:var(--neutralPrimary)}
-.rvw .rq2-row__v > .sub,.rvw .rq2-row__v > p.sub{display:block;margin-top:2px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
-.rvw .rq2-row__h .az-flag{margin-right:-16px}
+.rvw .rq2-row__v > .sub{display:block;margin-top:2px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+/* (owner, 30 Nov 2026: "Relook into the Review Request, see icons and all")
+   - icons and labels in the form's section-title colour, not #000;
+   - the 34 px priority flag no longer makes its header taller than the icon (it sat 7 px above its label);
+   - the note in 14/20 (the subtext token's line-height is 1, so its lines touched);
+   - people as in the form's Approval: 36 px Secondary avatars, name and role centred on them */
+.rvw .rq2-row > .az-i,.rvw .rq2-row__h > b{color:var(--OnSurfaceVariant)}
+.rvw .rq2-row__h .az-flag{margin:-7px -16px -7px 0}
+.rvw .rq2-row__v > p.sub{display:block;margin-top:4px;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw-type{display:flex;align-items:center;gap:12px}
+.rvw-type .az-i{margin:0}
+.rvw-type .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rvw-type b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw-type .sub{font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw-what{display:flex;flex-direction:column;gap:12px}
+.rvw-what .fe-diet .az-i{margin:0}
+.rvw-what .dpick__i{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.rvw-stop b{display:block;font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw-stop .sub{display:block;margin-top:2px;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw .rq2-row__v .rperson{align-items:center;gap:12px}
+.rvw .rq2-row__v .rperson .az-avatar{width:36px;height:36px;flex:none;font:500 14px/1 var(--font);background:var(--Secondary);color:var(--white)}
+.rvw .rq2-row__v .rperson b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw .rq2-row__v .rperson .grow > span{font:400 14px/20px var(--font);color:var(--neutralSecondary)}
 .rvw-diet{display:flex;align-items:center;gap:12px}
 .rvw-diet .davatar{width:40px;height:40px}
 .rvw-diet .grow{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
@@ -2824,3 +2847,40 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .dfdates{gap:12px}
 #f-stop .az-segment{margin-bottom:12px}
 @media (max-width: 380px){.dfdates{grid-template-columns:1fr}}
+
+/* (owner, 30 Nov 2026) Diet and What Changes in one section: the diet card says its kind and animals; a tap changes the diet when there are several */
+.dpick{width:100%;text-align:left}
+#f-stop [data-fx]{display:flex;flex-direction:column;gap:16px}
+.dpick--btn{cursor:pointer;transition:transform .14s var(--ease-sheet)}
+.dpick--btn:active{transform:scale(.985)}
+.dpick .dpick__i{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.dpick .lnk{flex:none;gap:0}
+.dpick .lnk .az-i{color:var(--OnPrimaryContainer)}
+.fe-cap{display:flex;align-items:center;gap:8px;margin:0 2px 4px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.fe-cap .lnk{flex:none}
+/* (owner, 30 Nov 2026, option B) the Requests chip row: whose requests as a dropdown chip, a divider, then the status chips */
+.hdrow__tabs{display:flex;gap:12px;flex:none}
+.az-chip.az-chip--drop{background:var(--white);color:var(--OnPrimaryContainer);box-shadow:inset 0 0 0 1px var(--OutlineVariant);font:var(--t-body-medium);gap:2px;padding:6px 4px 6px 10px}
+.az-chip--drop .az-i{font-size:20px;margin:0}
+.az-chips__div{flex:none;width:1px;align-self:stretch;margin:4px 0;background:var(--OutlineVariant)}
+.menu-scrim .az-menu--left{transform-origin:top left}
+
+/* (owner, 30 Nov 2026: "this page needs more improvement, do all places") the food sheet: the food field first (Replace, Add); the amount
+   centred between − and + (the unit hangs to the right, so the number itself sits in the middle); was → now with the change in % */
+.qfood{margin-bottom:4px}
+.qbig{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:12px;width:100%;max-width:320px;margin:0 auto}
+.qbig__b[disabled]{opacity:.38;cursor:default;transform:none}
+.qbig__v{display:flex;justify-content:center;min-width:0}
+.qbig__n{position:relative;display:inline-flex;align-items:baseline}
+.qbig__n{display:inline-grid}
+.qbig__m,.qbig__n input{grid-area:1/1;font:600 40px/48px var(--font)}
+.qbig__m{visibility:hidden;white-space:pre;padding:0 2px}
+.qbig__v .qbig__n input{width:0;min-width:100%;text-align:center}
+.qbig__n .qbig__u{position:absolute;left:100%;bottom:6px;margin-left:4px;white-space:nowrap}
+.qwas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.qwas s{color:var(--neutralSecondary)}
+.qwas > .az-i{color:var(--Outline)}
+.qwas b{color:var(--OnSurfaceVariant)}
+.qwas__p{font:var(--t-body-medium);color:var(--OnPrimaryContainer)}
+.qwas--bad{color:var(--Error)}
+.qpct .az-chip[aria-pressed="true"]{background:var(--Primary, #006D35);color:#fff}
