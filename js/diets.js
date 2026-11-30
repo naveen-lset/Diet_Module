@@ -102,7 +102,7 @@ const openReqs = () => D.requests.filter(r => isDiet(r) && visibleTo(r, me()) &&
 const isKitchen = () => onTeam({ dept: 'diet' }, me());
 const kitTodoN = () => D.requests.filter(r => kitchenTodo(r) && visibleTo(r, me())).length;
 const recentlyChanged = id => D.history.some(h => h.diet === id && h.at.slice(0, 10) >= addDays(TODAY, -7) && (h.lines || []).length);
-const dietTabs = cur => `<div class="az-tabs" role="tablist">${thumb(true)}${(isKitchen() ? [['requests', 'To Update'], ['diets', 'Diets']] : [['species', 'Species Wise'], ['diets', 'Diet Wise'], ['requests', 'Requests']]).map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${cur === k}" onclick="homeTab('${k}')">${l}${k === 'requests' && (isKitchen() ? kitTodoN() : openReqs()) ? `<span class="tabn">${isKitchen() ? kitTodoN() : openReqs()}</span>` : ''}</button>`).join('')}</div>`;
+const dietTabs = cur => `<div class="az-tabs" role="tablist">${thumb(true)}${(isKitchen() ? [['requests', 'Kitchen Requests'], ['diets', 'Diets']] : [['species', 'Species Wise'], ['diets', 'Diet Wise'], ['requests', 'Requests']]).map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${cur === k}" onclick="homeTab('${k}')">${l}${k === 'requests' && (isKitchen() ? kitTodoN() : openReqs()) ? `<span class="tabn">${isKitchen() ? kitTodoN() : openReqs()}</span>` : ''}</button>`).join('')}</div>`;
 /* switching tabs keeps them pinned if they were, and shows the new list from its start */
 function homeTab(k) {
   if (k === 'requests') { S.land = 'requests'; go('#/requests'); swapFx('.pane--home .list'); return; }
@@ -179,7 +179,7 @@ function speciesParts(spId, cur) {
 }
 function speciesParts0(spId, cur) {
   const l = lvlOf(spId);
-  if (!slotsOf(spId).length) return { chips: '', body: `<div class="empty1"><div>No diet added for ${esc(species(spId).name)}${canRaise(me()) ? `<button class="az-btn empty1__btn" onclick="go('#/new?dept=diet&sp=${spId}&kind=new')">${I('add_circle')}Request A Diet</button>` : ''}</div></div>` };
+  if (!slotsOf(spId).length) return { chips: '', body: `<div class="empty1"><div>No diet added for ${esc(species(spId).name)}</div></div>` };
   /* one line that scrolls sideways (owner, 19 Nov 2026: "make it horizontal scroll") */
   const chips = `<div class="az-chips az-chips--lvl" role="tablist" aria-label="Level">${levelsOf(spId).map(k => `<button class="az-chip" role="tab" aria-selected="${l === k}" onclick="pickLevel(${spId},'${k}')">${LEVEL[k]} - ${dietCount(spId, k, S.site)}</button>`).join('')}</div>`;
   let body;
@@ -492,7 +492,7 @@ function vDiets(parts) {
   /* View Diet of a version: the phone's own page; on the iPad it takes the species' place on the right, with Back to it */
   if (parts[2] === 'v' && spId) {
     if (isPhone()) return paneVersion(spId, +parts[3], { cls: 'pane--fill', back: `#/diets/${spId}` });
-    return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? null : spId }) + paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` });
+    return oneFab(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? null : spId }), paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` }));
   }
   if (isPhone()) {
     if (asgId) return paneDiet(asgId, { cls: 'pane--fill', back: '#/diets' });
@@ -506,10 +506,16 @@ function vDiets(parts) {
   if (a && a.sp === sp) S.lvl[sp] = a.level === 'species' || ended(a) ? 'species' : a.level;
   if (S.land === 'diets' && (!spId || a)) {
     const pickd = a || dietsFor(S.dKind)[0] || null;
-    return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null }) + (pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
+    return oneFab(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null }), pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
   }
-  return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? (a ? a.id : null) : sp })
-    + (a ? paneDiet(a.id, { cls: 'pane--fill pane--dcol', wide: isLand(), back: `#/diets/${sp}` }) : paneSpecies(sp, { cls: 'pane--fill' }));
+  return oneFab(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? (a ? a.id : null) : sp }),
+    a ? paneDiet(a.id, { cls: 'pane--fill pane--dcol', wide: isLand(), back: `#/diets/${sp}` }) : paneSpecies(sp, { cls: 'pane--fill' }));
+}
+/* iPad split (owner, 28 Nov 2026: "why two Raise Request options"): when the right side has its own Raise Request (the species or diet
+   picked, so it comes filled in), the list's New Request goes; where the right side has none, New Request stays */
+function oneFab(home, detail) {
+  if (!/class="az-fab[^"]*\bdfab\b/.test(detail)) return home + detail;
+  return home.replace(/<a class="az-fab az-fab--pill dfab[^"]*" href="#\/new\?dept=diet">[\s\S]*?<\/a><\/section>$/, '</section>').replace(/^<section class="pane has-fab /, '<section class="pane ') + detail;
 }
 /* a change has its own page on the phone (from a diet's history on the iPad it opens in a side sheet) */
 function vHistory(parts) {

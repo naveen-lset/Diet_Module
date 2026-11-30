@@ -28,7 +28,8 @@ const pill = (tone, text) => `<span class="az-pill az-pill--${tone}">${esc(text)
 const avatar = (name, sz = '') => `<span class="az-avatar${sz ? ' az-avatar--' + sz : ''}" aria-hidden="true">${initials(name)}</span>`;
 function toast(msg) { const t = $('#toast'); t.innerHTML = `${I('check_circle', 24, true)}<span class="az-toast__msg">${esc(msg)}</span>`; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
 const siteName = () => S.site === 'all' ? 'All Sites' : by('sites', S.site).name;
-const youName = id => `${esc(user(id).name)}${id === S.user ? ' (You)' : ''}`;
+/* 'system' is the app itself (the original diet coming back after a request's end date) */
+const youName = id => id === 'system' ? 'System' : `${esc(user(id).name)}${id === S.user ? ' (You)' : ''}`;
 
 /* ---------- top bar: back, close or none · title (and a line) · actions · the site switch ---------- */
 function topbar({ back = '', close = '', lead = '', title = '', sub = '', actions = '', site = false, end = '' }) {

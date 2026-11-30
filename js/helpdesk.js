@@ -8,19 +8,21 @@
 /* mine: only what waits on (or was decided by) this person, the Figma's "My Approvals" (Request Module, 25 Sep 2025) */
 /* (owner, 26 Nov 2026) Help Desk lives inside the Diet module now: only diet requests, and whose they are — My Requests (raised by me),
    My Approvals (waiting on, or decided by, me) or All that I may see */
-const approvesAny = () => D.requests.some(r => isDiet(r) && r.approver === S.user && visibleTo(r, me()));
+const approvesAny = () => D.requests.some(r => isDiet(r) && myApproval(r) && visibleTo(r, me()));
+/* one of this person's approvals: the Dietitian's (first) or the Head Nutritionist's (final, once the Dietitian approved) */
+const myApproval = r => r.approver === S.user || (r.approver2 === S.user && reachedHN(r));
 const raisesAny = () => canRaise(me()) || D.requests.some(r => isDiet(r) && r.by === S.user);
-const WHO_OPTS = () => [...(kitchenAny() ? [['kitchen', 'To Update']] : []), ...(raisesAny() && !kitchenAny() ? [['mine', 'My Requests']] : []), ...(approvesAny() ? [['appr', 'My Approvals']] : []), ['all', 'All']];
+const WHO_OPTS = () => [...(kitchenAny() ? [['kitchen', 'Kitchen Requests']] : []), ...(raisesAny() && !kitchenAny() ? [['mine', 'My Requests']] : []), ...(approvesAny() ? [['appr', 'My Approvals']] : []), ['all', 'All']];
 const kitchenAny = () => onTeam({ dept: 'diet' }, me());
 /* not chosen yet: My Requests when you have raised any, else My Approvals when some wait on you, else the first there is */
 const rWho = () => { const W = WHO_OPTS().map(o => o[0]); if (W.includes(S.rWho)) return S.rWho;
   /* the kitchen starts on To Update, under Approved */
   if (W.includes('kitchen')) { S.rTab = 'approved'; S.rSub = 'all'; return 'kitchen'; }
-  const has = k => D.requests.some(r => isDiet(r) && visibleTo(r, me()) && (k === 'mine' ? r.by === S.user : r.approver === S.user));
+  const has = k => D.requests.some(r => isDiet(r) && visibleTo(r, me()) && (k === 'mine' ? r.by === S.user : myApproval(r)));
   return W.find(k => k !== 'all' && has(k)) || W[0]; };
 function hdList(tab, deptId = 'diet', sub = 'all', who = rWho()) {
   const u = me(), q = S.rQ.trim().toLowerCase();
-  return D.requests.filter(r => visibleTo(r, u) && isDiet(r) && (who === 'all' || (who === 'kitchen' ? kitchenTodo(r) : who === 'mine' ? r.by === u.id : r.approver === u.id)) && (tab === 'all' || tabOf(r) === tab) && (!HDSUBS[tab] || sub === 'all' || r.state === sub) && rfOk(r)
+  return D.requests.filter(r => visibleTo(r, u) && isDiet(r) && (who === 'all' || (who === 'kitchen' ? wasApproved(r) : who === 'mine' ? r.by === u.id : myApproval(r))) && (tab === 'all' || tabOf(r) === tab) && (!HDSUBS[tab] || sub === 'all' || r.state === sub) && rfOk(r)
     && (!q || [r.id, r.title, r.text, dept(r.dept).name, isDiet(r) ? species(r.sp).name : ''].some(x => (x || '').toLowerCase().includes(q))))
     .sort((a, b) => (S.rSort === 'priority' ? PRIO_RANK[a.prio] - PRIO_RANK[b.prio] : 0) || (lastAt(a) < lastAt(b) ? 1 : -1));
 }
@@ -42,7 +44,9 @@ function whatOf(r) {
 /* the card's second line: what changes, or, when the title already says that (a diet request names itself), who it is for and why */
 const cardLine = r => { const w = whatOf(r); return w !== r.title || !isDiet(r) ? w : [targetsOf(r).length > 1 ? placesText(targetsOf(r)) : `${species(r.sp).name} · ${placeText(r)}`, r.reason].filter(Boolean).join(' · '); };
 /* a diet request says which of the two it is, and its type, in Title Case (Antz Labeling Guidelines): "Diet Request · Skip A Feed", "Diet Change · Another Diet" */
-const catOf = r => isDiet(r) ? `${dgOf(dgroupOf(r))[1]} · ${tcase(dtOfKind(r.kind)[2])}` : dept(r.dept).name;
+const catOf = r => isDiet(r) ? `${dgOf(dgroupOf(r))[1]} · ${tcase(dtOfR(r)[2])}` : dept(r.dept).name;
+/* a request's dates, as one line: "2 Dec – 15 Dec 2026" (one day: "Tue 2 Dec 2026") */
+const datesLine = r => { const a = r.start || reqStartAsked(r), b = reqEnd(r); return !a ? '' : a === b ? `${wday(a)} ${fmtDayY(a)}` : `${fmtDay(a)} – ${fmtDayY(b)}`; };
 const siteOf = r => r.site ? by('sites', r.site).name : '';
 /* the site, and the section when the request is for one place inside it: "Cow Land · Coypu Land" */
 function siteLine(r) {
@@ -55,6 +59,7 @@ const stripTime = r => isOpen(r) || r.state === 'in_progress' ? `Since ${ago(las
 const JOB_WHEN = ['From', 'Which day', 'Needed from', 'When'], JOB_LONG = ['For'];
 function cardFact(r) {
   if (!isDiet(r)) return r.f && r.f.cost ? ['Estimate', `₹ ${(+r.f.cost).toLocaleString('en-IN')}`] : null;
+  if (isNewT(r.dtype)) return ['Dates', datesLine(r)];
   if (r.kind === 'skip') return [reqDates(r).length > 1 ? 'Which Days' : 'Which Day', `${cap(datesText(reqDates(r)))} · ${r.feeds === 'all' ? 'All Feeds' : r.feeds.map(f => bandText(feed(f))).join(', ')}`];
   if (r.kind === 'end') return ['Last Day', fmtDayY(r.stop)];
   if (JOB_KINDS.includes(r.kind)) { const rows = (r.f && r.f.rows) || [], w = rows.find(([k]) => JOB_WHEN.includes(k)), l = rows.find(([k]) => JOB_LONG.includes(k));
@@ -64,8 +69,8 @@ function cardFact(r) {
 /* the request card, as the Figma's Request Card (Card UI 13/08/25 and 20/08/25): the type's icon and the request ID with the priority flag;
    "Type • Requester • 2 d"; the description, three lines and "more"; the attachments and one fact (owner, 27 Nov 2026: keep When); the status */
 function hdCard(r, cur = false) {
-  const s = stateOf(r), low = r.approver === S.user && isOpen(r) && shortOf(r).length, fact = cardFact(r), nf = (r.files || []).length;
-  const dt = isDiet(r) ? dtOfKind(r.kind) : null, ic = dt ? dt[4] : 'category', type = dt ? tcase(dt[2]) : dept(r.dept).name, d = r.text || cardLine(r);
+  const s = stateOf(r), low = approverNow(r) === S.user && ['pending', 'pending_hn'].includes(r.state) && shortOf(r).length, fact = cardFact(r), nf = (r.files || []).length;
+  const dt = isDiet(r) ? dtOfR(r) : null, ic = dt ? dt[4] : 'category', type = dt ? tcase(dt[2]) : dept(r.dept).name, d = r.text || cardLine(r);
   const files = nf ? `<span class="hdcard__files">${I('attach_file', 16)}<span>${nf}</span></span>` : '';
   const fx = fact ? `<span class="hdcard__fact"><small>${fact[0]}</small><b${fact[0] === 'Estimate' ? ' class="amt-green"' : ''}>${esc(fact[1])}</b></span>` : '';
   return `<a class="hdcard pick" href="#/requests/${r.id}"${cur ? ' aria-current="true"' : ''}>
@@ -106,12 +111,12 @@ const RF0 = () => ({ type: [], date: 'all', by: [], prio: [] });
 const RF_DATES = [['all', 'All Time (default)'], ['1', 'Last 24 Hours'], ['7', 'Last 7 Days'], ['30', 'Last 1 Month'], ['90', 'Last 3 Months']];
 const rF = () => S.rF || (S.rF = RF0());
 function rfOk(r, f = rF()) {
-  const dt = isDiet(r) ? dtOfKind(r.kind) : null, at = r.events[0].at;
+  const dt = isDiet(r) ? dtOfR(r) : null, at = r.events[0].at;
   return (!f.type.length || (dt && f.type.includes(dt[0]))) && (!f.prio.length || f.prio.includes(r.prio)) && (!f.by.length || f.by.includes(r.by))
     && (f.date === 'all' || at >= plusMin(nowStamp(), -1440 * +f.date));
 }
 const RF_GROUPS = () => [
-  { k: 'type', label: 'Request Type', multi: true, opts: () => DTYPES.map(x => [x[0], x[2]]) },
+  { k: 'type', label: 'Request Type', multi: true, opts: () => DTYPES.filter(x => DT_ON.includes(x[0])).map(x => [x[0], x[2]]) },
   { k: 'date', label: 'Creation Date', dflt: 'all', opts: () => RF_DATES },
   { k: 'by', label: 'Created By', multi: true, search: true, opts: () => [...new Set(D.requests.filter(isDiet).map(r => r.by))].map(id => [id, user(id).name]).sort((a, b) => a[1].localeCompare(b[1])) },
   { k: 'prio', label: 'Priority', multi: true, opts: () => Object.entries(PRIO).map(([k, [, l]]) => [k, l]) }];
@@ -128,7 +133,8 @@ function rfOff(k, v) { const f = rF(); if (v === null) f[k] = RF0()[k]; else f[k
 /* ---------- one request (record layout) ---------- */
 const lastEv = (r, k) => [...r.events].reverse().find(e => e.kind === k);
 const EVT = { raised: ['Request raised', 'send', ''], edited: ['Request edited', 'edit', ''], delayed: ['Delayed', 'timer', 'wait'], approved: ['Approved', 'check', 'ok'], rejected: ['Rejected', 'close', 'bad'], cancelled: ['Canceled', 'do_not_disturb_on', 'bad'],
-  started: ['Moved to In progress', 'progress_activity', 'ok'], assigned: ['Job In Charge', 'badge', ''], completed: ['Completed', 'task_alt', 'ok'], reopened: ['Moved back to In progress', 'undo', 'wait'], nostock: ['Item not in stock', 'inventory_2', 'wait'], kdelay: ['Delayed by the kitchen', 'schedule', 'wait'], subok: ['Substitute approved', 'check', 'ok'], subno: ['Substitute rejected', 'close', 'bad'] };
+  started: ['Moved to In progress', 'progress_activity', 'ok'], assigned: ['Job In Charge', 'badge', ''], completed: ['Completed', 'task_alt', 'ok'], reopened: ['Moved back to In progress', 'undo', 'wait'], nostock: ['Item not in stock', 'inventory_2', 'wait'], kdelay: ['Delayed by the kitchen', 'schedule', 'wait'], subok: ['Substitute approved', 'check', 'ok'], subno: ['Substitute rejected', 'close', 'bad'],
+  approved2: ['Approved', 'check', 'ok'], acked: ['Acknowledged', 'thumb_up', 'ok'], scheduled: ['Start date confirmed', 'event_available', 'ok'], updated: ['Updated', 'task_alt', 'ok'], resumed: ['Original diet back', 'restart_alt', 'ok'] };
 /* what the team wrote when completing: the notes, the team, the files */
 const teamText = e => [plural(e.team || 1, 'person', 'people'), e.people].filter(Boolean).join(' · ');
 /* a request's facts in the Figma's order (Request Module, Req Details 25 Sep 2025): { k, icon, label, v, link } */
@@ -160,12 +166,14 @@ function reqFacts(r) {
     add('for', 'pets', 'For', forCard(r), goLnk('See Animals', `animalsSheet('${r.id}')`));
     const open = s && !ended(s) && base ? `<a class="lnk" href="#/diets/${s.sp}/${s.id}">Open Diet${I('chevron_right', 18)}</a>` : '';
     /* what changes, as the review showed it before sending: Food | Was | Now, the old value struck through */
-    if (r.kind === 'items' && base && (r.changes || []).length) add('chg', 'tune', 'What Changes', `<span class="sub">${esc(base.name)}${s ? ` · Set for ${esc(whereSet(s))}` : ''}</span>${diffTable(r.changes, r.before ? { ...base, meals: r.before } : base)}`, open);
+    if (isNewT(r.dtype) && r.kind === 'skip') add('chg', 'block', 'What Stops', `<b>${r.feeds === 'all' ? 'All food' : `The ${r.feeds.map(f => bandText(feed(f))).join(', ')} feed`}</b>${base ? `<span class="sub">${esc(base.name)}</span>` : ''}`);
+    if (r.kind === 'items' && base && (r.changes || []).length) add('chg', isNewT(r.dtype) ? dtOfR(r)[4] : 'tune', r.dtype === 'stop' ? 'What Stops' : 'What Changes', `<span class="sub">${esc(base.name)}${s ? ` · Set for ${esc(whereSet(s))}` : ''}</span>${diffTable(r.changes, r.before ? { ...base, meals: r.before } : base)}`, open);
     if (r.kind === 'items' && r.base === 'many') add('chg', 'tune', 'What Changes', `<b>All their diets, changed by item</b>${(r.rules || []).map(u => `<p>${esc(ruleText(u))}</p>`).join('')}`);
     if (r.kind === 'new') add('diet', 'add_circle', 'New Diet', `<b>${esc(r.name || (planOf(r).ops.find(o => o.type === 'new') || {}).name || 'New diet')}</b><span class="sub">${r.base && diet(r.base) ? `From ${esc(diet(r.base).name)}` : 'Made from empty'}</span>`);
     if (r.kind === 'diet' && base) add('diet', 'restaurant', 'Instead Of', `<b>${esc(base.name)}</b>`);
     if (r.kind === 'end') add('diet', 'restaurant', 'Diet To End', (r.ends || []).map(id => { const a = by('assigns', id); return `<b>${esc(diet(a.diet).name)}</b><span class="sub">Set for ${esc(whereSet(a))}</span>`; }).join(''));
-    if (JOB_KINDS.includes(r.kind)) {
+    if (isNewT(r.dtype)) add('when', 'calendar_month', 'Dates', datesView(r));
+    else if (JOB_KINDS.includes(r.kind)) {
       /* a request in words: when, which feed and how long in one row (From · Feed · For), the rest as their own rows */
       const rows = (r.f && r.f.rows) || [], when = rows.filter(([k]) => JOB_WHENISH.includes(k)), rest = rows.filter(x => !when.includes(x));
       const wv = whenView(r);
@@ -188,14 +196,31 @@ function reqFacts(r) {
   /* why, with the note to the kitchen under it */
   if (isDiet(r) && (r.reason || r.note)) add('why', 'label', r.reason ? 'Why' : 'Note To Kitchen', `${r.reason ? `<b>${esc(r.reason)}</b>` : ''}${r.note ? `<p class="${r.reason ? 'sub' : ''}">${r.reason ? 'Note To Kitchen: ' : ''}${esc(r.note)}</p>` : ''}`);
   add('by', 'person', 'Requested By', personRow(r.by, r.raisedBy ? ` · raised by ${youName(r.raisedBy)}` : ''));
+  /* (spec of 30 Nov 2026) two approvals, in order, each with where it stands */
+  if (isDiet(r) && r.approver2) add('appr', r.state === 'rejected' ? 'block' : wasApproved(r) ? 'verified' : 'how_to_reg', 'Approvals', approvalsView(r), goLnk('View', `approversSheet('${r.id}')`));
   /* the approval (Figma note: no names here before approval; the approvers are in the sheet behind View) */
-  { const rej = r.state === 'rejected', ok = wasApproved(r), e = lastEv(r, rej ? 'rejected' : 'approved');
+  else { const rej = r.state === 'rejected', ok = wasApproved(r), e = lastEv(r, rej ? 'rejected' : 'approved');
     add('appr', rej ? 'block' : ok ? 'verified' : 'how_to_reg', rej ? 'Rejected By' : ok ? 'Approved By' : 'Approval',
       ok || rej ? personRow(r.approver, e ? ` · ${fmtAt(e.at)}` : '') : r.state === 'cancelled' ? '<span class="v">Canceled before approval</span>'
         : `<span class="v">${r.approver === S.user ? 'Awaiting Your Approval' : 'Awaiting Approval'}</span>${r.state === 'delayed' ? `<span class="sub">Delayed until ${fmtDay(r.delay.until)} · ${esc(r.delay.reason)}</span>` : ''}`,
       goLnk('View', `approversSheet('${r.id}')`)); }
   if ((r.files || []).length) add('files', 'attach_file', 'Attachments', fileTiles(r.files));
   return F;
+}
+/* each approval's line: who, which level, and approved / rejected (with when), waiting, or not yet */
+function approvalsView(r) {
+  const e1 = r.events.find(e => e.kind === 'approved'), e2 = lastEv(r, 'approved2'), rj = lastEv(r, 'rejected'), cx = r.state === 'cancelled';
+  const st = (uid, ok, turn) => ok ? ` · Approved ${fmtAt(ok.at)}` : rj && rj.by === uid ? ` · Rejected ${fmtAt(rj.at)}` : cx || r.state === 'rejected' ? '' : turn ? (uid === S.user ? ' · Your turn' : ' · Waiting') : ' · Next';
+  return `<div class="apv">${personRow(r.approver, ` · First${st(r.approver, e1, r.state === 'pending')}`)}${personRow(r.approver2, ` · Final${st(r.approver2, e2, r.state === 'pending_hn')}`)}</div>`;
+}
+/* the dates of a request of the new types: the start asked for, the start the kitchen confirmed (and why, when later), the end */
+function datesView(r) {
+  const full = iso => `${wday(iso)} ${fmtDayY(iso)}${['Today', 'Tomorrow', 'Yesterday'].includes(relDay(iso)) ? `<small>${relDay(iso)}</small>` : ''}`;
+  const asked = reqStartAsked(r), end = reqEnd(r), s = lastEv(r, 'scheduled'), later = r.cstart && r.cstart !== asked;
+  const rows = [['Requested Start', full(asked)]];
+  if (r.cstart) rows.push(['Confirmed Start', `${full(r.cstart)}${later && s && s.reason ? `<small>${esc(s.reason)}${s.note ? ` · ${esc(s.note)}` : ''}</small>` : ''}`]);
+  rows.push(['End Date', full(end)], ['Days', `${plural(daysBetween(r.cstart || asked, end) + 1, 'day')}<small>Then the usual diet again</small>`]);
+  return `<div class="whn">${rows.map(([k, v]) => `<div class="whn__r"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
 }
 /* the diet-only parts after the rows: the new diet or the feeds (a skipped day), Save it as, what approving does, the diet now */
 function reqExtra(r) {
@@ -213,7 +238,7 @@ function paneRequest(id, { cls = '' } = {}) {
   const r = by('requests', id), back = isPhone() ? '#/requests' : '';
   if (!r || !visibleTo(r, me())) return pane(cls, topbar({ back, title: 'Request' }), empty1('Not one of your requests', '', 'sloth'));
   const more = iconBtn('more_vert', 'More', `moreMenu('${r.id}',this)`);
-  const req = user(r.by), edited = r.events.some(e => e.kind === 'edited'), dt = isDiet(r) ? dtOfKind(r.kind) : null;
+  const req = user(r.by), edited = r.events.some(e => e.kind === 'edited'), dt = isDiet(r) ? dtOfR(r) : null;
   /* (owner, 27 Nov 2026: "Request Details page as the Figma") the Figma's Req Details (Comment Input UI, 1 Sep 2025): the ID in the middle of the
      top bar; under it the type's icon, its name and the priority flag; the time; the requester with call and chat. Then one row per fact on the
      page colour, a line between them (icon 20, the label 14/500, the answer 16), then Activity on white. The status bar stays at the foot */
@@ -250,22 +275,25 @@ function whenView(r) {
 /* Activity, as the Figma (Comment Input, 1 Sep 2025): Show All with its filter, an attach button and "Add Your Comment", then each entry;
    a status change shows old → new in its colour */
 const ST_TO = { raised: 'Awaiting Approval', edited: 'Awaiting Approval', delayed: 'Delayed', approved: 'Approved', rejected: 'Rejected', cancelled: 'Canceled', started: 'In Progress', completed: 'Completed', reopened: 'In Progress' };
-const ST_TONE = { 'Awaiting Approval': 'wait', Delayed: 'wait', 'Substitute To Approve': 'wait', 'Waiting For Stock': 'wait', 'With Kitchen': 'ok', Approved: 'ok', 'In Progress': 'prog', Completed: 'done', 'Diet Updated': 'done', Rejected: 'bad', Canceled: 'cancel' };
+const ST_TONE = { 'Pending Dietitian Approval': 'wait', 'Pending Head Nutritionist Approval': 'wait', Acknowledged: 'ok', Scheduled: 'ok', Updated: 'done', 'Awaiting Approval': 'wait', Delayed: 'wait', 'Substitute To Approve': 'wait', 'Waiting For Stock': 'wait', 'With Kitchen': 'ok', Approved: 'ok', 'In Progress': 'prog', Completed: 'done', 'Diet Updated': 'done', Rejected: 'bad', Canceled: 'cancel' };
 const stPill = t => `<span class="stp stp--${ST_TONE[t] || 'wait'}">${esc(t)}</span>`;
 const ACT_F = [['all', 'Show All'], ['c', 'Comments'], ['s', 'Status Updates']];
 function actFilterSheet() { optionSheet('Show', ACT_F, S.actF || 'all', 'pickActF'); }
 function pickActF(v) { S.actF = v; closeAll(); render(); }
 function activityView(r, { bare = false } = {}) {
   const f = S.actF || 'all'; let prev = null;
-  const items = r.events.map(e => { if (e.kind === 'comment' || e.kind === 'assigned') return { e }; const to = e.kind === 'completed' && isDiet(r) ? 'Diet Updated' : e.kind === 'approved' && isDiet(r) ? 'With Kitchen' : e.kind === 'kdelay' ? `Delayed Till ${fmtDay(e.until)}` : e.kind === 'nostock' ? (e.mode === 'sub' ? 'Substitute To Approve' : 'Waiting For Stock') : e.kind === 'subok' || e.kind === 'subno' ? 'With Kitchen' : ST_TO[e.kind], x = { e, from: e.kind === 'raised' ? null : prev, to }; prev = to; return x; })
+  const nt = isDiet(r) && !!r.approver2, NT = { raised: 'Pending Dietitian Approval', edited: 'Pending Dietitian Approval', approved: 'Pending Head Nutritionist Approval', approved2: 'Approved', acked: 'Acknowledged', scheduled: 'Scheduled', updated: 'Updated', resumed: 'Completed' };
+  const items = r.events.map(e => { if (e.kind === 'comment' || e.kind === 'assigned') return { e }; const to = nt && NT[e.kind] ? NT[e.kind] : e.kind === 'completed' && isDiet(r) ? 'Diet Updated' : e.kind === 'approved' && isDiet(r) ? 'With Kitchen' : e.kind === 'kdelay' ? `Delayed Till ${fmtDay(e.until)}` : e.kind === 'nostock' ? (e.mode === 'sub' ? 'Substitute To Approve' : 'Waiting For Stock') : e.kind === 'subok' || e.kind === 'subno' ? 'With Kitchen' : ST_TO[e.kind], x = { e, from: e.kind === 'raised' ? null : prev, to }; prev = to; return x; })
     .filter(x => f === 'all' || (f === 'c' ? x.e.kind === 'comment' : x.e.kind !== 'comment')).reverse();
   /* each entry in a tinted box, as the Hub's Help Desk: a comment is a yellow note, a status change a light box in its colour, raised or edited grey */
-  const card = x => { const e = x.e, who = `<span class="act__who">${avatar(user(e.by).name, '24')}<b>${youName(e.by)}</b><span>${fmtTime(e.at)} • ${fmtDayY(e.at.slice(0, 10))}</span></span>`;
+  const card = x => { const e = x.e, sys = e.by === 'system', who = `<span class="act__who">${sys ? `<span class="act__sys">${I('restart_alt', 16)}</span>` : avatar(user(e.by).name, '24')}<b>${sys ? 'System' : youName(e.by)}</b><span>${sys ? fmtDayY(e.at.slice(0, 10)) : `${fmtTime(e.at)} • ${fmtDayY(e.at.slice(0, 10))}`}</span></span>`;
     if (e.kind === 'comment') return `<div class="act">${who}<div class="act__box act__box--note"><p>${esc(e.note)}</p></div></div>`;
     if (e.kind === 'assigned') return `<div class="act">${who}<div class="act__box"><small>Update</small><p>Job In Charge: <b>${youName(e.to)}</b></p></div></div>`;
     const t = e.kind === 'raised' ? 'Request Raised' : e.kind === 'edited' ? 'Request Edited' : e.kind === 'delayed' ? `Delayed Until ${fmtDay(e.until)}` : '';
+    /* (spec of 30 Nov 2026) the kitchen's confirmed start, and the original diet coming back */
+    const extra = e.kind === 'scheduled' ? `<p>Starts <b>${wday(e.date)} ${fmtDayY(e.date)}</b>${e.req && e.req !== e.date ? ` · requested ${fmtDay(e.req)}` : ''}</p>` : e.kind === 'resumed' ? '<p>The end date passed. The usual diet is back.</p>' : e.kind === 'updated' && nt ? `<p>From ${fmtDay(r.start)} till ${fmtDayY(reqEnd(r))}</p>` : '';
     const box = e.kind === 'raised' || e.kind === 'edited' ? '' : ` act__box--${ST_TONE[x.to] || 'wait'}`;
-    return `<div class="act act--st">${who}<div class="act__box${box}"><small>${t ? 'Update' : 'Status Update'}</small><p class="act__st">${t ? `<span class="act__t">${t}</span>` : ''}${x.from && x.from !== x.to ? `${stPill(x.from)}${I('arrow_forward', 16)}` : ''}${stPill(x.to)}</p>${e.kind === 'nostock' ? `<p><b>${esc(item(e.item).name)}</b> not in stock · ${e.mode === 'sub' ? `use <b>${esc(item(e.to).name)}</b> instead` : `wait till ${fmtDayY(e.until)}; the old diet runs till then`}</p>` : ''}${e.kind === 'subok' || e.kind === 'subno' ? `<p>${esc(item(e.item).name)} → ${esc(item(e.to).name)}</p>` : ''}${e.reason || e.note ? `<p>${esc([e.reason, e.note].filter(Boolean).join('. '))}</p>` : ''}${e.kind === 'completed' && !isDiet(r) ? `<p class="plain">${esc(teamText(e))}</p>` : ''}${(e.files || []).length ? fileTiles(e.files) : ''}</div></div>`; };
+    return `<div class="act act--st">${who}<div class="act__box${box}"><small>${t ? 'Update' : 'Status Update'}</small><p class="act__st">${t ? `<span class="act__t">${t}</span>` : ''}${x.from && x.from !== x.to ? `${stPill(x.from)}${I('arrow_forward', 16)}` : ''}${stPill(x.to)}</p>${extra}${e.kind === 'nostock' ? `<p><b>${esc(item(e.item).name)}</b> not in stock · ${e.mode === 'sub' ? `use <b>${esc(item(e.to).name)}</b> instead` : `wait till ${fmtDayY(e.until)}; the old diet runs till then`}</p>` : ''}${e.kind === 'subok' || e.kind === 'subno' ? `<p>${esc(item(e.item).name)} → ${esc(item(e.to).name)}</p>` : ''}${e.reason || e.note ? `<p>${esc([e.reason, e.note].filter(Boolean).join('. '))}</p>` : ''}${e.kind === 'completed' && !isDiet(r) ? `<p class="plain">${esc(teamText(e))}</p>` : ''}${(e.files || []).length ? fileTiles(e.files) : ''}</div></div>`; };
   const filter = `<button class="lnk act-fbtn" onclick="actFilterSheet()" aria-label="Show: ${ACT_F.find(x => x[0] === f)[1]}">${ACT_F.find(x => x[0] === f)[1]}${I('filter_list', 20)}</button>`;
   const html = `<div class="act-comp"><button class="act-attach" onclick="toast('Attach a photo or a file')" aria-label="Attach a photo or a file">${I('attach_file')}</button><div class="az-composer">${avatar(me().name, '24')}<input id="cmt" placeholder="Add Your Comment" onkeydown="if(event.key==='Enter')addComment('${r.id}')" aria-label="Add your comment"><button class="send" onclick="addComment('${r.id}')" aria-label="Send">${I('send', 20)}</button></div></div>
     <div class="acts">${items.map(card).join('') || '<p class="act__none">Nothing here yet</p>'}</div>`;
@@ -273,9 +301,16 @@ function activityView(r, { bare = false } = {}) {
 }
 /* the Approvers List, as the app's: who approved (or rejected) on top, then the others who could have, faded */
 function approversSheet(id) {
+  if (by('requests', id).approver2) return approvers2Sheet(id);
   const r = by('requests', id), rej = r.state === 'rejected', ok = wasApproved(r), others = (isDiet(r) ? DIET_APPROVERS : [r.approver]).filter(u => u !== r.approver);
   const card = (uid, faded) => { const x = user(uid); return `<div class="apr${faded ? ' apr--faded' : ''}${rej && !faded ? ' apr--bad' : ''}">${avatar(x.name)}<span class="grow"><b>${youName(uid)}</b><span>${esc(x.title)}</span></span>${uid === S.user || faded ? '' : iconBtn('call', `Call ${x.name}`, `toast('Calling ${esc(x.name)}')`)}</div>`; };
   openSheet(() => ({ title: 'Approvers List', bottom: true, body: `<p class="apr__h">${rej ? 'Rejected By' : ok ? 'Approved By' : 'To Be Approved By'}</p>${card(r.approver)}${others.length ? `<p class="apr__h">Could Also Approve</p>${others.map(u => card(u, true)).join('')}` : ''}` }));
+}
+/* (spec of 30 Nov 2026) the two approvers in order */
+function approvers2Sheet(id) {
+  const r = by('requests', id), rj = lastEv(r, 'rejected');
+  const card = (uid, lvl, ok) => { const x = user(uid), bad = rj && rj.by === uid; return `<p class="apr__h">${lvl}</p><div class="apr${bad ? ' apr--bad' : ''}${!ok && !bad && approverNow(r) !== uid ? ' apr--faded' : ''}">${avatar(x.name)}<span class="grow"><b>${youName(uid)}</b><span>${esc(x.title)}${ok ? ` · Approved ${fmtAt(ok.at)}` : bad ? ` · Rejected ${fmtAt(rj.at)}` : ''}</span></span>${uid === S.user ? '' : iconBtn('call', `Call ${x.name}`, `toast('Calling ${esc(x.name)}')`)}</div>`; };
+  openSheet(() => ({ title: 'Approvers List', bottom: true, body: card(r.approver, 'First Approval', r.events.find(e => e.kind === 'approved')) + card(r.approver2, 'Final Approval', lastEv(r, 'approved2')) }));
 }
 /* no diet for a day: each feed time of the diet in force, given or not */
 function skipView(r) {
@@ -285,6 +320,18 @@ function skipView(r) {
 function addComment(id) { const el = $('#cmt'), t = el && el.value.trim(); if (!t) return; by('requests', id).events.push({ kind: 'comment', by: S.user, at: nowStamp(), note: t }); storeSave(); render(); }
 /* the one place the status shows: current status · time, the next step, and this person's buttons */
 function nextLine(r) {
+  /* (spec of 30 Nov 2026) who acts next, so nobody has to ask */
+  if (isDiet(r) && r.approver2) {
+    const k = onTeam(r, me()), ap = user(approverNow(r));
+    switch (r.state) {
+      case 'pending': case 'pending_hn': return approverNow(r) === S.user ? 'Waiting for your approval' : `Waiting for ${esc(ap.name)} · ${esc(ap.title)}`;
+      case 'approved': return k ? 'Acknowledge it, then confirm the start date' : 'Approved by both · waiting for the kitchen to acknowledge';
+      case 'acked': return k ? `Confirm the start date · requested ${fmtDay(reqStartAsked(r))}` : `Acknowledged by ${youName(lastEv(r, 'acked').by)} · start date next`;
+      case 'scheduled': { const s = lastEv(r, 'scheduled'), later = r.cstart !== reqStartAsked(r); return k ? `Mark Updated once the food is changed · starts ${fmtDay(r.start)}` : `Starts ${fmtDay(r.start)}${later ? ` · requested ${fmtDay(reqStartAsked(r))}${s && s.reason ? `, ${esc(s.reason)}` : ''}` : ''}`; }
+      case 'updated': return r.start > TODAY ? `Starts ${fmtDay(r.start)} · ends ${fmtDay(reqEnd(r))}` : `Running till ${fmtDay(reqEnd(r))} · then the usual diet again`;
+      case 'completed': return `The usual diet is back since ${fmtDay(addDays(reqEnd(r), 1))}`;
+    }
+  }
   const mineToDecide = r.approver === S.user, name = user(r.approver).name;
   if (r.state === 'pending') return mineToDecide ? 'Waiting for your approval' : `Waiting for ${name}`;
   if (r.state === 'delayed') return `${r.delay.reason}${r.delay.note ? '. ' + r.delay.note : ''}`;
@@ -304,10 +351,14 @@ function nextLine(r) {
    Cancel are in the ⋮ menu, as the app */
 function statusBar(r) {
   const a = actionsFor(r, me()), at = r.events.filter(e => !['comment', 'assigned'].includes(e.kind)).pop().at, s = stateOf(r), mine = e => e && e.by === S.user;
-  const big = r.state === 'approved' && isDiet(r) ? '' : r.state === 'approved' ? (mine(lastEv(r, 'approved')) ? 'You Approved' : 'Approved') : r.state === 'rejected' ? 'Request Rejected' : r.state === 'cancelled' ? (mine(lastEv(r, 'cancelled')) ? 'You Canceled' : 'Request Canceled') : r.state === 'completed' ? (changesDiet(r) ? 'Diet Updated' : 'Request Completed') : '';
+  const big = isDiet(r) && r.approver2 ? (r.state === 'rejected' ? 'Request Rejected' : r.state === 'cancelled' ? (mine(lastEv(r, 'cancelled')) ? 'You Canceled' : 'Request Canceled') : '') : r.state === 'approved' && isDiet(r) ? '' : r.state === 'approved' ? (mine(lastEv(r, 'approved')) ? 'You Approved' : 'Approved') : r.state === 'rejected' ? 'Request Rejected' : r.state === 'cancelled' ? (mine(lastEv(r, 'cancelled')) ? 'You Canceled' : 'Request Canceled') : r.state === 'completed' ? (changesDiet(r) ? 'Diet Updated' : 'Request Completed') : '';
   const tone = r.state === 'rejected' ? ' az-statusbar--bad' : r.state === 'cancelled' ? ' az-statusbar--cancel' : r.state === 'approved' && mine(lastEv(r, 'approved')) ? ' az-statusbar--ok' : '';
   let btns = '';
-  if (a.includes('approve')) btns = `<button class="az-btn az-btn--reject" onclick="reasonSheet('${r.id}','reject')">Reject</button><button class="az-btn az-btn--approve" onclick="doAct('${r.id}','approve')">${I('check')}Approve</button>`;
+  /* (spec of 30 Nov 2026) the kitchen's three steps, one at a time */
+  if (a.includes('ack')) btns = `<button class="az-btn az-btn--approve" onclick="doAct('${r.id}','ack')">${I('thumb_up')}Acknowledge</button>`;
+  else if (a.includes('schedule')) btns = `<button class="az-btn az-btn--approve" onclick="kSchedSheet('${r.id}')">${I('event_available')}Confirm Start Date</button>`;
+  else if (a.includes('update')) btns = `<button class="az-btn az-btn--approve" onclick="doAct('${r.id}','update')">${I('task_alt')}Updated</button>`;
+  else if (a.includes('approve')) btns = `<button class="az-btn az-btn--reject" onclick="reasonSheet('${r.id}','reject')">Reject</button><button class="az-btn az-btn--approve" onclick="doAct('${r.id}','approve')">${I('check')}Approve</button>`;
   /* the team's one next step, as the Help Desk app (the design system: one main green button; going back is outline) */
   else if (a.includes('start')) btns = `<button class="az-btn az-btn--approve" onclick="doAct('${r.id}','start')">${I('progress_activity')}Move To In Progress</button>`;
   /* the kitchen (owner, 28 Nov 2026): Delay and Updated only. Updated goes at once, as Approve does */
@@ -320,6 +371,9 @@ function statusBar(r) {
 /* who the request waits on, with their faces (Hub Help Desk and Incident Reporting: "Waiting on you · Site approver") */
 function sbLine(r) {
   const ap = user(r.approver), x = dept(r.dept), team = r.assignee ? [user(r.assignee)] : (x.team || [x.head]).map(user);
+  if (isDiet(r) && r.approver2) { const turn = ['pending', 'pending_hn'].includes(r.state) ? [user(approverNow(r))] : ['approved', 'acked', 'scheduled'].includes(r.state) ? team : null;
+    if (turn && (approverNow(r) === S.user && ['pending', 'pending_hn'].includes(r.state))) return '';
+    return `<span class="sb-who">${turn ? `<span class="sb-avs">${turn.slice(0, 3).map(u => avatar(u.name, '24')).join('')}</span>` : ''}<span>${nextLine(r)}</span></span>`; }
   const who = r.state === 'pending' || r.state === 'delayed' || r.state === 'subcheck' ? [ap] : ['approved', 'in_progress', 'waitstock'].includes(r.state) ? team : null;
   if ((r.state === 'pending' || r.state === 'delayed') && r.approver === S.user) return '';   /* owner, 27 Nov 2026: no "Your turn to approve" line */
   const t = r.state === 'subcheck' && r.approver === S.user ? nextLine(r) : r.state === 'pending' ? (r.approver === S.user ? '' : `Waiting for ${esc(ap.name)} · ${esc(ap.title)}`) : nextLine(r);
@@ -377,11 +431,11 @@ function completeSheet(id) { if (isDiet(by('requests', id))) return dietDoneShee
   foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button class="az-btn" onclick="doAct(CP.id,'complete',CP)">${I('task_alt')}Complete Request</button>` })); }
 const CP_FILES = [{ name: 'First feed served.jpg', kind: 'image', size: '1.8 MB' }, { name: 'Feed sheet.pdf', kind: 'pdf', size: '180 KB' }];
 function addCpFile() { const f = CP_FILES.find(x => !CP.files.some(y => y.name === x.name)); if (f) CP.files.push(f); redrawSheet(); }
-const DONE = { approve: 'Approved · sent to the kitchen', delay: 'Delayed', reject: 'Rejected', cancel: 'Canceled', start: 'In Progress', assign: 'Job In Charge Set', complete: 'Updated', kdelay: 'Delayed', reopen: 'Back To In Progress', nostock: 'Sent', subok: 'Substitute approved · sent to the kitchen', subno: 'Substitute rejected' };
+const DONE = { ack: 'Acknowledged', schedule: 'Start date confirmed', update: 'Updated', approve: 'Approved · sent to the kitchen', delay: 'Delayed', reject: 'Rejected', cancel: 'Canceled', start: 'In Progress', assign: 'Job In Charge Set', complete: 'Updated', kdelay: 'Delayed', reopen: 'Back To In Progress', nostock: 'Sent', subok: 'Substitute approved · sent to the kitchen', subno: 'Substitute rejected' };
 function doAct(id, kind, x = {}) {
   const r = by('requests', id);
   try { act(r, kind, S.user, x); } catch (e) { toast(e.message); return; }
-  storeSave(); closeAll(); toast(`${DONE[kind]} · ${id}`); render(); playFx($('.az-statusbar'), 'sb-swap');
+  storeSave(); closeAll(); toast(`${kind === 'approve' && r.state === 'pending_hn' ? `Approved · sent to ${user(r.approver2).name}` : DONE[kind]} · ${id}`); render(); playFx($('.az-statusbar'), 'sb-swap');
 }
 function animalsSheet(id) { animalsSheetFor(by('requests', id)); }
 function animalsSheetFor(t) {
@@ -395,6 +449,7 @@ function animalsSheetFor(t) {
 function vHelpDesk(parts) {
   const id = parts[1] || null; S.land = 'requests';
   if (isPhone()) return id ? paneRequest(id, { cls: 'pane--fill' }) : paneDietHome({ cls: 'pane--fill' });
-  const cur = id || (hdList(S.rTab, 'diet', S.rSub)[0] || {}).id;
+  /* whose list first (it may set the tab), then its first request; the kitchen's own list for the kitchen */
+  const who = rWho(), cur = id || ((isKitchen() ? kitchenList() : hdList(S.rTab, 'diet', S.rSub, who))[0] || {}).id;
   return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur }) + (cur ? paneRequest(cur, { cls: 'pane--fill' }) : pane('pane--fill', topbar({ title: 'Request' }), empty1('No requests here')));
 }
