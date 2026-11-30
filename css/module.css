@@ -2800,3 +2800,27 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .az-sheet .sg-list{gap:8px;background:none;border-radius:0;overflow:visible}
 /* Delay Till chips sit in the field, not in a white bar */
 .ns-days{padding:0;background:none;box-shadow:none;gap:8px}
+
+/* ---------- Diet Request flow of 30 Nov 2026: two approvals, the kitchen's three steps, Review Request ---------- */
+/* Review Request (owner, 30 Nov 2026: "proper UI"): the Request Details rows in white cards on the page colour, no outlines */
+.rvw{flex:none;border-radius:var(--r-12);overflow:hidden;background:var(--white)}
+.rvw .rq2-row:first-child{border-top:0}
+.rvw .rq2-row__v > b{display:block;font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw .rq2-row__v > .sub,.rvw .rq2-row__v > p.sub{display:block;margin-top:2px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.rvw .rq2-row__h .az-flag{margin-right:-16px}
+.rvw-diet{display:flex;align-items:center;gap:12px}
+.rvw-diet .davatar{width:40px;height:40px}
+.rvw-diet .grow{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.rvw-diet b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+/* the two approvals on the request page */
+.apv{display:flex;flex-direction:column;gap:12px}
+/* the system's entry in Activity (the original diet came back on its own) */
+.act__sys{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--neutral05);color:var(--neutralSecondary);flex:none}
+/* Suggest A New Item: the diet's foods are shown, not tapped */
+.fe-r--ro{cursor:default}
+.fe-r[role="checkbox"] > .az-i{color:var(--Primary, #006D35)}
+.fe-r[role="checkbox"][aria-checked="false"] > .az-i{color:var(--Outline)}
+/* Start Date and End Date side by side, a little gap under the segment of Stop Food */
+.dfdates{gap:12px}
+#f-stop .az-segment{margin-bottom:12px}
+@media (max-width: 380px){.dfdates{grid-template-columns:1fr}}
