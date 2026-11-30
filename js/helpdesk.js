@@ -46,7 +46,7 @@ const cardLine = r => { const w = whatOf(r); return w !== r.title || !isDiet(r) 
 /* a diet request says which of the two it is, and its type, in Title Case (Antz Labeling Guidelines): "Diet Request · Skip A Feed", "Diet Change · Another Diet" */
 const catOf = r => isDiet(r) ? `${dgOf(dgroupOf(r))[1]} · ${tcase(dtOfR(r)[2])}` : dept(r.dept).name;
 /* a request's dates, as one line: "2 Dec – 15 Dec 2026" (one day: "Tue 2 Dec 2026") */
-const datesLine = r => { const a = r.start || reqStartAsked(r), b = reqEnd(r); return !a ? '' : a === b ? `${wday(a)} ${fmtDayY(a)}` : `${fmtDay(a)} – ${fmtDayY(b)}`; };
+const datesLine = r => { const a = r.start || reqStartAsked(r), b = reqEnd(r), rd = runDays(r); return !a ? '' : gapDays(rd) ? cap(datesText(rd)) : a === b ? `${wday(a)} ${fmtDayY(a)}` : `${fmtDay(a)} – ${fmtDayY(b)}`; };
 const siteOf = r => r.site ? by('sites', r.site).name : '';
 /* the site, and the section when the request is for one place inside it: "Cow Land · Coypu Land" */
 function siteLine(r) {
@@ -81,21 +81,27 @@ function hdCard(r, cur = false) {
     <span class="az-strip az-strip--${s.tone}">${I(s.icon, 20)}${esc(s.label)}<span class="az-strip__time">${stripTime(r)}</span></span></a>`;
 }
 /* Requests, the third tab of the Diet landing page (owner, 26 Nov 2026: "when I change there itself show the listing filters"): the same page
-   as Species Wise and Diet Wise — stats card and tabs stay, the list changes in place — with its own search, whose requests (chips),
-   the status (the same toggle the other lists have), the sub-status chips, and Requests (n) with sort and filter */
+   as Species Wise and Diet Wise — stats card and tabs stay, the list changes in place — with its own search, one chip row, and Requests (n)
+   with sort and filter.
+   (owner, 30 Nov 2026, "5 levels… how can we reduce this?", picked option B) one chip row instead of three: whose requests as a dropdown chip,
+   a divider, then the status chips with counts. The Dietitian / Head Nutritionist chips are gone: each card's status bar already says it */
 function reqHomeParts(cur = null) {
-  const W = WHO_OPTS(), who = rWho();
+  const W = WHO_OPTS(), who = rWho(), wl = (W.find(o => o[0] === who) || W[0])[1];
   const nF = RF_GROUPS().reduce((n, g) => n + (g.multi ? rF()[g.k].length : rF()[g.k] !== g.dflt ? 1 : 0), 0);
   const fbtn = `<button class="az-filterbtn fs-btn${nF ? ' on' : ''}" onclick="hdFilterSheet()" aria-label="Filter${nF ? `, ${nF} on` : ''}">${I('tune', 20)}${nF ? `<b>${nF}</b>` : ''}</button>`;
   const search = `<div class="az-searchrow"><label class="az-search">${I('search', 20)}<input id="hd-q" placeholder="Search request, species or ID" value="${esc(S.rQ)}" oninput="S.rQ=this.value;render()" aria-label="Search requests"></label>${fbtn}</div>`;
-  const chips = W.length > 1 ? `<div class="az-chips" role="tablist" aria-label="Whose requests">${W.map(([k, l]) => `<button class="az-chip" role="tab" aria-selected="${who === k}" onclick="hdSet({rWho:'${k}'})">${l} - ${hdList('all', 'diet', 'all', k).length}</button>`).join('')}</div>` : '';
-  const status = `<div class="ltoggle"><div class="az-segment az-segment--sm" role="tablist" aria-label="Status">${thumb()}${HDTABS.map(([k, l]) => `<button role="tab" aria-selected="${S.rTab === k}" onclick="hdSet({rTab:'${k}',rSub:'all'})">${l}</button>`).join('')}</div></div>`;
-  const subOpts = (HDSUBS[S.rTab] || []).filter(([k]) => k === 'all' || k === S.rSub || hdList(S.rTab, 'diet', k).length);
-  const subs = subOpts.length > 2 ? `<div class="az-chips az-chips--sub hdpills" role="tablist" aria-label="${HDTABS.find(x => x[0] === S.rTab)[1]} requests">${thumb()}${subOpts.map(([k, l]) => `<button class="az-chip" role="tab" aria-selected="${S.rSub === k}" onclick="hdSet({rSub:'${k}'})">${l} - ${hdList(S.rTab, 'diet', k).length}</button>`).join('')}</div>` : '';
+  const drop = W.length > 1 ? `<button class="az-chip az-chip--drop" aria-haspopup="menu" aria-label="Whose requests: ${esc(wl)}" onclick="hdWhoPop(this)">${esc(wl)}${I('keyboard_arrow_down', 20)}</button><span class="az-chips__div" aria-hidden="true"></span>` : '';
+  const chips = `<div class="az-chips hdrow">${drop}<span class="hdrow__tabs" role="tablist" aria-label="Status">${HDTABS.map(([k, l]) => `<button class="az-chip" role="tab" aria-selected="${S.rTab === k}" onclick="hdSet({rTab:'${k}',rSub:'all'})">${l} - ${hdList(k, 'diet', 'all', who).length}</button>`).join('')}</span></div>`;
   const list = hdList(S.rTab, 'diet', S.rSub);
   const tools = `<span class="hdtools">${iconBtn('swap_vert', `Sort: ${S.rSort === 'priority' ? 'priority' : 'newest'}`, "S.rSort=S.rSort==='priority'?'newest':'priority';render();toast('Sorted by '+(S.rSort==='priority'?'priority':'newest'))")}</span>`;
-  const body = `<div class="body">${status}${subs}<p class="az-countline lcount">${countText(list.length, 'request')}${tools}</p>${rfChips()}${list.length ? `<div class="list list--16 hdlist">${list.map(r => hdCard(r, cur === r.id)).join('')}</div>` : empty1(who === 'mine' ? 'You have no requests here' : 'No requests here', '', S.rQ.trim() || nF ? 'seal' : 'meerkat')}</div>`;
+  const body = `<div class="body"><p class="az-countline lcount">${countText(list.length, 'request')}${tools}</p>${rfChips()}${list.length ? `<div class="list list--16 hdlist">${list.map(r => hdCard(r, cur === r.id)).join('')}</div>` : empty1(who === 'mine' ? 'You have no requests here' : 'No requests here', '', S.rQ.trim() || nF ? 'seal' : 'meerkat')}</div>`;
   return { search, chips, body };
+}
+/* whose requests: a menu under the dropdown chip, as Version History's diet filter (no sheet, no dimming) */
+function hdWhoPop(btn) {
+  const dev = $('.device'), d = dev.getBoundingClientRect(), k = d.width / dev.offsetWidth || 1, b = btn.getBoundingClientRect(), who = rWho();
+  closeMenu();
+  $('#ovl').insertAdjacentHTML('beforeend', `<div class="menu-scrim" onclick="if(event.target===this)closeMenu()"><div class="az-menu vf-menu az-menu--left" role="menu" aria-label="Whose requests" style="left:${(b.left - d.left) / k}px;top:${(b.bottom - d.top) / k + 4}px">${WHO_OPTS().map(([id, l]) => `<button role="menuitemradio" aria-checked="${who === id}" class="${who === id ? 'on' : ''}" onclick="closeMenu();hdSet({rWho:'${id}'})"><span class="grow">${esc(l)}</span><small>${hdList('all', 'diet', 'all', id).length}</small>${who === id ? I('check', 20) : ''}</button>`).join('')}</div></div>`);
 }
 /* a tab, a department, a sub-status or My Approvals | All: the cards come in from the side the highlight moved to */
 const HD_ORDER = { rTab: () => HDTABS.map(x => x[0]), rWho: () => WHO_OPTS().map(x => x[0]), rSub: () => (HDSUBS[S.rTab] || []).map(x => x[0]) };
@@ -194,7 +200,7 @@ function reqFacts(r) {
     }
   }
   /* why, with the note to the kitchen under it */
-  if (isDiet(r) && (r.reason || r.note)) add('why', 'label', r.reason ? 'Why' : 'Note To Kitchen', `${r.reason ? `<b>${esc(r.reason)}</b>` : ''}${r.note ? `<p class="${r.reason ? 'sub' : ''}">${r.reason ? 'Note To Kitchen: ' : ''}${esc(r.note)}</p>` : ''}`);
+  if (isDiet(r) && (r.reason || r.note)) add('why', 'label', r.reason ? 'Reason' : 'Note To Kitchen', `${r.reason ? `<b>${esc(r.reason)}</b>` : ''}${r.note ? `<p class="${r.reason ? 'sub' : ''}">${r.reason ? 'Note To Kitchen: ' : ''}${esc(r.note)}</p>` : ''}`);
   add('by', 'person', 'Requested By', personRow(r.by, r.raisedBy ? ` · raised by ${youName(r.raisedBy)}` : ''));
   /* (spec of 30 Nov 2026) two approvals, in order, each with where it stands */
   if (isDiet(r) && r.approver2) add('appr', r.state === 'rejected' ? 'block' : wasApproved(r) ? 'verified' : 'how_to_reg', 'Approvals', approvalsView(r), goLnk('View', `approversSheet('${r.id}')`));
@@ -219,7 +225,8 @@ function datesView(r) {
   const asked = reqStartAsked(r), end = reqEnd(r), s = lastEv(r, 'scheduled'), later = r.cstart && r.cstart !== asked;
   const rows = [['Requested Start', full(asked)]];
   if (r.cstart) rows.push(['Confirmed Start', `${full(r.cstart)}${later && s && s.reason ? `<small>${esc(s.reason)}${s.note ? ` · ${esc(s.note)}` : ''}</small>` : ''}`]);
-  rows.push(['End Date', full(end)], ['Days', `${plural(daysBetween(r.cstart || asked, end) + 1, 'day')}<small>Then the usual diet again</small>`]);
+  const rd = runDays(r).filter(x => x >= (r.cstart || asked)), gaps = gapDays(runDays(r));
+  rows.push(['End Date', full(end)], ['Days', `${plural(rd.length, 'day')}<small>${gaps ? `${esc(cap(datesText(rd)))} · then the usual diet` : 'Then the usual diet again'}</small>`]);
   return `<div class="whn">${rows.map(([k, v]) => `<div class="whn__r"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
 }
 /* the diet-only parts after the rows: the new diet or the feeds (a skipped day), Save it as, what approving does, the diet now */
