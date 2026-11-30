@@ -7,6 +7,8 @@
 const PREPS = ['Raw', 'Washed', 'Fresh', 'Peeled', 'Steamed', 'Boiled', 'Mashed', 'Soaked', 'Cooked'];
 const CUTS = ['Whole', 'Halved', 'Chunks 5 cm', 'Cubes 2 cm', 'Diced 1 cm', 'Shredded', 'Leaves'];
 const STEP_BY = { g: 10, kg: 0.1, ml: 10, ltr: 0.1, pcs: 1 };
+/* the − and + step follows the amount (owner, 30 Nov 2026: the food sheet): 1 g up to 20 g, 5 g up to 100 g, then 10 g, so a small amount can still go down */
+const stepFor = (u, v) => ['g', 'ml'].includes(u) ? (v <= 20 ? 1 : v <= 100 ? 5 : 10) : ['kg', 'ltr'].includes(u) ? (v <= 1 ? 0.05 : 0.1) : 1;
 /* a diet request is for targets: one per species and place, so it can be for many species, or many places of one species */
 const EMPTY_DIET = { id: null, name: '', meals: [] };
 const baseOf = d => (d.base && d.base !== 'many' && diet(d.base)) || EMPTY_DIET;
@@ -358,19 +360,31 @@ function itemsAt(f) { const d = S.draft, m = baseOf(d).meals.find(x => x.feed ==
    and Save at the foot */
 function lsHtml() {
   const d = S.draft, n = animalsIn(asReq(d)).length || 1, add = LS.mode === 'add', was = add ? null : entryOf(baseOf(d), LS.feed, LS.item), it = LS.to ? item(LS.to) : null;
+  /* (spec of 30 Nov 2026) Increase / Decrease Food change the amount only; Replace An Item changes the food; Suggest A New Item adds one */
+  const M = FMODE[d.dtype], qty = M === 'qty', swap = M === 'swap', inc = d.dtype === 'inc', dec = d.dtype === 'dec', newFood = swap && !!it && LS.to !== LS.item;
   const line = { to: LS.to, qty: LS.qty, unit: LS.unit, prep: LS.prep, cut: LS.cut, days: LS.cad ? EVERY_DAY : LS.days, cad: LS.cad }, diff = was && it && LS.qty > 0 ? Object.values(lineDiff(was, line)).some(Boolean) : true;
-  const st = it && LS.qty > 0 ? stockFor(it, LS.qty, LS.unit, n) : 'ok', need = it && LS.qty > 0 ? qtyText(toBase(LS.qty, LS.unit) * n, BASE[LS.unit][0]) : '';
-  const ok = it && LS.qty > 0 && LS.days && (diff || LS.had);
+  const wasB = was ? toBase(was.qty, was.unit) : 0, nowB = it && LS.qty > 0 ? toBase(LS.qty, LS.unit) : 0, wasQ = was ? qtyText(was.qty, was.unit) : '';
+  const changedQ = !!was && !!it && nowB > 0 && nowB !== wasB, wrongWay = qty && changedQ && (inc ? nowB < wasB : nowB > wasB);
+  /* the stock only matters when more food is needed: more of it, a new food, or a food added */
+  const needMore = add || newFood || inc || (!qty && !swap && nowB > wasB);
+  const st = it && LS.qty > 0 && needMore ? stockFor(it, LS.qty, LS.unit, n) : 'ok', need = it && LS.qty > 0 ? qtyText(toBase(LS.qty, LS.unit) * n, BASE[LS.unit][0]) : '';
+  const ok = qty ? (changedQ && !wrongWay) || (LS.had && !diff) : swap ? newFood && LS.qty > 0 : it && LS.qty > 0 && LS.days && (diff || LS.had);
   const stopped = !add && (changeOf(d, LS.feed, LS.item) || {}).op === 'remove';
-  /* (spec of 30 Nov 2026) Increase / Decrease Food change the amount only; Replace An Item changes the food; neither stops it */
-  const M = FMODE[d.dtype];
-  const left = M === 'qty' || M === 'swap' ? `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button>` : stopped ? `<button class="az-btn az-btn--outline" onclick="undoChange(${LS.feed},${LS.item})">${I('undo', 20)}Give It Again</button>` : !add ? `<button class="az-btn az-btn--ghost ls-stop" onclick="setChange({op:'remove',feed:${LS.feed},item:${LS.item}})">${I('do_not_disturb_on', 20)}Stop Giving It</button>` : LS.had ? `<button class="az-btn az-btn--ghost ls-stop" onclick="undoAdd(${LS.wasFeed},${LS.was})">Remove</button>` : `<button class="az-btn az-btn--outline" onclick="closeSheet()">Cancel</button>`;
-  const units = it ? unitsFor(it) : [];
-  const big = it ? `<div class="qbig"><button class="qbig__b" aria-label="Less" onclick="stepQty(-1)">${I('remove', 28)}</button><span class="qbig__v"><input id="ls-qty" type="number" inputmode="decimal" min="0" step="any" value="${LS.qty ?? ''}" oninput="LS.qty=+this.value;redrawSheet()" aria-label="Daily amount per animal"><button class="qbig__u" onclick="unitSheet()" ${units.length > 1 ? '' : 'disabled'} aria-label="Unit: ${LS.unit}">${LS.unit}${units.length > 1 ? I('keyboard_arrow_down', 18) : ''}</button></span><button class="qbig__b" aria-label="More" onclick="stepQty(1)">${I('add', 28)}</button></div>`
-    : `<button class="qpick" onclick="pickItem()">${I('add_circle', 24)}<span>Choose The Food</span></button>`;
-  const wasQ = was ? qtyText(was.qty, was.unit) : '', changedQ = was && it && LS.qty > 0 && toBase(LS.qty, LS.unit) !== toBase(was.qty, was.unit);
-  const pcts = was && it ? `<div class="qpct">${(M === 'qty' ? (d.dtype === 'inc' ? [25, 50, 100] : [-25, -50, -75]) : [-50, -25, 25, 50]).map(p => `<button class="az-chip" onclick="lsPct(${p})">${p > 0 ? '+' : '−'}${Math.abs(p)}%</button>`).join('')}</div>` : '';
-  const qhead = `<div class="qhead"><span class="az-label">${LS.cad ? 'Amount Per Feed' : 'Daily Amount'} · Per Animal</span>${big}${was ? `<p class="qwas">${changedQ ? `Was <s>${wasQ}</s> · now <b>${qtyText(LS.qty, LS.unit)}</b>` : `Today ${wasQ}`}</p>` : ''}${pcts}</div>`;
+  const left = qty || swap ? `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button>` : stopped ? `<button class="az-btn az-btn--outline" onclick="undoChange(${LS.feed},${LS.item})">${I('undo', 20)}Give It Again</button>` : !add ? `<button class="az-btn az-btn--ghost ls-stop" onclick="setChange({op:'remove',feed:${LS.feed},item:${LS.item}})">${I('do_not_disturb_on', 20)}Stop Giving It</button>` : LS.had ? `<button class="az-btn az-btn--ghost ls-stop" onclick="undoAdd(${LS.wasFeed},${LS.was})">Remove</button>` : `<button class="az-btn az-btn--outline" onclick="closeSheet()">Cancel</button>`;
+  /* (owner, 30 Nov 2026: "this page needs more improvement, do all places") one layout for every type: the food first when it is chosen
+     (Replace, Add), then the amount — the number centred between − and +, which stop at today's amount for Increase and Decrease — then
+     what was and what is, the quick changes, and the food's preparation */
+  const food = add || swap ? `<div class="az-field qfood"><span class="az-label">${swap ? 'New Food' : 'Food'} <span class="az-req">*</span></span><button class="az-input az-input--select${(swap ? newFood : it) ? '' : ' az-input--placeholder'}" id="ls-food" onclick="pickItem()"><span class="grow">${(swap ? newFood : it) ? esc(it.name) : swap ? `Choose a food instead of ${esc(item(LS.item).name.toLowerCase())}` : 'Choose the food'}</span>${I('keyboard_arrow_down')}</button></div>` : '';
+  const units = it ? unitsFor(it) : [], wasU = was && LS.unit ? wasB / BASE[LS.unit][1] : null, stepU = stepFor(LS.unit, +LS.qty || 0);
+  const lessOff = (+LS.qty || 0) - stepFor(LS.unit, (+LS.qty || 0) - 0.0001) <= 0 || (inc && wasU != null && +LS.qty <= wasU), moreOff = dec && wasU != null && +LS.qty >= wasU;
+  const qs = String(LS.qty ?? '');
+  const big = `<div class="qbig"><button class="qbig__b" aria-label="Less" onclick="stepQty(-1)"${lessOff ? ' disabled' : ''}>${I('remove', 28)}</button><span class="qbig__v"><span class="qbig__n"><span class="qbig__m" aria-hidden="true">${esc(qs || '0')}</span><input id="ls-qty" type="number" inputmode="decimal" min="0" step="any" value="${LS.qty ?? ''}" oninput="LS.qty=+this.value;redrawSheet()" aria-label="Daily amount per animal"><button class="qbig__u" onclick="unitSheet()" ${units.length > 1 ? '' : 'disabled'} aria-label="Unit: ${LS.unit}">${LS.unit}${units.length > 1 ? I('keyboard_arrow_down', 18) : ''}</button></span></span><button class="qbig__b" aria-label="More" onclick="stepQty(1)"${moreOff ? ' disabled' : ''}>${I('add', 28)}</button></div>`;
+  const pct = was && changedQ ? Math.round((nowB - wasB) / wasB * 100) : 0;
+  const cmp = !was ? '' : swap ? `<p class="qwas">${esc(item(LS.item).name)} today: ${wasQ}</p>`
+    : changedQ ? `<p class="qwas${wrongWay ? ' qwas--bad' : ''}">${wrongWay ? `Choose ${inc ? 'more' : 'less'} than ${wasQ}` : `<s>${wasQ}</s>${I('arrow_forward', 16)}<b>${qtyText(LS.qty, LS.unit)}</b><span class="qwas__p">${pct > 0 ? '+' : '−'}${Math.abs(pct)}%</span>`}</p>` : `<p class="qwas">Today ${wasQ}</p>`;
+  const P = qty ? (inc ? [25, 50, 100] : [-25, -50, -75]) : !swap && was ? [-50, -25, 25, 50] : [];
+  const pcts = P.length ? `<div class="qpct">${P.map(p => `<button class="az-chip" aria-pressed="${changedQ && pct === p}" onclick="lsPct(${p})">${p > 0 ? '+' : '−'}${Math.abs(p)}%</button>`).join('')}</div>` : '';
+  const qhead = `<div class="qhead"><span class="az-label">${LS.cad ? 'Amount Per Feed' : 'Daily Amount'} · Per Animal</span>${big}${cmp}${pcts}</div>`;
   const row = (l, v, js, dis = false) => `<button class="qrow" onclick="${js}"${dis ? ' disabled' : ''}><span class="qrow__l">${l}</span><span class="qrow__v">${v}</span>${dis ? '' : I('chevron_right', 20)}</button>`;
   /* how often, as Kitchen & Diet: days of the week, every few days from a first feed, or one day a month (opened from its row) */
   const rep = LS.cad ? (LS.cad.every ? 'every' : 'monthly') : 'week';
@@ -378,17 +392,18 @@ function lsHtml() {
   const days = repSeg + (rep === 'week' ? `<div class="dsel" role="group" aria-label="Days"><button class="dsel__all" aria-pressed="${LS.days === EVERY_DAY}" onclick="setDays(-1)">Daily</button>${DAYS.map((x, i) => `<button aria-pressed="${LS.days !== EVERY_DAY && !!(LS.days & (1 << i))}" aria-label="${x}" onclick="setDays(${i})">${x[0]}</button>`).join('')}</div>`
     : rep === 'every' ? `<div class="az-two"><label class="az-field"><span class="az-label">Every (days)</span><span class="az-input az-input--text"><input id="ls-every" type="number" min="2" max="60" value="${LS.cad.every}" oninput="if(+this.value>=2){LS.cad.every=+this.value;redrawSheet()}" aria-label="Every how many days"></span></label><label class="az-field"><span class="az-label">First Feed</span><span class="az-input az-input--text"><input id="ls-from" type="date" value="${LS.cad.from}" onchange="if(this.value){LS.cad.from=this.value;redrawSheet()}" aria-label="First feed"></span></label></div><span class="hint">Next: ${nextFeeds({ cad: LS.cad }, 3).map(s1 => `${wday(s1)} ${fmtDay(s1)}`).join(' · ')}</span>`
     : select('Day Of The Month', LS.cad.monthly === 'last' ? 'Last Day' : `Day ${LS.cad.monthly}`, `optionSheet('Day Of The Month',[...Array.from({length:28},(_,i)=>[i+1,'Day '+(i+1)]),['last','Last Day']],LS.cad.monthly,'pickMonthDay')`));
-  const rows = `<div class="qrows">${add ? row('Time', bandText(feed(LS.feed)), `optionSheet('Time',FEEDS.map(f=>[f.id,bandText(f)]),LS.feed,'pickLsFeed')`) : ''}
-    ${row(add ? 'Food' : 'Food', it ? `${esc(it.name)}${!add && LS.to !== LS.item ? ` <small>was ${esc(item(LS.item).name)}</small>` : ''}` : '<span class="qrow__ph">Choose</span>', 'pickItem()')}
-    ${row('Preparation', esc(LS.prep || 'None'), `optionSheet('Preparation',[['','None'],...PREPS.map(p=>[p,p])],LS.prep,'pickPrep')`)}
-    ${row('Cut Size', esc(LS.cut || 'None'), `optionSheet('Cut Size',[['','None'],...CUTS.map(p=>[p,p])],LS.cut,'pickCut')`)}
-    ${row('Days', esc(lineDays({ days: LS.days, cad: LS.cad })), 'LS.showDays=!LS.showDays;redrawSheet()')}
-    ${LS.showDays ? `<div class="qdays">${days}</div>` : ''}</div>`;
+  const prepRows = row('Preparation', esc(LS.prep || 'None'), `optionSheet('Preparation',[['','None'],...PREPS.map(p=>[p,p])],LS.prep,'pickPrep')`) + row('Cut Size', esc(LS.cut || 'None'), `optionSheet('Cut Size',[['','None'],...CUTS.map(p=>[p,p])],LS.cut,'pickCut')`);
+  const daysRows = row('Days', esc(lineDays({ days: LS.days, cad: LS.cad })), 'LS.showDays=!LS.showDays;redrawSheet()') + (LS.showDays ? `<div class="qdays">${days}</div>` : '');
+  const rows = qty ? '' : swap ? (newFood ? `<div class="qrows">${prepRows}</div>` : '')
+    : add ? (it ? `<div class="qrows">${row('Time', bandText(feed(LS.feed)), `optionSheet('Time',FEEDS.map(f=>[f.id,bandText(f)]),LS.feed,'pickLsFeed')`)}${prepRows}${daysRows}</div>` : '')
+    : `<div class="qrows">${row('Food', it ? `${esc(it.name)}${LS.to !== LS.item ? ` <small>was ${esc(item(LS.item).name)}</small>` : ''}` : '<span class="qrow__ph">Choose</span>', 'pickItem()')}${prepRows}${daysRows}</div>`;
   const warn = st !== 'ok' ? `<div class="az-warnline">${I('warning', 20)}<span>${st === 'out' ? `<b>${esc(it.name)} is out of stock.</b>` : `<b>Only ${stockText(it)} ${esc(it.name)} in stock.</b> It needs ${need} a day.`}</span></div>` : '';
-  return { title: add ? 'Add Food' : esc(item(LS.item).name), sub: `${I('schedule', 16)}${bandText(feed(LS.feed))} feed`, form: true, step: `ls:${add ? 'add' : LS.item}`,
-    body: (add && !it ? '' : qhead) + (M === 'qty' ? '' : M === 'swap' ? `<div class="qrows">${row('Instead Of', esc(item(LS.item).name), '', true)}${row('New Food', it && LS.to !== LS.item ? esc(it.name) : '<span class="qrow__ph">Choose</span>', 'pickItem()')}${row('Preparation', esc(LS.prep || 'None'), `optionSheet('Preparation',[['','None'],...PREPS.map(p=>[p,p])],LS.prep,'pickPrep')`)}${row('Cut Size', esc(LS.cut || 'None'), `optionSheet('Cut Size',[['','None'],...CUTS.map(p=>[p,p])],LS.cut,'pickCut')`)}</div>` : rows) + warn,
+  const showQ = qty || (swap ? newFood : add ? !!it : true);
+  return { title: add ? 'Add Food' : swap ? `Replace ${esc(item(LS.item).name)}` : esc(item(LS.item).name), sub: `${I('schedule', 16)}${bandText(feed(LS.feed))} feed`, form: true, step: `ls:${add ? 'add' : LS.item}`,
+    body: food + (showQ ? qhead : '') + rows + warn,
     foot: `${left}<button class="az-btn"${ok ? '' : ' disabled'} onclick="saveLine()">${add ? 'Add' : diff || !LS.had ? 'Save' : 'Undo Change'}</button>` };
 }
+/* the amount's box is as wide as its digits: a hidden copy of the number in the same font sets the width (CSS .qbig__m), so the unit sits right after it */
 /* a quarter or a half more or less than today's amount */
 function lsPct(p) { const w = entryOf(baseOf(S.draft), LS.feed, LS.item); if (!w) return; LS.qty = Math.max(0, round(toBase(w.qty, w.unit) * (1 + p / 100) / BASE[LS.unit][1])); redrawSheet(); }
 function pickPrep(v) { LS.prep = v; SH.pop(); redrawSheet(); }
@@ -399,7 +414,13 @@ function pickUnit(u) { if (LS.unit !== u) { LS.qty = round(toBase(LS.qty || 0, L
 function setRepeat(k) { LS.cad = k === 'week' ? null : k === 'every' ? { every: LS.cad && LS.cad.every || 10, from: LS.cad && LS.cad.from || TODAY } : { monthly: LS.cad && LS.cad.monthly || 1 }; redrawSheet(); }
 function pickMonthDay(v) { LS.cad = { monthly: v === 'last' ? 'last' : +v }; SH.pop(); redrawSheet(); }
 function setDays(i) { if (i < 0) LS.days = EVERY_DAY; else { const m = LS.days === EVERY_DAY ? 0 : LS.days; LS.days = m ^ (1 << i); } redrawSheet(); }
-function stepQty(dir) { LS.qty = Math.max(0, round((+LS.qty || 0) + dir * STEP_BY[LS.unit])); redrawSheet(); }
+function stepQty(dir) {
+  const d = S.draft, was = LS.mode === 'add' ? null : entryOf(baseOf(d), LS.feed, LS.item), wasU = was ? toBase(was.qty, was.unit) / BASE[LS.unit][1] : null;
+  const cur = +LS.qty || 0; let v = round(cur + dir * stepFor(LS.unit, dir < 0 ? cur - 0.0001 : cur));
+  if (d && d.dtype === 'inc' && wasU != null) v = Math.max(v, wasU);
+  if (d && d.dtype === 'dec' && wasU != null) v = Math.min(v, wasU);
+  LS.qty = Math.max(stepFor(LS.unit, 0), v); redrawSheet();
+}
 function saveLine() {
   const d = S.draft, L = LS, c = { feed: L.feed, to: L.to, qty: L.qty, unit: L.unit, prep: L.prep, cut: L.cut, days: L.cad ? EVERY_DAY : L.days, cad: L.cad || null };
   if (L.mode === 'add') { if (L.was) d.changes = d.changes.filter(x => !(x.op === 'add' && x.feed === L.wasFeed && x.to === L.was)); setChange({ op: 'add', ...c }); return; }
@@ -419,7 +440,7 @@ function ipHtml() {
 function chooseItem(id) {
   const it = item(id), dim = BASE[it.unit][0];
   if (!LS.unit || BASE[LS.unit][0] !== dim) { LS.unit = dim; LS.qty = dim === 'pcs' ? 1 : dim === 'ml' ? 50 : 100; }
-  if (LS.to !== id && LS.mode === 'add') { LS.prep = it.preps.find(p => PREPS.includes(p)) || ''; LS.cut = it.preps.find(p => CUTS.includes(p)) || ''; }
+  if (LS.to !== id && (LS.mode === 'add' || (S.draft && FMODE[S.draft.dtype] === 'swap' && id !== LS.item))) { LS.prep = it.preps.find(p => PREPS.includes(p)) || ''; LS.cut = it.preps.find(p => CUTS.includes(p)) || ''; }
   LS.to = id; SH.pop(); redrawSheet();
 }
 /* Use another diet: their species' own diets first; a species with no diet borrows another species' diet (Kitchen & Diet: Adopt) */
@@ -508,7 +529,7 @@ function ruleHtml() {
 function pickRuleItem(v) { LS.item = +v; SH.pop(); redrawSheet(); }
 function saveRule() { const L0 = LS; S.draft.rules.push(L0.op === 'add' ? { op: 'add', item: L0.to, feed: L0.feed, qty: L0.qty, unit: L0.unit, prep: L0.prep, cut: L0.cut, days: L0.cad ? EVERY_DAY : L0.days, cad: L0.cad || null } : L0.op === 'amount' ? { op: 'amount', item: L0.item, pct: L0.pct } : { op: L0.op, item: L0.item, to: L0.to || null }); closeAll(); render(); }
 const kitchenNote = d => `<label class="az-field"><span class="az-label">Note To Kitchen (optional)</span><span class="az-input az-input--text az-textarea"><textarea id="d-note" rows="2" placeholder="Preparation, timing, serving" oninput="S.draft.note=this.value">${esc(d.note)}</textarea></span></label>`;
-const whySec = d => section('label', 'Why', select('Reason', d.reason, `optionSheet('Reason',REASONS[S.draft.kind].map(t=>[t,t]),S.draft.reason,'pickReason')`, { req: true, id: 'f-reason' })
+const whySec = d => section('label', 'Reason', select('', d.reason, `optionSheet('Reason',REASONS[S.draft.kind].map(t=>[t,t]),S.draft.reason,'pickReason')`, { req: true, id: 'f-reason' })
   + `<label class="az-field"><span class="az-label">Details (optional)</span><span class="az-input az-input--text az-textarea"><textarea id="f-text" rows="3" placeholder="What the approver should know" oninput="S.draft.text=this.value;redrawFoot()">${esc(d.text)}</textarea></span></label>`, true);
 function pickReason(v) { S.draft.reason = v; closeAll(); render(); }
 /* the department's own questions (DEPT_FORMS in data.js) */
@@ -760,7 +781,7 @@ function dayStrip(cur, key, { past = false, days = 21, max = 365, label = 'Selec
 }
 function dfCalDay(ds) { dfSetDay(CALP.key, daysBetween(TODAY, ds[0])); }
 /* a strip keeps its picked day in view (a date picked from the calendar lands at its end) */
-function stripView() { document.querySelectorAll('.dstrip, .hdpills').forEach(row => { const c = row.querySelector('.on, [aria-selected="true"]'); if (c && (c.offsetLeft < row.scrollLeft || c.offsetLeft + c.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollTo({ left: c.offsetLeft - 12, behavior: calm() ? 'auto' : 'smooth' }); }); }
+function stripView() { document.querySelectorAll('.dstrip, .hdpills, .hdrow').forEach(row => { const c = row.querySelector('.on, [aria-selected="true"]'); if (c && (c.offsetLeft < row.scrollLeft || c.offsetLeft + c.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollTo({ left: c.offsetLeft - 12, behavior: calm() ? 'auto' : 'smooth' }); }); }
 /* Days (owner, 20 Nov 2026, again: "only one date could be chosen; I want a particular week or different dates; Every Day For A Week in its
    proper place; give the container some space"). First how many, as the design system's segment, then:
    - One Day: the strip, one tap;
@@ -809,10 +830,10 @@ function dfReq(d) {
   const r = { dept: 'diet', kind, targets: [{ ...t }], sp: t.sp, level: t.level, ref: t.ref ?? null, reason: d.reason || '', approver: d.approver, by: S.user };
   /* (spec of 30 Nov 2026) a start and an end date; the Dietitian, then the Head Nutritionist */
   if (isNewT(d.dtype)) {
-    const start = addDays(TODAY, d.from), end = addDays(start, Math.max(1, d.days) - 1), y = dfEat(d).find(e => e.diet.id === d.base);
+    const ds = dfDays(d), start = ds[0], end = ds[ds.length - 1], y = dfEat(d).find(e => e.diet.id === d.base);
     Object.assign(r, { dtype: d.dtype, approver: dept('diet').head, approver2: HEAD_NUT, start, end });
-    if (kind === 'skip') { const ds = Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i)); Object.assign(r, { stopBy: d.stopBy, base: d.base, date: start, ...(ds.length > 1 ? { dates: ds } : {}), feeds: d.stopBy === 'feed' ? [...(d.sfeeds || [])] : 'all' }); }
-    else Object.assign(r, d.dtype === 'stop' ? { stopBy: 'items' } : {}, { base: d.base, slot: y ? topSlot(y).id : null, changes: d.changes.map(c => ({ ...c })), how: 'once' });
+    if (kind === 'skip') Object.assign(r, { stopBy: d.stopBy, base: d.base, date: start, ...(ds.length > 1 ? { dates: ds } : {}), feeds: d.stopBy === 'feed' ? [...(d.sfeeds || [])] : 'all' });
+    else Object.assign(r, d.dtype === 'stop' ? { stopBy: 'items' } : {}, { base: d.base, slot: y ? topSlot(y).id : null, changes: d.changes.map(c => ({ ...c })), how: 'once' }, gapDays(ds) ? { dates: ds } : {});
     return r;
   }
   if (kind === 'items') Object.assign(r, { base: d.base, slot: x ? topSlot(x).id : null, changes: d.changes.map(c => ({ ...c })), how: d.how || 'always', ...dfDates(d) });
@@ -866,7 +887,7 @@ function dfErr(d) {
   if (k === 'skip' && !skipDays(d).length) return 'Choose the days';
   if (k === 'extra' && !extraDays(d.f).length) return 'Choose the days';
   if (k === 'skip' && d.feeds !== 'all' && !d.feeds.length) return 'Choose the feeds to skip';
-  if (!words && !['move', 'change'].includes(d.dtype) && !d.reason) return 'Choose why';
+  if (!words && !['move', 'change'].includes(d.dtype) && !d.reason) return 'Choose a reason';
   if (!d.text.trim()) return 'Add the details';
   if (['items', 'diet', 'end', 'skip', 'new'].includes(kind)) { const p = planOf(dfReq(d)); if (p.block) return p.block; }
   return '';
@@ -888,7 +909,7 @@ function newErr(d) {
     }
   }
   if (d.from < 0) return 'The start date can\'t be in the past';
-  if (!d.reason) return 'Choose why';
+  if (!d.reason) return 'Choose a reason';
   const p = planOf(dfReq(d)); if (p.block) return p.block;
   return '';
 }
@@ -899,7 +920,7 @@ const dfFoods = (d, label) => d.changes.length ? `<div class="dfh">${I('restaura
    cards (Diet, Meal Details: the feed time on top, its foods under it), each food one row with its amount on the right. A tap opens the
    food's Quantity sheet; a changed food shows the old amount struck through, a stopped one is struck through, an added one says New */
 /* mode (spec of 30 Nov 2026): 'qty' a tap changes the amount only; 'swap' a tap replaces the food; 'add' only Add Food; 'stop' a tap stops the food */
-function foodEditor(d, mode = null) {
+function foodEditor(d, mode = null, head = true) {
   const base = baseOf(d), n = d.changes.length, feeds = [...new Set([...base.meals.map(m => m.feed), ...d.changes.filter(c => c.op === 'add').map(c => c.feed)])].sort((a, b) => a - b);
   const amt = (q, u) => qtyText(q, u);
   const row = (f, l) => { const c = changeOf(d, f, l.item), stop = c && c.op === 'remove', chg = c && c.op === 'change', to = chg ? c.to : l.item, x = chg ? lineDiff(l, c) : {};
@@ -912,7 +933,9 @@ function foodEditor(d, mode = null) {
   const added = (f, c) => `<button class="fe-r fe-r--new" onclick="addSheet(${f},${c.to})"><span class="grow"><b>${esc(item(c.to).name)}<span class="fe-tag fe-tag--new">New</span></b>${garText(c) ? `<small>${esc(garText(c))}</small>` : ''}</span><span class="fe-amt"><b>${amt(c.qty, c.unit)}</b></span>${I('chevron_right', 20)}</button>`;
   const band = f => { const m = base.meals.find(x => x.feed === f) || { items: [] };
     return `<div class="fe-band"><p class="fe-bh">${I('schedule', 18)}<span class="grow">${bandText(feed(f))}</span><small>${plural(m.items.length + addsAt(d, f).length, 'food')}</small></p><div class="fe-rows">${m.items.map(l => row(f, l)).join('')}${addsAt(d, f).map(c => added(f, c)).join('')}</div>${!mode || mode === 'add' ? `<button class="fe-add" onclick="addSheet(${f})">${I('add', 20)}Add Food</button>` : ''}</div>`; };
-  return `<div class="fe-diet"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(base.name)}</b><small>${n ? plural(n, 'change') : { qty: 'Tap a food to change its amount', swap: 'Tap the food to replace', add: 'Add Food under its feed time', stop: 'Tap the foods to stop' }[mode] || 'Tap a food to change it'}</small></span>${n ? `<button class="lnk" onclick="S.draft.changes=[];render()">Undo All</button>` : ''}</div>`
+  const hint = n ? plural(n, 'change') : { qty: 'Tap a food to change its amount', swap: 'Tap the food to replace', add: 'Add Food under its feed time', stop: 'Tap the foods to stop' }[mode] || 'Tap a food to change it', undo = n ? `<button class="lnk" onclick="S.draft.changes=[];render()">Undo All</button>` : '';
+  /* head false: the diet card is drawn above (newFields); no hint (owner, 30 Nov 2026: "remove the subtext"), only "1 change · Undo All" once something changed */
+  return (head ? `<div class="fe-diet"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(base.name)}</b><small>${hint}</small></span>${undo}</div>` : n ? `<p class="fe-cap"><span class="grow">${hint}</span>${undo}</p>` : '')
     + `<div class="fe">${feeds.map(band).join('')}</div>`;
 }
 /* How Long (owner, 21 Nov 2026: "it is not proper components, also too much — redo"): the design system's segment, then one plain field per
@@ -947,14 +970,13 @@ function howBlock(d, c = 'draft') {
   const season = dfield('Season', dchips(SG_SEASONS.map(([s1, a, b2]) => [s1, s1, `${mdText(a)} – ${mdText(b2)}`]), v => d.season === v, v => `hwSet('${c}','season','${v}')`));
   return seg + `<div class="how-body" data-fx>${d.how === 'yearly' ? season : starts + (d.how === 'once' ? ends : '')}</div>`;
 }
-/* Why (owner, 20 Nov 2026: "Reason, why also: remove the outline, I want a text box also"): the common reasons as chips, More Reasons searches
-   all of Kitchen & Diet's reasons, and a text box for the rest */
+/* Reason (owner, 30 Nov 2026: "rename it Reason", then option A of the Reason layouts): one dropdown field, built like Request Type and Dates,
+   opens the Reason sheet (search, the common six first, Title Case); the text box stays under it. Earlier (20 Nov) these were chips */
 const WHY_TOP = ['Health', 'Weight management', 'Post-op recovery', 'Seasonal change', 'Behavioral', 'Breeding'];
 function whySec2(d) {
-  const top = [...WHY_TOP]; if (d.reason && !top.includes(d.reason)) top.push(d.reason);
-  const need = dfKind(d) === 'ask', js = t => `dfSetWhy(${JSON.stringify(t).replace(/"/g, '&quot;')})`;
-  return section('label', 'Why', `<div class="why-chips" id="f-reason" role="radiogroup" aria-label="Reason">${top.map(t => `<button class="az-chip why-c" role="radio" aria-checked="${d.reason === t}" aria-selected="${d.reason === t}" onclick="${js(t)}">${d.reason === t ? I('check', 18) : ''}<span>${esc(tcase(t))}</span></button>`).join('')}<button class="az-chip why-c why-more" onclick="dfWhySheet()">${I('search', 18)}<span>More Reasons</span></button></div>
-    <label class="az-input az-input--text az-textarea why-t"><textarea id="f-text" rows="3" placeholder="${need ? 'What the new diet is for *' : 'Tell the dietician more (optional)'}" oninput="S.draft.text=this.value;redrawFoot()" aria-label="Details">${esc(d.text)}</textarea></label>`, true);
+  const need = dfKind(d) === 'ask';
+  return section('label', 'Reason', `<button class="az-input az-input--select${d.reason ? '' : ' az-input--placeholder'}" id="f-reason" onclick="dfWhySheet()" aria-haspopup="dialog"><span class="grow">${esc(d.reason ? tcase(d.reason) : 'Choose a reason')}</span>${I('keyboard_arrow_down')}</button>
+    <label class="az-input az-input--text az-textarea why-t"><textarea id="f-text" rows="3" placeholder="${need ? 'What the new diet is for *' : 'Tell the Dietitian more (optional)'}" oninput="S.draft.text=this.value;redrawFoot()" aria-label="Details">${esc(d.text)}</textarea></label>`, true);
 }
 /* stop one food, or give it again */
 function dfStopItem(f, it) { const c = changeOf(S.draft, f, it); if (c && c.op === 'remove') undoChange(f, it); else setChange({ op: 'remove', feed: f, item: it }); }
@@ -964,21 +986,35 @@ function dfToggleSF(f) { const d = S.draft, l = d.sfeeds || []; d.sfeeds = (l.in
 function dfDietSheet() { const d = S.draft; dietPickSheet({ title: 'Diet', sub: esc(dfPlace(d)), list: dfEat(d).map(e => ({ id: e.diet.id, d: e.diet, sub: plural(e.animals.length, 'animal') })), cur: d.base, cb: 'dfSetBase' }); }
 function dfSetBase(id) { const d = S.draft; if (d.base !== id) { d.base = id; d.changes = []; } render(); }
 /* the new types (spec of 30 Nov 2026): Diet · What Changes · Dates (start and end) · Why */
-function newFields(d) {
-  const k = d.dtype, eat = dfEat(d), base = d.base && diet(d.base);
-  const dietSec = section('restaurant', 'Diet', eat.length ? select('', base ? base.name : '', 'dfDietSheet()', { placeholder: 'Choose the diet', id: 'f-from', icon: eat.length > 1 ? 'search' : 'keyboard_arrow_down', disabled: eat.length < 2 && !!base }) : '<p class="sg-none sg-hint">No diet here to change</p>', true);
-  if (!base) return dietSec;
-  let what;
-  if (k === 'stop') {
-    const seg = `<div class="az-segment rv-seg" role="tablist" aria-label="What stops">${thumb()}${STOP_BY.map(([v, l]) => `<button role="tab" aria-selected="${d.stopBy === v}" onclick="dfStopBy('${v}')">${l}</button>`).join('')}</div>`;
-    const body = d.stopBy === 'items' ? foodEditor(d, 'stop') : d.stopBy === 'feed' ? wfield('Feeding Time', feedsText(d.sfeeds), feedTiles(f => (d.sfeeds || []).includes(f), f => `dfToggleSF(${f})`), { req: true, ph: !(d.sfeeds || []).length }) : '';
-    what = section('block', 'What Stops', `<div id="f-stop">${seg}<div data-fx>${body}</div></div>`, true);
-  } else what = section('tune', 'What Changes', foodEditor(d, FMODE[k]), true);
-  const days = Math.max(1, d.days || 1), last = d.from + days - 1;
-  const dates = section('date_range', 'Dates', `<div class="az-two dfdates">${hwDate('draft', 'from', 'Start Date', d.from)}${hwDate('draft', 'last', 'End Date', last, { lo: d.from, sub: plural(days, 'day') })}</div>`, true);
-  DF_WHY = [...new Set([...REASONS.items, ...REASONS.skip.filter(x => x !== 'Other')])];
-  return dietSec + what + dates + whySec2(d);
+/* (owner, 30 Nov 2026: "combine Diet and What Changes; in Diet there is no info — Year-Round, 3 animals — and there I can change the selection")
+   one section: the diet card first (its kind and how many animals eat it here; a tap changes it when they eat more than one), then its foods */
+function dfDietCard(d) {
+  const eat = dfEat(d), x = eat.find(e => e.diet.id === d.base), many = eat.length > 1, tag = many ? 'button' : 'div';
+  return `<${tag} class="fe-diet dpick${many ? ' dpick--btn' : ''}" id="f-from"${many ? ' type="button" onclick="dfDietSheet()" aria-label="Change the diet"' : ''}><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(diet(d.base).name)}</b>${x ? `<small class="dpick__i">${ktag(slotKind(topSlot(x)))}<span>${plural(x.animals.length, 'animal')}</span></small>` : ''}</span>${many ? `<span class="lnk">Change${I('chevron_right', 20)}</span>` : ''}</${tag}>`;
 }
+function newFields(d) {
+  const k = d.dtype, eat = dfEat(d), base = d.base && diet(d.base), stop = k === 'stop';
+  if (!base) return section(stop ? 'block' : 'tune', stop ? 'What Stops' : 'What Changes', eat.length ? `<button class="az-btn az-btn--outline df-edit" id="f-from" onclick="dfDietSheet()">${I('restaurant')}Choose The Diet</button>` : '<p class="sg-none sg-hint">No diet here to change</p>', true);
+  let what;
+  if (stop) {
+    const seg = `<div class="az-segment rv-seg" role="tablist" aria-label="What stops">${thumb()}${STOP_BY.map(([v, l]) => `<button role="tab" aria-selected="${d.stopBy === v}" onclick="dfStopBy('${v}')">${l}</button>`).join('')}</div>`;
+    const body = d.stopBy === 'items' ? foodEditor(d, 'stop', false) : d.stopBy === 'feed' ? wfield('Feeding Time', feedsText(d.sfeeds), feedTiles(f => (d.sfeeds || []).includes(f), f => `dfToggleSF(${f})`), { req: true, ph: !(d.sfeeds || []).length }) : '';
+    what = section('block', 'What Stops', `${dfDietCard(d)}<div id="f-stop">${seg}<div data-fx>${body}</div></div>`, true);
+  } else what = section('tune', 'What Changes', dfDietCard(d) + foodEditor(d, FMODE[k], false), true);
+  /* (owner, 30 Nov 2026: "One Day, Several Days: add those options here") the date field opens Select Dates, as the other request forms do;
+     days picked one by one show as chips under it, each with × */
+  const run = dfDays(d), days = run.length, m = d.ndates ? 'some' : days === 1 ? 'one' : d.nmode === 'week7' && days === 7 ? 'week7' : d.nmode === 'some' ? 'some' : 'range';
+  const dates = section('date_range', 'Dates', calField({ dates: run, ph: 'Choose the dates', id: 'f-dates', remove: d.ndates ? 'dfDropRunDay' : null,
+    open: `calOpen({title:'Select Dates',modes:'run',mode:'${m}',sel:${JSON.stringify(run).replace(/"/g, "'")},cb:'dfRunDates'})` }), true);
+  DF_WHY = [...new Set([...REASONS.items, ...REASONS.skip.filter(x => x !== 'Other')])];
+  return what + dates + whySec2(d);
+}
+/* the days picked in Select Dates: the first is the start date, the last the end date */
+/* the draft's days: every day from the start for d.days, or the days picked one by one (d.ndates, only when they have gaps) */
+const dfDays = d => d.ndates && d.ndates.length ? [...d.ndates].sort() : dayRun(addDays(TODAY, d.from), addDays(TODAY, d.from + Math.max(1, d.days || 1) - 1));
+function dfRunDates(ds, mode) { const d = S.draft; if (!d || !ds.length) return; ds = [...ds].sort(); const a = ds[0], b = ds[ds.length - 1];
+  d.from = daysBetween(TODAY, a); d.days = daysBetween(a, b) + 1; d.ndates = gapDays(ds) ? ds : null; d.nmode = ds.length === 1 ? 'one' : mode; render(); }
+function dfDropRunDay(iso) { const d = S.draft; dfRunDates(dfDays(d).filter(x => x !== iso), d.nmode); }
 /* the type's own questions */
 function dtypeFields(d) {
   if (isNewT(d.dtype)) return newFields(d);
@@ -1025,7 +1061,9 @@ function dietForm(d) {
   const type = `<div class="az-field" id="f-dtype"><span class="az-label">Request Type <span class="az-req">*</span></span>${d.edit && dt ? `<div class="az-input az-input--select dtsel" aria-disabled="true">${typeIn}</div>`
     : `<button class="az-input az-input--select dtsel${dt ? '' : ' az-input--placeholder'}" onclick="dtypeSheet()" aria-haspopup="dialog">${typeIn}${I('keyboard_arrow_down')}</button>`}</div>`;
   /* requests are raised inside the Diet module only (owner, 26 Nov 2026): Requesting To is Diet and cannot change */
-  const out = [section('category', 'Request Details', select('Requesting To', 'Diet', '', { disabled: true }) + type, true)];
+  /* (owner, 30 Nov 2026: "this Requester has to come under Request Details") who it is for comes with what is asked, not with the approvals */
+  const who = reqBy(d), reqF = `<div class="az-field" id="f-by"><span class="az-label">Requester</span>${d.edit ? personCard(who) : whoCard(who, 'dfReqSheet()', 'Requester')}</div>`;
+  const out = [section('category', 'Request Details', select('Requesting To', 'Diet', '', { disabled: true }) + type + reqF, true)];
   if (!dt) return out.join('');
   /* (owner, 27 Nov 2026) Describe Your Request comes right after the type, for every type */
   if (!isNewT(d.dtype)) out.push(descSec(d));
@@ -1042,16 +1080,14 @@ const forPick = d => `<div class="forpick"><button class="forpick__b" onclick="d
 /* Approval, as the Figma form: the Requester and the Approver, each a card that opens its people (owner, 20 Nov 2026: "Requester also I can change") */
 const whoCard = (id, js, label) => `<button class="az-picked dfappr" onclick="${js}" aria-label="${label}: ${esc(user(id).name)}. Change">${avatar(user(id).name)}<span class="grow"><span class="az-who__name">${youName(id)}</span><span class="az-who__sub">${esc(user(id).title)}</span></span><span class="dfappr__c">Change</span></button>`;
 const reqBy = d => d.by || (d.edit ? by('requests', d.edit).by : S.user);
+/* the Requester is in Request Details (owner, 30 Nov 2026); Approval keeps the approvers */
 function approvalSec(d) {
-  const ap = d.approver && user(d.approver), who = reqBy(d);
-  return section('how_to_reg', 'Approval', `<div class="az-field"><span class="az-label">Requester</span>${d.edit ? personCard(who) : whoCard(who, 'dfReqSheet()', 'Requester')}</div>
-    <div class="az-field"><span class="az-label">Approver</span>${ap ? whoCard(d.approver, 'dfApprSheet()', 'Approver') : ''}</div>`, true);
+  const ap = d.approver && user(d.approver);
+  return section('how_to_reg', 'Approval', `<div class="az-field"><span class="az-label">Approver</span>${ap ? whoCard(d.approver, 'dfApprSheet()', 'Approver') : ''}</div>`, true);
 }
 /* (spec of 30 Nov 2026) every diet request goes to the Dietitian, then the Head Nutritionist: shown, not chosen */
 function routeSec(d) {
-  const who = reqBy(d);
-  return section('how_to_reg', 'Approval', `<div class="az-field"><span class="az-label">Requester</span>${d.edit ? personCard(who) : whoCard(who, 'dfReqSheet()', 'Requester')}</div>
-    <div class="az-field"><span class="az-label">First Approval</span>${personCard(dept('diet').head)}</div>
+  return section('how_to_reg', 'Approval', `<div class="az-field"><span class="az-label">First Approval</span>${personCard(dept('diet').head)}</div>
     <div class="az-field"><span class="az-label">Final Approval</span>${personCard(HEAD_NUT)}</div>`, true);
 }
 /* anyone may be the requester (raised for them); the approver is one of the diet's approvers, never the requester */
@@ -1080,7 +1116,7 @@ function dfGroup(k) { const d = S.draft; if (d.dgroup === k) return; d.dgroup = 
 function dfType(k) {
   const d = S.draft;
   if (d.dtype !== k) Object.assign(d, { dtype: k, changes: [], diet: null, ends: [], f: {}, reason: null, titleEdited: false, title: '', name: '', how: k === 'move' || isNewT(k) ? 'once' : null, feeds: 'all', date: addDays(TODAY, 1), dates: [addDays(TODAY, 1)], dmode: 'one', stop: addDays(TODAY, 1) },
-    isNewT(k) ? { from: 1, days: 7, stopBy: 'diet', sfeeds: [] } : {});
+    isNewT(k) ? { from: 1, days: 7, stopBy: 'diet', sfeeds: [], ndates: null, nmode: null } : {});
   if (k) d.dgroup = dtOf(k)[5];
   /* a pick made for another type (a species for Diet Change, an enclosure for a feed) is kept only when it fits this one; its species is kept for the picker */
   if (k && !isNewT(k) && d.targets[0] && d.targets[0].level !== DT_LEVEL(k)) { d.spPre = d.targets[0].sp; d.targets = []; d.base = null; }
@@ -1103,8 +1139,10 @@ function dfSetMove(id) { S.draft.diet = id; render(); }
 function dfEndSheet() { const d = S.draft; dietPickSheet({ title: 'Diet To End', sub: esc(dfPlace(d)), list: endable(d).map(a => ({ id: a.id, d: diet(a.diet), sub: `Set for ${whereSet(a)}${a.end ? ` · till ${fmtDay(a.end)}` : ''}` })), cur: d.ends[0], cb: 'dfSetEnd' }); }
 function dfSetEnd(id) { S.draft.ends = [id]; render(); }
 let DF_WHY = [];
-function dfWhySheet() { textPickSheet({ title: 'Why', items: DF_WHY, cur: S.draft.reason, cb: 'dfSetWhy' }); }
-function dfSetWhy(v) { S.draft.reason = v; render(); }
+/* the Reason sheet shows Title Case with the common six first; the stored value stays as written (plan.js names diets from it) */
+const dfWhyList = () => [...new Set([...WHY_TOP, ...DF_WHY])];
+function dfWhySheet() { textPickSheet({ title: 'Reason', items: [...new Set(dfWhyList().map(tcase))], cur: S.draft.reason ? tcase(S.draft.reason) : null, cb: 'dfSetWhy' }); }
+function dfSetWhy(v) { S.draft.reason = dfWhyList().find(t => tcase(t) === v) || v; render(); }
 /* Change item values, or a new diet's foods: the diet opens in the Suggest a change editor; Done brings the changes back to this form */
 function dfEditFood() {
   const d = S.draft;
@@ -1122,18 +1160,21 @@ function dfReviewSheet() {
     const row = (icon, label, v, link = '') => `<section class="rq2-row">${I(icon, 20)}<div class="rq2-row__b"><div class="rq2-row__h"><b>${label}</b>${link}</div><div class="rq2-row__v">${v}</div></div></section>`;
     const card = rows => `<div class="rq2 rvw">${rows.join('')}</div>`;
     const full = iso => `${wday(iso)} ${fmtDayY(iso)}${['Today', 'Tomorrow'].includes(relDay(iso)) ? `<small>${relDay(iso)}</small>` : ''}`;
-    const stopWhat = d.stopBy === 'diet' ? '<b>All food</b><span class="sub">Every feed, on every day of the dates</span>' : `<b>The ${esc(r.feeds.map(f => bandText(feed(f))).join(', '))} feed</b><span class="sub">The other feeds stay as they are</span>`;
-    const what = d.dtype === 'stop' && d.stopBy !== 'items' ? stopWhat : diffTable(r.changes, base);
-    const n = daysBetween(r.start, r.end) + 1;
-    const dates = `<div class="whn"><div class="whn__r"><span>Start</span><b>${full(r.start)}</b></div><div class="whn__r"><span>End</span><b>${full(r.end)}</b></div><div class="whn__r"><span>Days</span><b>${plural(n, 'day')}<small>Then the usual diet again</small></b></div></div>`;
+    /* Stop Food: all food, or the feeding times; some foods (stopBy 'items') show as the food table, like the other types */
+    const stopWhat = () => d.stopBy === 'diet' ? '<b>All food</b><span class="sub">Every feed, on every day of the dates</span>' : `<b>The ${esc((r.feeds || []).map(f => bandText(feed(f))).join(', '))} feed</b><span class="sub">The other feeds stay as they are</span>`;
+    const what = d.dtype === 'stop' && d.stopBy !== 'items' ? `<div class="rvw-stop">${stopWhat()}</div>` : diffTable(r.changes || [], base);
+    const rd = runDays(r), n = rd.length, gaps = gapDays(rd);
+    const dates = `<div class="whn"><div class="whn__r"><span>Start</span><b>${full(r.start)}</b></div><div class="whn__r"><span>End</span><b>${full(r.end)}</b></div><div class="whn__r"><span>Days</span><b>${plural(n, 'day')}<small>${gaps ? `${esc(cap(datesText(rd)))} · then the usual diet` : 'Then the usual diet again'}</small></b></div></div>`;
+    /* (owner, 30 Nov 2026: "Relook into the Review Request, see icons and all") the row icons are the form's own section icons; the type's
+       icon sits in its tile as in the Request Type field; the diet is the form's diet card on top of What Changes (no second fork icon) */
+    const dietCard = base ? `<div class="fe-diet"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(base.name)}</b>${x ? `<small class="dpick__i">${ktag(slotKind(topSlot(x)))}<span>${plural(x.animals.length, 'animal')}</span></small>` : ''}</span></div>` : '';
     const A = card([
-      row(dt[4], 'Request Type', `<b>${esc(dt[2])}</b><span class="sub">${esc(dgOf(dt[5])[1])}</span>`, flag(d.prio)),
-      row('pets', 'For', forCard({ targets: [t], sp: t.sp })),
-      row('restaurant', 'Diet', `<div class="rvw-diet"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(base.name)}</b>${x ? `<span class="sub">${ktag(slotKind(topSlot(x)))}</span>` : ''}</span></div>`)]);
+      row('category', 'Request Type', `<div class="rvw-type"><span class="dtsel__ic">${I(dt[4])}</span><span class="grow"><b>${esc(dt[2])}</b><span class="sub">${esc(dgOf(dt[5])[1])}</span></span></div>`, flag(d.prio)),
+      row('pets', 'For', forCard({ targets: [t], sp: t.sp }))]);
     const B = card([
-      row(d.dtype === 'stop' ? 'block' : 'tune', d.dtype === 'stop' ? 'What Stops' : 'What Changes', what),
-      row('calendar_month', 'Dates', dates),
-      row('label', 'Why', `<b>${esc(d.reason)}</b>${d.text.trim() ? `<p class="sub">${esc(d.text.trim())}</p>` : ''}`),
+      row(d.dtype === 'stop' ? 'block' : 'tune', d.dtype === 'stop' ? 'What Stops' : 'What Changes', `<div class="rvw-what">${dietCard}${what}</div>`),
+      row('date_range', 'Dates', dates),
+      row('label', 'Reason', `<b>${esc(d.reason ? tcase(d.reason) : '')}</b>${d.text.trim() ? `<p class="sub">${esc(d.text.trim())}</p>` : ''}`),
       ...(d.files.length ? [row('attach_file', 'Attachments', fileTiles(d.files))] : [])]);
     const C = card([
       row('person', 'Requested By', personRow(reqBy(d))),
@@ -1151,11 +1192,14 @@ function dfLoad(d, r) {
   if (r.how === 'once' && r.start) { d.from = Math.max(0, daysBetween(TODAY, r.start)); d.days = Math.max(1, daysBetween(r.start, r.end) + 1); }
   if (r.how === 'yearly') d.season = (SG_SEASONS.find(s => s[1] === r.start) || SG_SEASONS[2])[0];
   /* the new types: what stops, and the dates as asked (a clone starts from tomorrow if those days are gone) */
-  if (isNewT(r.dtype)) { const a = reqStartAsked(r), b = reqEnd(r); Object.assign(d, { how: 'once', stopBy: r.stopBy || 'diet', sfeeds: Array.isArray(r.feeds) ? [...r.feeds] : [], from: Math.max(a < TODAY ? 1 : 0, daysBetween(TODAY, a)), days: Math.max(1, daysBetween(a, b) + 1), text: d.text || r.text || '' }); }
+  if (isNewT(r.dtype)) { const a = reqStartAsked(r), b = reqEnd(r), picked = runDays(r).filter(x => x >= TODAY);
+    Object.assign(d, { how: 'once', stopBy: r.stopBy || 'diet', sfeeds: Array.isArray(r.feeds) ? [...r.feeds] : [], from: Math.max(a < TODAY ? 1 : 0, daysBetween(TODAY, a)), days: Math.max(1, daysBetween(a, b) + 1), text: d.text || r.text || '', ndates: null, nmode: null });
+    /* days picked one by one come back as they were */
+    if (gapDays(picked)) Object.assign(d, { ndates: picked, nmode: 'some', from: daysBetween(TODAY, picked[0]), days: daysBetween(picked[0], picked[picked.length - 1]) + 1 }); }
 }
 function dfSubmit(d) {
   const e = dfErr(d);
-  if (e) { toast(e); const at = { 'Choose a diet request or a diet change': '#f-dgroup', 'Choose the type': '#f-dtype', 'Choose who it is for': '#f-sp', 'Choose why': '#f-reason', 'Add a title': '#f-title', 'Add the details': '#f-text' }[e], el = at && document.querySelector(at); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  if (e) { toast(e); const at = { 'Choose a diet request or a diet change': '#f-dgroup', 'Choose the type': '#f-dtype', 'Choose who it is for': '#f-sp', 'Choose a reason': '#f-reason', 'Add a title': '#f-title', 'Add the details': '#f-text' }[e], el = at && document.querySelector(at); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (isNewT(d.dtype) && !d.sendNow) return dfReviewSheet();
   const x = dfReq(d); delete x.by;
   Object.assign(x, { title: dfTitle(d).trim() || firstWords(d.text), text: d.text.trim(), note: '', files: [...d.files], prio: d.prio, site: d.site });
