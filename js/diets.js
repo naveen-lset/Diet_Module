@@ -102,7 +102,7 @@ const openReqs = () => D.requests.filter(r => isDiet(r) && visibleTo(r, me()) &&
 const isKitchen = () => onTeam({ dept: 'diet' }, me());
 const kitTodoN = () => D.requests.filter(r => kitchenTodo(r) && visibleTo(r, me())).length;
 const recentlyChanged = id => D.history.some(h => h.diet === id && h.at.slice(0, 10) >= addDays(TODAY, -7) && (h.lines || []).length);
-const dietTabs = cur => `<div class="az-tabs" role="tablist">${thumb(true)}${(isKitchen() ? [['requests', 'To Update'], ['diets', 'Diets']] : [['species', 'Species Wise'], ['diets', 'Diet Wise'], ['requests', 'Requests']]).map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${cur === k}" onclick="homeTab('${k}')">${l}${k === 'requests' && (isKitchen() ? kitTodoN() : openReqs()) ? `<span class="tabn">${isKitchen() ? kitTodoN() : openReqs()}</span>` : ''}</button>`).join('')}</div>`;
+const dietTabs = cur => `<div class="az-tabs" role="tablist">${thumb(true)}${(isKitchen() ? [['requests', 'Kitchen Requests'], ['diets', 'Diets']] : [['species', 'Species Wise'], ['diets', 'Diet Wise'], ['requests', 'Requests']]).map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${cur === k}" onclick="homeTab('${k}')">${l}${k === 'requests' && (isKitchen() ? kitTodoN() : openReqs()) ? `<span class="tabn">${isKitchen() ? kitTodoN() : openReqs()}</span>` : ''}</button>`).join('')}</div>`;
 /* switching tabs keeps them pinned if they were, and shows the new list from its start */
 function homeTab(k) {
   if (k === 'requests') { S.land = 'requests'; go('#/requests'); swapFx('.pane--home .list'); return; }
@@ -179,7 +179,7 @@ function speciesParts(spId, cur) {
 }
 function speciesParts0(spId, cur) {
   const l = lvlOf(spId);
-  if (!slotsOf(spId).length) return { chips: '', body: `<div class="empty1"><div>No diet added for ${esc(species(spId).name)}${canRaise(me()) ? `<button class="az-btn empty1__btn" onclick="go('#/new?dept=diet&sp=${spId}&kind=new')">${I('add_circle')}Request A Diet</button>` : ''}</div></div>` };
+  if (!slotsOf(spId).length) return { chips: '', body: `<div class="empty1"><div>No diet added for ${esc(species(spId).name)}</div></div>` };
   /* one line that scrolls sideways (owner, 19 Nov 2026: "make it horizontal scroll") */
   const chips = `<div class="az-chips az-chips--lvl" role="tablist" aria-label="Level">${levelsOf(spId).map(k => `<button class="az-chip" role="tab" aria-selected="${l === k}" onclick="pickLevel(${spId},'${k}')">${LEVEL[k]} - ${dietCount(spId, k, S.site)}</button>`).join('')}</div>`;
   let body;
