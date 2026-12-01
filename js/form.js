@@ -721,6 +721,9 @@ const DTYPES = [
   ['dec', 'items', 'Decrease Food', 'Less of a food for the dates', 'do_not_disturb_on', 'qty'],
   ['stop', 'skip', 'Stop Food', 'The whole diet, some foods or a feeding time', 'block', 'qty'],
   ['replace', 'items', 'Replace An Item', 'One food instead of another', 'swap_horiz', 'dchg'],
+  /* (owner, 1 Dec 2026: "Suggest New Diet: no Add Food, only an option to change to a different diet plan, with a text box") another diet plan
+     of the species for the dates, then their usual diet again; Suggest A New Item (a food added) stays only for requests raised before */
+  ['sugdiet', 'diet', 'Suggest New Diet', 'A different diet plan for the dates', 'restaurant_menu', 'dchg'],
   ['addnew', 'items', 'Suggest A New Item', 'A food the diet does not have', 'add_box', 'dchg'],
   ['skip', 'skip', 'Skip A Feed', 'Fasting, a vet procedure or a transfer', 'no_meals', 'request'],
   ['extra', 'extra', 'Additional Feed', 'Treats, enrichment or an event', 'cookie', 'request'],
@@ -736,7 +739,7 @@ const DTYPES = [
 ];
 const dtOf = k => DTYPES.find(x => x[0] === k);
 /* the new types (spec of 30 Nov 2026), what a tap on a food does in each, and what Stop Food stops */
-const NEWT = ['inc', 'dec', 'stop', 'replace', 'addnew'];
+const NEWT = ['inc', 'dec', 'stop', 'replace', 'sugdiet', 'addnew'];
 const isNewT = k => NEWT.includes(k);
 const FMODE = { inc: 'qty', dec: 'qty', replace: 'swap', addnew: 'add', stop: 'stop' };
 const STOP_BY = [['diet', 'Whole Diet'], ['items', 'Some Foods'], ['feed', 'Feeding Time']];
@@ -844,6 +847,8 @@ function dfReq(d) {
     const ds = dfDays(d), start = ds[0], end = ds[ds.length - 1], y = dfEat(d).find(e => e.diet.id === d.base);
     Object.assign(r, { dtype: d.dtype, approver: dept('diet').head, approver2: HEAD_NUT, start, end });
     if (kind === 'skip') Object.assign(r, { stopBy: d.stopBy, base: d.base, date: start, ...(ds.length > 1 ? { dates: ds } : {}), feeds: d.stopBy === 'feed' ? [...(d.sfeeds || [])] : 'all' });
+    /* Suggest New Diet: the chosen diet plan, time-bound at their place for the dates (plan.js 'share'); the usual diet comes back after */
+    else if (kind === 'diet') Object.assign(r, { base: d.base || null, slot: y ? topSlot(y).id : null, diet: d.diet, how: 'once' }, gapDays(ds) ? { dates: ds } : {});
     else Object.assign(r, d.dtype === 'stop' ? { stopBy: 'items' } : {}, { base: d.base, slot: y ? topSlot(y).id : null, changes: d.changes.map(c => ({ ...c })), how: 'once' }, gapDays(ds) ? { dates: ds } : {});
     return r;
   }
@@ -871,6 +876,7 @@ function dfAuto(d) {
     case 'dec': return d.changes.length ? `Less ${foodNames(d.changes)} · ${p}` : '';
     case 'replace': { const c = d.changes[0]; return c ? `${cap(item(c.to).name.toLowerCase())} instead of ${item(c.item).name.toLowerCase()} · ${p}` : ''; }
     case 'addnew': return d.changes.length ? `Add ${foodNames(d.changes)} · ${p}` : '';
+    case 'sugdiet': return d.diet && diet(d.diet) ? `${diet(d.diet).name} · ${p}` : '';
     case 'stop': return d.stopBy === 'diet' ? `Stop all food · ${p}` : d.stopBy === 'feed' ? ((d.sfeeds || []).length ? `Stop the ${d.sfeeds.map(f => feed(f).from).join(' and ')} feed · ${p}` : '') : d.changes.length ? `Stop ${foodNames(d.changes)} · ${p}` : '';
     case 'extra': return `Additional feed for ${p}`;
     case 'dchange': return `Diet change for ${p}`;
@@ -906,10 +912,11 @@ function dfErr(d) {
 /* what a request of the new types still needs (spec of 30 Nov 2026: the diet, the change, a reason, a start and an end date) */
 function newErr(d) {
   const k = d.dtype, base = d.base && diet(d.base);
-  if (!base) return 'Choose the diet';
+  if (k === 'sugdiet' && !(d.diet && diet(d.diet))) return 'Choose the new diet plan';
+  if (!base && k !== 'sugdiet') return 'Choose the diet';
   if (k === 'stop' && d.stopBy === 'feed' && !(d.sfeeds || []).length) return 'Choose the feeding time';
   if (k === 'stop' && d.stopBy === 'items') { if (!d.changes.length) return 'Choose the foods to stop'; if (!applyChanges(base.meals, d.changes).length) return 'To stop every food, choose Whole Diet'; }
-  if (k !== 'stop') {
+  if (k !== 'stop' && k !== 'sugdiet') {
     if (!d.changes.length) return { inc: 'Choose a food to increase', dec: 'Choose a food to decrease', replace: 'Choose the food to replace', addnew: 'Add the new food' }[k];
     for (const c of d.changes) {
       const was = c.op === 'add' ? null : entryOf(base, c.feed, c.item), nm = item(c.op === 'add' ? c.to : c.item).name;
@@ -987,7 +994,7 @@ const WHY_TOP = ['Health', 'Weight management', 'Post-op recovery', 'Seasonal ch
 function whySec2(d) {
   const need = dfKind(d) === 'ask';
   return section('label', 'Reason', `<button class="az-input az-input--select${d.reason ? '' : ' az-input--placeholder'}" id="f-reason" onclick="dfWhySheet()" aria-haspopup="dialog"><span class="grow">${esc(d.reason ? tcase(d.reason) : 'Choose a reason')}</span>${I('keyboard_arrow_down')}</button>
-    <label class="az-input az-input--text az-textarea why-t"><textarea id="f-text" rows="3" placeholder="${need ? 'What the new diet is for *' : 'Tell the Dietitian more (optional)'}" oninput="S.draft.text=this.value;redrawFoot()" aria-label="Details">${esc(d.text)}</textarea></label>`, true);
+    ${d.dtype === 'sugdiet' ? '' : `<label class="az-input az-input--text az-textarea why-t"><textarea id="f-text" rows="3" placeholder="${need ? 'What the new diet is for *' : 'Tell the Dietitian more (optional)'}" oninput="S.draft.text=this.value;redrawFoot()" aria-label="Details">${esc(d.text)}</textarea></label>`}`, true);
 }
 /* stop one food, or give it again */
 function dfStopItem(f, it) { const c = changeOf(S.draft, f, it); if (c && c.op === 'remove') undoChange(f, it); else setChange({ op: 'remove', feed: f, item: it }); }
@@ -1005,6 +1012,7 @@ function dfDietCard(d) {
 }
 function newFields(d) {
   const k = d.dtype, eat = dfEat(d), base = d.base && diet(d.base), stop = k === 'stop';
+  if (k === 'sugdiet') return sugDietSec(d) + newDates(d) + whySec2(d);
   if (!base) return section(stop ? 'block' : 'tune', stop ? 'What Stops' : 'What Changes', eat.length ? `<button class="az-btn az-btn--outline df-edit" id="f-from" onclick="dfDietSheet()">${I('restaurant')}Choose The Diet</button>` : '<p class="sg-none sg-hint">No diet here to change</p>', true);
   let what;
   if (stop) {
@@ -1012,14 +1020,36 @@ function newFields(d) {
     const body = d.stopBy === 'items' ? foodEditor(d, 'stop', false) : d.stopBy === 'feed' ? wfield('Feeding Time', feedsText(d.sfeeds), feedTiles(f => (d.sfeeds || []).includes(f), f => `dfToggleSF(${f})`), { req: true, ph: !(d.sfeeds || []).length }) : '';
     what = section('block', 'What Stops', `${dfDietCard(d)}<div id="f-stop">${seg}<div data-fx>${body}</div></div>`, true);
   } else what = section('tune', 'What Changes', dfDietCard(d) + foodEditor(d, FMODE[k], false), true);
+  DF_WHY = [...new Set([...REASONS.items, ...REASONS.skip.filter(x => x !== 'Other')])];
+  return what + newDates(d) + whySec2(d);
+}
+function newDates(d) {
   /* (owner, 30 Nov 2026: "One Day, Several Days: add those options here") the date field opens Select Dates, as the other request forms do;
      days picked one by one show as chips under it, each with × */
   const run = dfDays(d), days = run.length, m = d.ndates ? 'some' : days === 1 ? 'one' : d.nmode === 'week7' && days === 7 ? 'week7' : d.nmode === 'some' ? 'some' : 'range';
   const dates = section('date_range', 'Dates', calField({ dates: run, ph: 'Choose the dates', id: 'f-dates', remove: d.ndates ? 'dfDropRunDay' : null,
     open: `calOpen({title:'Select Dates',modes:'run',mode:'${m}',sel:${JSON.stringify(run).replace(/"/g, "'")},cb:'dfRunDates'})` }), true);
-  DF_WHY = [...new Set([...REASONS.items, ...REASONS.skip.filter(x => x !== 'Other')])];
-  return what + dates + whySec2(d);
+  return dates;
 }
+/* Suggest New Diet (owner, 1 Dec 2026): no foods to add or change; what they eat now (Instead Of), the diet plan to change to (a search sheet of
+   the species' other diet plans), and a text box for the Dietitian */
+const dfSugOpts = d => { const sp = d.targets[0] && d.targets[0].sp; if (!sp) return [];
+  return [...new Set([...D.diets.filter(x => x.sp === sp).map(x => x.id), ...D.assigns.filter(a => a.sp === sp && !ended(a)).map(a => a.diet)])].filter(id => id !== d.base && diet(id)); };
+function sugDietSec(d) {
+  const opts = dfSugOpts(d), x = d.diet && diet(d.diet);
+  DF_WHY = [...new Set([...REASONS.items, ...REASONS.skip.filter(y => y !== 'Other')])];
+  const now = d.base && diet(d.base) ? dfield('Instead Of', dfDietCard(d)) : '';
+  /* chosen: the same diet card as Instead Of (its kind), Change › opens the sheet again */
+  const pick = x ? `<button class="fe-diet dpick dpick--btn" id="f-diet" type="button" onclick="dfSugSheet()" aria-label="Change the new diet plan"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(x.name)}</b><small class="dpick__i">${ktag(KINDTYPE[x.type] || 'Diet')}</small></span><span class="lnk">Change${I('chevron_right', 20)}</span></button>`
+    : opts.length ? `<button class="az-input az-input--select az-input--placeholder" id="f-diet" onclick="dfSugSheet()" aria-haspopup="dialog"><span class="grow">Choose a diet plan</span>${I('keyboard_arrow_down')}</button>`
+    : '<p class="sg-none sg-hint">No other diet plan for this species</p>';
+  const box = `<label class="az-input az-input--text az-textarea why-t"><textarea id="f-text" rows="3" placeholder="Why this diet plan, and anything the kitchen should know (optional)" oninput="S.draft.text=this.value;redrawFoot()" aria-label="About the new diet plan">${esc(d.text)}</textarea></label>`;
+  return section('restaurant_menu', 'New Diet Plan', now + dfield('Change To', pick, true) + box, true);
+}
+/* the new diet plan as a diet card: its name, its kind and what it replaces (Review Request and the request page) */
+const sugCard = (nd, base) => `<div class="fe-diet"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(nd.name)}</b><small class="dpick__i">${ktag(KINDTYPE[nd.type] || 'Diet')}${base ? `<span>Instead of ${esc(base.name)}</span>` : ''}</small></span></div>`;
+function dfSugSheet() { const d = S.draft, sp = d.targets[0].sp; dietPickSheet({ title: 'New Diet Plan', sub: esc(species(sp).name), list: dfSugOpts(d).map(id => ({ id, d: diet(id), sub: dietWhere(id, sp) })), cur: d.diet, cb: 'dfSetSug' }); }
+function dfSetSug(id) { S.draft.diet = id || null; render(); }
 /* the days picked in Select Dates: the first is the start date, the last the end date */
 /* the draft's days: every day from the start for d.days, or the days picked one by one (d.ndates, only when they have gaps) */
 const dfDays = d => d.ndates && d.ndates.length ? [...d.ndates].sort() : dayRun(addDays(TODAY, d.from), addDays(TODAY, d.from + Math.max(1, d.days || 1) - 1));
@@ -1111,7 +1141,7 @@ function setFormPrio(k) { S.draft.prio = k; render(); playFx($('.prio-hd'), 'pop
 let DTQ = '';
 function dtypeSheet() { DTQ = ''; openSheet(dtypeHtml); }
 /* (owner, 27 Nov 2026) four types to choose: Skip A Feed, Extra Feed, Medicine With Food, Another Diet; the rest is said in words */
-const DT_ON = NEWT;   /* spec of 30 Nov 2026: Increase, Decrease, Stop Food · Replace An Item, Suggest A New Item (was: Skip A Feed, Additional Feed, Diet Change) */
+const DT_ON = ['inc', 'dec', 'stop', 'replace', 'sugdiet'];   /* spec of 30 Nov 2026: Increase, Decrease, Stop Food · Replace An Item, Suggest New Diet (owner, 1 Dec 2026; was Suggest A New Item) */
 /* what each type applies to (same review): Skip and Additional Feed an enclosure of a species; Diet Change the species */
 const DT_LV = k => isNewT(k) ? 'any' : ['skip', 'extra'].includes(k) ? ['sp', 'enc'] : ['sp'];   /* owner, 30 Nov 2026: any level */
 const DT_LEVEL = k => ['skip', 'extra'].includes(k) ? 'enclosure' : 'species';
@@ -1174,6 +1204,9 @@ function dfReviewSheet() {
     /* Stop Food: all food, or the feeding times; some foods (stopBy 'items') show as the food table, like the other types */
     const stopWhat = () => d.stopBy === 'diet' ? '<b>All food</b><span class="sub">Every feed, on every day of the dates</span>' : `<b>The ${esc((r.feeds || []).map(f => bandText(feed(f))).join(', '))} feed</b><span class="sub">The other feeds stay as they are</span>`;
     const what = d.dtype === 'stop' && d.stopBy !== 'items' ? `<div class="rvw-stop">${stopWhat()}</div>` : diffTable(r.changes || [], base);
+    /* Suggest New Diet: the diet plan it changes to, instead of what they eat now, and the requester's words under it */
+    const sug = d.dtype === 'sugdiet', nd = sug && diet(d.diet), txt = d.text.trim();
+    const sugWhat = nd ? `${sugCard(nd, base)}${txt ? `<p class="sub">${esc(txt)}</p>` : ''}` : '';
     const rd = runDays(r), n = rd.length, gaps = gapDays(rd);
     const dates = `<div class="whn"><div class="whn__r"><span>Start</span><b>${full(r.start)}</b></div><div class="whn__r"><span>End</span><b>${full(r.end)}</b></div><div class="whn__r"><span>Days</span><b>${plural(n, 'day')}<small>${gaps ? `${esc(cap(datesText(rd)))} · then the usual diet` : 'Then the usual diet again'}</small></b></div></div>`;
     /* (owner, 30 Nov 2026: "Relook into the Review Request, see icons and all") the row icons are the form's own section icons; the type's
@@ -1185,9 +1218,9 @@ function dfReviewSheet() {
       row('person', 'Requested By', personRow(reqBy(d))),
       row('pets', 'For', forCard({ targets: [t], sp: t.sp }))]);
     const B = card([
-      row(d.dtype === 'stop' ? 'block' : 'tune', d.dtype === 'stop' ? 'What Stops' : 'What Changes', `<div class="rvw-what">${dietCard}${what}</div>`),
+      sug ? row('restaurant_menu', 'New Diet Plan', `<div class="rvw-what">${sugWhat}</div>`) : row(d.dtype === 'stop' ? 'block' : 'tune', d.dtype === 'stop' ? 'What Stops' : 'What Changes', `<div class="rvw-what">${dietCard}${what}</div>`),
       row('date_range', 'Dates', dates),
-      row('label', 'Reason', `<b>${esc(d.reason ? tcase(d.reason) : '')}</b>${d.text.trim() ? `<p class="sub">${esc(d.text.trim())}</p>` : ''}`),
+      row('label', 'Reason', `<b>${esc(d.reason ? tcase(d.reason) : '')}</b>${!sug && txt ? `<p class="sub">${esc(txt)}</p>` : ''}`),
       ...(d.files.length ? [row('attach_file', 'Attachments', fileTiles(d.files))] : [])]);
     const C = card([
       row('how_to_reg', 'Approval', `<div class="apv">${personRow(dept('diet').head, ' · First Approval')}${personRow(HEAD_NUT, ' · Final Approval')}</div>`)]);
@@ -1211,7 +1244,7 @@ function dfLoad(d, r) {
 }
 function dfSubmit(d) {
   const e = dfErr(d);
-  if (e) { toast(e); const at = { 'Choose a diet request or a diet change': '#f-dgroup', 'Choose the type': '#f-dtype', 'Choose who it is for': '#f-sp', 'Choose a reason': '#f-reason', 'Add a title': '#f-title', 'Add the details': '#f-text' }[e], el = at && document.querySelector(at); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  if (e) { toast(e); const at = { 'Choose a diet request or a diet change': '#f-dgroup', 'Choose the type': '#f-dtype', 'Choose who it is for': '#f-sp', 'Choose a reason': '#f-reason', 'Choose the new diet plan': '#f-diet', 'Add a title': '#f-title', 'Add the details': '#f-text' }[e], el = at && document.querySelector(at); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (isNewT(d.dtype) && !d.sendNow) return dfReviewSheet();
   const x = dfReq(d); delete x.by;
   Object.assign(x, { title: dfTitle(d).trim() || firstWords(d.text), text: d.text.trim(), note: '', files: [...d.files], prio: d.prio, site: d.site });
