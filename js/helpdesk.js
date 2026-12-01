@@ -466,7 +466,7 @@ function vHelpDesk(parts) {
   if (isPhone()) return id ? (da ? dietP('pane--fill') : paneRequest(id, { cls: 'pane--fill' })) : paneDietHome({ cls: 'pane--fill' });
   /* whose list first (it may set the tab), then its first request; the kitchen's own list for the kitchen */
   const who = rWho(), cur = id || ((isKitchen() ? kitchenList() : hdList(S.rTab, 'diet', S.rSub, who))[0] || {}).id;
-  /* the side toggle (owner, 1 Dec 2026): with the list hidden, the request (or its diet) alone */
-  return (S.sideOff ? '' : paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur }))
+  /* the side toggle (owner, 1 Dec 2026): the list stays in the page and slides shut (render puts .side-off on #main) */
+  return paneDietHome({ cls: `pane--side ${isLand() ? 'pane--w400' : 'pane--w340'}`, cur })
     + (da ? dietP('pane--fill pane--dcol') : cur ? paneRequest(cur, { cls: 'pane--fill' }) : pane('pane--fill', topbar({ lead: sideBtn(), title: 'Request' }), empty1('No requests here')));
 }

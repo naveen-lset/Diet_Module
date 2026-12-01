@@ -72,6 +72,8 @@ function render() {
     /* the Diet list keeps its place: Back from a diet finds it scrolled where it was left */
     const hb = main.querySelector('.pane--home .pane__body'); if (hb) S.homeY = hb.scrollTop;
     morph(main, V.html);
+    /* the iPad's side toggle: the list closes and opens by a class, so the same panes animate (no redraw of a missing pane) */
+    main.classList.toggle('side-off', !!S.sideOff && isTab());
     const nb = !hb && S.homeY && main.querySelector('.pane--home .pane__body'); if (nb) nb.scrollTop = S.homeY;
     if (render.done) [...main.children].forEach(c => { if (!before.has(c.getAttribute('data-k'))) enter(c, isPhone() && moved ? (depth >= (render.depth || 0) ? 'in-fwd' : 'in-back') : 'in-fade'); });
     render.depth = depth;
