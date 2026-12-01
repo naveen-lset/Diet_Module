@@ -252,32 +252,23 @@ function certLine(d) {
    in the comments once it is updated and applied; then she certifies it. Anyone else sees who certified it. The Dietitian sees "Certified by
    You" with Edit, which asks for changes again (it is uncertified until she certifies it again). The kitchen does not see this card */
 const isDietitian = () => isApprover(me());
+/* the last change made on the web since the diet was last certified (not by a request): what the Dietitian certifies */
+const webChange = d => D.history.filter(h => h.diet === d.id && h.type === 'edited' && !h.req && (h.lines || []).length && (!d.cert || h.at.slice(0, 10) > d.cert.at)).sort((x, y) => (x.at < y.at ? 1 : -1))[0] || null;
+/* certification as one line (owner, 1 Dec 2026: "I don't want like these. One line explanation"; "remove the Updated by web team concept"):
+   certified — who and when; not certified (the Dietitian only) — what changed on the web, or that it is new, and Certify. The change itself is
+   marked in the diet below (yellow, with what it was), as a request's change is */
 function certCard(d) {
   if (isKitchen()) return '';
   /* (owner, 27 Nov 2026) anyone else sees who certified it, and nothing while it is being certified */
   if (!isDietitian() && !d.cert) return '';
-  const rv = d.review, mine = isDietitian(), made = d.made ? `Set up on the web by ${esc(user(d.made.by).name)} · ${fmtDayY(d.made.at)}` : 'Set up on the web';
-  const cmts = rv && rv.state !== 'done' && rv.comments.length && mine ? `<div class="dcert__cmts">${rv.comments.map(c => `<div class="dcert__c">${avatar(user(c.by).name, '24')}<span class="grow"><b>${youName(c.by)}<small> · ${fmtTime(c.at)} • ${fmtDay(c.at.slice(0, 10))}</small></b><p>${esc(c.text)}</p></span></div>`).join('')}</div>` : '';
-  const btns = (cert = true) => `<div class="dcert__btns"><button class="az-btn az-btn--outline az-btn--compact" onclick="askChangesSheet('${d.id}')">Ask For Changes</button>${cert ? `<button class="az-btn az-btn--compact" onclick="certifyDiet('${d.id}')">${I('verified', 20)}Certify</button>` : ''}</div>`;
-  let ic, tone, t, sub, act = '';
-  if (d.cert) { const me_ = d.cert.by === S.user; ic = 'verified'; tone = 'ok'; t = me_ ? 'Certified by You' : `Certified by ${esc(user(d.cert.by).name)}`; sub = `${esc(user(d.cert.by).title)} · ${fmtDayY(d.cert.at)}`;
-    /* (owner, 27 Nov 2026) no Edit for the Dietitian: a certified diet just says who certified it */ }
-  else if (rv && rv.state === 'asked') { ic = 'hourglass_top'; tone = 'wait'; t = mine ? 'Changes asked · with the web team' : 'Not certified yet'; sub = mine ? 'They answer here once it is updated and applied' : 'The Dietitian certifies it'; }
-  else if (rv && rv.state === 'updated') { ic = 'mark_chat_unread'; tone = 'wait'; t = mine ? 'Updated by the web team · certify it' : 'Not certified yet'; sub = mine ? 'Check the answer below, then certify or ask again' : 'The Dietitian certifies it'; }
-  else { ic = 'gpp_maybe'; tone = 'wait'; t = mine ? 'New from the web · certify it' : 'Not certified yet'; sub = mine ? made : 'The Dietitian certifies it'; }
-  const showBtns = mine && !d.cert && !(rv && rv.state === 'asked');
-  return `<section class="dcert dcert--${tone}"><div class="dcert__h">${I(ic, 24, true)}<span class="grow"><b>${t}</b><small>${sub}</small></span>${act}</div>${cmts}${showBtns ? btns() : ''}</section>`;
+  if (d.cert) return `<section class="dcert dcert--ok dcert--one">${I('verified', 22, true)}<span class="grow"><b>${d.cert.by === S.user ? 'Certified by You' : `Certified by ${esc(user(d.cert.by).name)}`}</b><small>${esc(user(d.cert.by).title)} · ${fmtDayY(d.cert.at)}</small></span></section>`;
+  const h = webChange(d), line = h ? `${esc(changeSummary(h))}` : 'New diet';
+  const sub = h ? `Changed on the web by ${esc(user(h.by).name)} · ${fmtDay(h.at.slice(0, 10))} · marked below` : `Set up on the web by ${esc(user(d.made.by).name)} · ${fmtDay(d.made.at)}`;
+  return `<section class="dcert dcert--wait dcert--one">${I('gpp_maybe', 22, true)}<span class="grow"><b>${line}</b><small>${sub}</small></span><button class="az-btn az-btn--compact" onclick="certifyDiet('${d.id}')">${I('verified', 20)}Certify</button></section>`;
 }
-function certifyDiet(id) { const d = diet(id); d.cert = { by: S.user, at: TODAY }; if (d.review) d.review.state = 'done'; storeSave(); toast(`Certified · ${d.name}`); render(); }
-let ACH = null;
-function askChangesSheet(id) { ACH = { id, text: '' }; openSheet(() => { const d = diet(ACH.id);
-  return { title: 'Ask For Changes', sub: esc(d.name), bottom: true, form: true,
-    body: `<p class="ach__say">${d.cert ? 'The diet is uncertified until you certify it again. ' : ''}The web team sees your comment, updates the diet and answers here.</p><label class="az-field"><span class="az-label">What has to change <span class="az-req">*</span></span><span class="az-input az-input--text az-textarea"><textarea id="ach-t" rows="4" placeholder="For example, banana 300 g instead of 500 g" oninput="ACH.text=this.value;document.getElementById('ach-go').disabled=ACH.text.trim().length<3">${esc(ACH.text)}</textarea></span></label>`,
-    foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button id="ach-go" class="az-btn" disabled onclick="askChanges()">Send To Web Team</button>` }; }); setTimeout(() => { const t = $('#ach-t'); if (t) t.focus(); }, 30); }
-function askChanges() { const d = diet(ACH.id); d.cert = null; d.review = { state: 'asked', comments: [...((d.review && d.review.state !== 'done' && d.review.comments) || []), { by: S.user, at: nowStamp(), text: ACH.text.trim() }] }; storeSave(); closeAll(); toast('Sent to the web team'); render(); }
-/* the web team's answer, from the prototype controls (they work on the web) */
-function webReply() { const d = D.diets.find(x => x.review && x.review.state === 'asked'); if (!d) return toast('No diet is waiting on the web team');
-  d.review.comments.push({ by: 'u-narendra', at: nowStamp(), text: 'Updated and applied on the web. Please check and certify.' }); d.review.state = 'updated'; storeSave(); toast(`Web team answered · ${d.name}`); render(); }
+function certifyDiet(id) { const d = diet(id); d.cert = { by: S.user, at: TODAY }; storeSave(); toast(`Certified · ${d.name}`); render(); }
+/* the web change, marked in the table for the Dietitian until she certifies it */
+const webMarks = d => !d.cert && isDietitian() ? (h => h ? { h } : null)(webChange(d)) : null;
 
 /* the three notes (owner, 27 Nov 2026): a Notes icon in the Diet Details top bar opened them in a bottom sheet.
    (owner, 1 Dec 2026: "Kitchen, keeper and site notes have to come under Overview, after the diet plan") they sit under the table now */
@@ -374,7 +365,7 @@ function paneDiet(asgId, { cls = '', back = '', wide = isTab(), fromReq = null }
   const tabs = `<div class="az-tabs dtabs" role="tablist">${thumb(true)}${DTABS.map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${S.dTab === k}" onclick="S.dTab='${k}';render()">${l}</button>`).join('')}</div>`;
   /* the day switch: the design system's segmented control, right above the table it changes and pinned while the table scrolls (audit, 2 Nov) */
   const days = true ? `<div class="dayseg"><div class="az-seg" role="tablist" aria-label="Day">${thumb()}${[[null, 'Full Week'], ...DAYS.map((x, i) => [i, x[0]])].map(([i, l]) => `<span role="tab" tabindex="0" class="${i == null ? 'wide' : ''}" aria-selected="${S.day === i}" aria-label="${i == null ? 'Full Week' : DAYS[i]}" onclick="S.day=${i};render();swapFx('.dtable')" onkeydown="if(event.key==='Enter'){S.day=${i};render();swapFx('.dtable')}">${l}</span>`).join('')}</div></div>` : '';
-  const chg = ended(a) ? null : reqMarks(a) || dietChanged(d), coming = ended(a) ? [] : dietComing(a);
+  const chg = ended(a) ? null : reqMarks(a) || webMarks(d) || dietChanged(d), coming = ended(a) ? [] : dietComing(a);
   const groups = chg && (chg.h.lines || []).length ? markedGroups(d, chg.h, S.day, 'itemSheet') : dietGroups(d, S.day, 'itemSheet');
   /* (owner, 27 Nov 2026) nobody sees request cards on a diet: requests live in Requests; the diet shows only its certification */
   const cards = dietChangedStrip(a, fromReq) + certCard(d);

@@ -74,6 +74,9 @@ function notesFor(uid) {
     if (ownsReq(r, uid) && e.by !== uid && ['approved', 'rejected', 'completed', 'nostock', 'kdelay'].includes(e.kind))
       add(r, e.at, EVT[e.kind][1], `${e.kind === 'completed' ? 'Updated in the kitchen' : e.kind === 'kdelay' ? `Delayed till ${fmtDay(e.until)}` : e.kind === 'nostock' ? 'Item not in stock' : EVT[e.kind][0]}: ${nm}`, e.kind === 'kdelay' ? `${esc(e.reason)} · ${by_}` : `By ${by_}`);
   }));
+  /* (owner, 1 Dec 2026: "one line explanation, when I click it has to open that Diet Details page") the Dietitian: each diet to certify */
+  if (u.role === 'dietician' && uid === dept('diet').head) D.diets.filter(d => !d.cert).forEach(d => { const a = D.assigns.find(x => x.diet === d.id && !ended(x)); if (!a) return;
+    const h = webChange(d); out.push({ href: `#/diets/${a.sp}/${a.id}`, at: h ? h.at : `${d.made.at}T09:00`, icon: 'gpp_maybe', t: `To certify: ${esc(d.name)}`, sub: h ? `${changeSummary(h)} · ${user(h.by).name}` : 'New diet from the web' }); });
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 const seenKey = () => `seen-${S.user}`;
@@ -83,7 +86,7 @@ function bellSheet() {
   const seen = (S.seen || {})[S.user] || '', list = notesFor(S.user).slice(0, 40);
   S.seen = { ...(S.seen || {}), [S.user]: nowStamp() }; storeSave(); render();
   openSheet(() => ({ title: 'Notifications', bottom: true, tall: true,
-    body: list.length ? `<div class="sg-list">${list.map(n => pkRow(`closeAll();go('#/requests/${n.id}')`, pkIc(n.icon), `${n.at > seen ? '<span class="bell__dot" aria-label="New"></span>' : ''}${n.t}`, `${esc(n.sub)} · ${fmtTime(n.at)} • ${fmtDay(n.at.slice(0, 10))}`, I('chevron_right', 20))).join('')}</div>` : empty1('Nothing new') }));
+    body: list.length ? `<div class="sg-list">${list.map(n => pkRow(`closeAll();go('${n.href || `#/requests/${n.id}`}')`, pkIc(n.icon), `${n.at > seen ? '<span class="bell__dot" aria-label="New"></span>' : ''}${n.t}`, `${esc(n.sub)} · ${fmtTime(n.at)} • ${fmtDay(n.at.slice(0, 10))}`, I('chevron_right', 20))).join('')}</div>` : empty1('Nothing new') }));
 }
 
 /* the kitchen's requests in a tab (New · Scheduled · Done), most urgent first; the iPad opens the first on the right */
