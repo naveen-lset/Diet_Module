@@ -2936,3 +2936,17 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .dchg-tag > .az-i{color:var(--moderateSecondary, #A16207)}
 .dhead__bar .sidebtn{margin-right:-4px}
 .sphd__bar{display:flex;align-items:center;justify-content:space-between}
+
+/* (owner, 1 Dec 2026: "collapse and open animation not at all good") the iPad's list closes as one slide: its width and the gap after it ease to
+   nothing while the screen beside it grows; the list's content keeps its width and slides out to the left (it never squashes); it opens the
+   same way back. Hidden, it takes no taps and no focus */
+:root{--ease-side:cubic-bezier(.4,0,.2,1)}
+.tab .pane--side{transition:flex-basis .34s var(--ease-side), margin-right .34s var(--ease-side), opacity .28s ease, box-shadow .34s ease, visibility 0s linear 0s;align-items:flex-end}
+.tab .pane--w400.pane--side > :not(.az-fab){min-width:400px;width:400px}
+.tab .pane--w340.pane--side > :not(.az-fab){min-width:340px;width:340px}
+.tab .main.side-off > .pane--side{flex-basis:0;margin-right:-10px;opacity:0;box-shadow:none;pointer-events:none;visibility:hidden;
+  transition:flex-basis .34s var(--ease-side), margin-right .34s var(--ease-side), opacity .3s ease .06s, box-shadow .2s ease, visibility 0s linear .34s}
+.tab .main.side-off > .pane--side > :not(.az-fab){transform:translateX(-24px)}
+.tab .pane--side > :not(.az-fab){transition:transform .34s var(--ease-side)}
+.sidebtn .az-i{transition:transform .34s var(--ease-side)}
+@media (prefers-reduced-motion: reduce){.tab .pane--side,.tab .main.side-off > .pane--side,.tab .pane--side > *{transition:none}}
