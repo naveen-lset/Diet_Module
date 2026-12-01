@@ -224,7 +224,7 @@ function applyChanges(meals, cs) {
     const line = { item: c.to, qty: c.qty, unit: c.unit, prep: c.prep || '', cut: c.cut || '', days: c.days ?? EVERY_DAY, cad: c.cad || null };
     if (c.op === 'add') m.items.push(line);
     else if (c.op === 'remove') m.items = m.items.filter(i => i.item !== c.item);
-    else m.items = m.items.map(i => i.item === c.item ? { ...line, ...(i.bq ? { bq: scaleBq(i, line) } : {}) } : i);
+    else m.items = m.items.map(i => i.item === c.item ? { ...line, ...(i.note && c.to === c.item ? { note: i.note } : {}), ...(i.bq ? { bq: scaleBq(i, line) } : {}) } : i);
   });
   return out.filter(m => m.items.length);
 }
@@ -233,7 +233,9 @@ const histLines = (X, cs) => cs.map(c => ({ op: c.op, feed: c.feed, was: c.op ==
 function applyApproval(r, at, doneBy = null) {
   const p = planOf(r), on = at.slice(0, 10), H = { at, by: r.by, approvedBy: r.approver, doneBy, reason: r.reason, remarks: r.text, req: r.id }, tSp = new Set(targetsOf(r).map(t => t.sp)), pre = !!r.applied;
   r.outcome = { lines: p.lines.map(l => ({ ...l, view: '' })), get: p.get.map(a => a.id) };
-  const signs = { cert: { by: r.by, at: on }, kcert: { by: r.approver, at: on } };
+  /* (spec of 30 Nov 2026) a request's diet is certified by the Dietitian who approved it, and by the kitchen person who updated it (not by
+     the requester); older requests kept their old signs */
+  const signs = r.approver2 ? { cert: { by: r.approver, at: on }, kcert: doneBy ? { by: doneBy, at: on } : null } : { cert: { by: r.by, at: on }, kcert: { by: r.approver, at: on } };
   p.ops.forEach(o => {
     if (o.type === 'edit') {
       let X = diet(o.diet); const lines = histLines(X, o.changes);
@@ -245,7 +247,7 @@ function applyApproval(r, at, doneBy = null) {
     if (o.type === 'new' || o.type === 'share') {
       let id = o.diet;
       if (o.type === 'new') { const B = o.from ? diet(o.from) : null; id = 'D-' + (++D.dseq);
-        D.diets.push({ id, name: o.name, sp: o.slots[0].sp, type: o.dtype, made: { by: r.by, at: on }, ...signs, note: r.note || '', site: '', remark: '', reason: r.reason, remarks: r.text, shared: [], meals: applyChanges(B ? B.meals : [], o.changes) }); }
+        D.diets.push({ id, name: o.name, sp: o.slots[0].sp, type: o.dtype, made: { by: r.by, at: on }, ...signs, note: (B && B.note) || r.note || '', site: (B && B.site) || '', remark: (B && B.remark) || '',   /* the notes carry forward, as Kitchen & Diet carries them on edits */ reason: r.reason, remarks: r.text, shared: [], meals: applyChanges(B ? B.meals : [], o.changes) }); }
       o.stops.forEach(sid => { const a = by('assigns', sid); a.stop = addDays(p.day, -1); addHistory({ ...H, type: 'lifecycle', diet: a.diet, sp: a.sp, level: a.level, ref: a.ref, ended: `Replaced by ${diet(id).name}` }); });
       o.slots.forEach(s => {
         if (!pre) D.assigns.push({ ...s, id: 'AS-' + (D.assigns.length + 1), diet: id, req: r.id });

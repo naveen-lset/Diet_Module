@@ -2911,3 +2911,28 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .qamt__line.qwas--bad{color:var(--Error)}
 .qamt__chips{display:flex;gap:8px;flex-wrap:wrap}
 .qamt__chips .az-chip[aria-pressed="true"]{background:var(--OnPrimaryContainer);color:var(--white);font:var(--t-body-medium)}
+
+/* (owner, 1 Dec 2026) iPad improvements: the PDF icon, item notes, notes under the diet plan, the Diet Changed strip, the side toggle */
+.pdfic{display:block;flex:none;object-fit:contain}
+.ftile__p .pdfic{margin:auto}
+.az-iconbtn .pdfic{margin:auto}
+.az-chip .pdfic,.file .pdfic,.rv-ro__f .pdfic{display:inline-block;vertical-align:middle}
+.mtab__note{display:flex;align-items:flex-start;gap:4px;margin-top:4px;font:var(--t-subtext-regular);color:var(--OnTertiaryContainer, #6B4E00)}
+.mtab__note > .az-i{flex:none;margin-top:1px;color:var(--moderateSecondary, #A16207)}
+.pdfp__note{display:block;margin-top:2px;font-size:11px;color:#6B4E00}
+.dnotes{margin-top:8px}
+.dcs{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--status-pending-bg);margin-bottom:12px}
+.dcs > .az-i{flex:none;color:var(--moderateSecondary, #A16207);margin-top:1px}
+.dcs__b{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.dcs__h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dcs__h b{font:var(--t-body-title);color:var(--OnTertiaryContainer, #5C4300)}
+.dcs__id{font:var(--t-body-medium);color:var(--neutralSecondary)}
+.dcs__w{margin:0;font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.dcs__d{display:flex;align-items:center;gap:6px;margin:0;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.dcs__d > .az-i{color:var(--neutralSecondary)}
+.dcs__by{margin:0;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.dcs__open{align-self:flex-start;margin-top:4px}
+.dchg-tag{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font:var(--t-subtext-regular);color:var(--OnTertiaryContainer, #6B4E00)}
+.dchg-tag > .az-i{color:var(--moderateSecondary, #A16207)}
+.dhead__bar .sidebtn{margin-right:-4px}
+.sphd__bar{display:flex;align-items:center;justify-content:space-between}
