@@ -23,4 +23,4 @@ function reqDietNow(r, bare = false) {
   return bare ? links : `<div class="rsec"><div class="rsec__r">${I('restaurant')}<span class="t"><span>${now.length > 1 ? 'Diets Now' : 'Diet Now'}</span>${links}</span></div></div>`;
 }
 /* attachments as tiles with a tinted preview (Hub Help Desk) */
-const fileTiles = fs => `<div class="ftiles">${fs.map(f => `<button class="ftile ftile--${f.kind}" onclick="toast('Opens ${esc(f.name)}')"><span class="ftile__p">${I(f.kind === 'image' ? 'image' : f.kind === 'audio' ? 'graphic_eq' : f.kind === 'pdf' ? 'picture_as_pdf' : 'description', 32)}</span><b>${esc(f.name)}</b><small>${esc(f.size || '')}</small></button>`).join('')}</div>`;
+const fileTiles = fs => `<div class="ftiles">${fs.map(f => `<button class="ftile ftile--${f.kind}" onclick="toast('Opens ${esc(f.name)}')"><span class="ftile__p">${fileIc(f.kind, 32)}</span><b>${esc(f.name)}</b><small>${esc(f.size || '')}</small></button>`).join('')}</div>`;

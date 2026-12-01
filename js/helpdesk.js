@@ -170,9 +170,11 @@ function reqFacts(r) {
   if (isDiet(r)) {
     const s = r.kind === 'items' ? slotFor(r) : null, base = r.base && r.base !== 'many' ? diet(r.base) : null;
     add('for', 'pets', 'For', forCard(r), goLnk('See Animals', `animalsSheet('${r.id}')`));
-    const open = s && !ended(s) && base ? `<a class="lnk" href="#/diets/${s.sp}/${s.id}">Open Diet${I('chevron_right', 18)}</a>` : '';
+    /* (owner, 1 Dec 2026) Open Diet stays in Requests: the diet opens in the request's place, with Back to it and no Raise Request; once the
+       kitchen updated the request it is the diet the request made, marked Diet Changed */
+    const da = reqDietAsg(r), open = da && !ended(da) && base ? `<a class="lnk" href="#/requests/${r.id}/diet">Open Diet${I('chevron_right', 18)}</a>` : '';
     /* what changes, as the review showed it before sending: Food | Was | Now, the old value struck through */
-    if (isNewT(r.dtype) && r.kind === 'skip') add('chg', 'block', 'What Stops', `<b>${r.feeds === 'all' ? 'All food' : `The ${r.feeds.map(f => bandText(feed(f))).join(', ')} feed`}</b>${base ? `<span class="sub">${esc(base.name)}</span>` : ''}`);
+    if (isNewT(r.dtype) && r.kind === 'skip') add('chg', 'block', 'What Stops', `<b>${r.feeds === 'all' ? 'All food' : `The ${r.feeds.map(f => bandText(feed(f))).join(', ')} feed`}</b>${base ? `<span class="sub">${esc(base.name)}</span>` : ''}`, open);
     if (r.kind === 'items' && base && (r.changes || []).length) add('chg', isNewT(r.dtype) ? dtOfR(r)[4] : 'tune', r.dtype === 'stop' ? 'What Stops' : 'What Changes', `<span class="sub">${esc(base.name)}${s ? ` · Set for ${esc(whereSet(s))}` : ''}</span>${diffTable(r.changes, r.before ? { ...base, meals: r.before } : base)}`, open);
     if (r.kind === 'items' && r.base === 'many') add('chg', 'tune', 'What Changes', `<b>All their diets, changed by item</b>${(r.rules || []).map(u => `<p>${esc(ruleText(u))}</p>`).join('')}`);
     if (r.kind === 'new') add('diet', 'add_circle', 'New Diet', `<b>${esc(r.name || (planOf(r).ops.find(o => o.type === 'new') || {}).name || 'New diet')}</b><span class="sub">${r.base && diet(r.base) ? `From ${esc(diet(r.base).name)}` : 'Made from empty'}</span>`);
@@ -261,7 +263,7 @@ function paneRequest(id, { cls = '' } = {}) {
   const rows = [...get('site'), ...desc, ...mid, ...get('by'), ...get('appr'), ...get('files')];
   const body = head + `<div class="rq2">${low ? `<div class="rq2-low">${low}</div>` : ''}${rows.map(row).join('')}${extra ? `<div class="rq2-extra">${extra}</div>` : ''}
     <section class="rq2-actsec"><div class="rq2-acth">${I('chat', 24)}<b class="grow">Activity</b>${act.filter}</div>${act.html}</section></div>`;
-  return pane(`${cls} req-a req-b rq2-pane${isLand() ? ' req-wide' : ''}`, topbar({ back, title: r.id, actions: more }), body, statusBar(r), `req-${r.id}`);
+  return pane(`${cls} req-a req-b rq2-pane${isLand() ? ' req-wide' : ''}`, topbar({ back, lead: sideBtn(), title: r.id, actions: more }), body, statusBar(r), `req-${r.id}`);
 }
 /* When, with proper dates (owner, 26 Nov 2026): rows, the label on the left and the full date on the right (weekday, day, month, year, and
    Today / Tomorrow under it), the days as chips when there are several, then the feed. Offsets in a request's answers count from the day it was raised */
@@ -433,7 +435,7 @@ function completeSheet(id) { if (isDiet(by('requests', id))) return dietDoneShee
   body: `<label class="az-field"><span class="az-label">Completion Notes</span><span class="az-input az-input--text az-textarea"><textarea id="cp-note" rows="3" oninput="CP.note=this.value">${esc(CP.note)}</textarea></span></label>
     <div class="az-field"><span class="az-label">Team Size</span><div class="qtyf"><button class="qtyf__b" aria-label="Fewer" onclick="CP.team=Math.max(1,CP.team-1);redrawSheet()">${I('remove')}</button><input id="cp-team" type="number" inputmode="numeric" min="1" value="${CP.team}" oninput="CP.team=Math.max(1,+this.value||1)" aria-label="Team Size"><span class="qtyf__u">${CP.team === 1 ? 'person' : 'people'}</span><button class="qtyf__b" aria-label="More" onclick="CP.team++;redrawSheet()">${I('add')}</button></div></div>
     <label class="az-field"><span class="az-label">People Involved</span><span class="az-input az-input--text"><input id="cp-people" placeholder="Names" value="${esc(CP.people)}" oninput="CP.people=this.value"></span></label>
-    <div class="az-field"><span class="az-label">Attachments</span>${CP.files.length ? `<div class="files">${CP.files.map((f, i) => `<span class="file">${I(f.kind === 'image' ? 'image' : f.kind === 'pdf' ? 'picture_as_pdf' : 'description', 20)}${esc(f.name)}<button class="az-iconbtn" style="width:28px;height:28px" onclick="CP.files.splice(${i},1);redrawSheet()" aria-label="Remove ${esc(f.name)}">${I('close', 18)}</button></span>`).join('')}</div>` : ''}
+    <div class="az-field"><span class="az-label">Attachments</span>${CP.files.length ? `<div class="files">${CP.files.map((f, i) => `<span class="file">${fileIc(f.kind, 20)}${esc(f.name)}<button class="az-iconbtn" style="width:28px;height:28px" onclick="CP.files.splice(${i},1);redrawSheet()" aria-label="Remove ${esc(f.name)}">${I('close', 18)}</button></span>`).join('')}</div>` : ''}
     <button class="az-upload" onclick="addCpFile()"><i class="az-i" aria-hidden="true">add_photo_alternate</i><b>Add Photos Or Files</b><span>PDF, images or documents</span></button></div>`,
   foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button class="az-btn" onclick="doAct(CP.id,'complete',CP)">${I('task_alt')}Complete Request</button>` })); }
 const CP_FILES = [{ name: 'First feed served.jpg', kind: 'image', size: '1.8 MB' }, { name: 'Feed sheet.pdf', kind: 'pdf', size: '180 KB' }];
@@ -453,10 +455,18 @@ function animalsSheetFor(t) {
 }
 
 /* ---------- Help Desk per device ---------- */
+/* the diet a request's Open Diet shows: once the kitchen updated it, the time-bound diet it made (Diet Changed); before that, or for a Stop
+   Food, the diet set at that place */
+const reqDietAsg = r => !r ? null : D.assigns.find(a => a.req === r.id && !ended(a)) || (r.kind === 'items' ? slotFor(r)
+  : r.base ? D.assigns.filter(a => a.diet === r.base && !ended(a) && targetsOf(r).some(t => within(a, t))).sort((x, y) => LEVELS.indexOf(y.level) - LEVELS.indexOf(x.level))[0] || null : null);
 function vHelpDesk(parts) {
   const id = parts[1] || null; S.land = 'requests';
-  if (isPhone()) return id ? paneRequest(id, { cls: 'pane--fill' }) : paneDietHome({ cls: 'pane--fill' });
+  const rq = id && by('requests', id), da = rq && parts[2] === 'diet' && visibleTo(rq, me()) ? reqDietAsg(rq) : null;
+  const dietP = cls => paneDiet(da.id, { cls, wide: isLand(), back: `#/requests/${id}`, fromReq: id });
+  if (isPhone()) return id ? (da ? dietP('pane--fill') : paneRequest(id, { cls: 'pane--fill' })) : paneDietHome({ cls: 'pane--fill' });
   /* whose list first (it may set the tab), then its first request; the kitchen's own list for the kitchen */
   const who = rWho(), cur = id || ((isKitchen() ? kitchenList() : hdList(S.rTab, 'diet', S.rSub, who))[0] || {}).id;
-  return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur }) + (cur ? paneRequest(cur, { cls: 'pane--fill' }) : pane('pane--fill', topbar({ title: 'Request' }), empty1('No requests here')));
+  /* the side toggle (owner, 1 Dec 2026): with the list hidden, the request (or its diet) alone */
+  return (S.sideOff ? '' : paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur }))
+    + (da ? dietP('pane--fill pane--dcol') : cur ? paneRequest(cur, { cls: 'pane--fill' }) : pane('pane--fill', topbar({ lead: sideBtn(), title: 'Request' }), empty1('No requests here')));
 }

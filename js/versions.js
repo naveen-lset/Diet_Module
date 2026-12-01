@@ -109,7 +109,7 @@ function vFilter(sp, id) {
 /* View Diet: the diet as it read in that version, its change marked the Kitchen way, with who and when on top */
 function paneVersion(sp, n, { cls = '', back = '' } = {}) {
   const all = spVersions(sp), v = all.find(x => x.n === n);
-  const top = topbar({ back: '', lead: `<button class="az-iconbtn" onclick="goBack('${back || `#/diets/${sp}`}')" aria-label="Back">${I('arrow_back')}</button>`, title: v ? `Version v${n}` : 'Version', sub: esc(species(sp).name) });
+  const top = topbar({ back: '', lead: `${sideBtn()}<button class="az-iconbtn" onclick="goBack('${back || `#/diets/${sp}`}')" aria-label="Back">${I('arrow_back')}</button>`, title: v ? `Version v${n}` : 'Version', sub: esc(species(sp).name) });
   if (!v) return pane(cls, top, empty1('Version not found', '', 'seal'), '', `ver-${sp}-${n}`);
   const d0 = diet(v.diet), x = v.kind === 'ended' ? d0 : dietAt(v.diet, v.at), nextV = all.find(y => y.n > n && y.diet === v.diet && y.h && y.h.lines), cur = !nextV;
   const [t] = VKIND[v.kind], hl = v.h && v.h.lines && v.h.lines.length ? v.h : null;
@@ -122,6 +122,6 @@ function paneVersion(sp, n, { cls = '', back = '' } = {}) {
     ${nextV ? `<span class="vcard__row vcard__row--wait">${I('history', 18)}<span>Changed again in v${nextV.n} · ${fmtDayY(nextV.at.slice(0, 10))}</span></span>` : ''}
     ${a && !ended(a) ? `<a class="lnk vhead__lnk" href="#/diets/${sp}/${a.id}">Open Diet Details${I('chevron_right', 18)}</a>` : ''}</section>`;
   const note = hl ? `<p class="vnote">${I('info', 18)}The lines changed in v${n} are marked: yellow with what it was, or struck through when stopped.</p>` : '';
-  const body = head + note + `<p class="secttl">${v.kind === 'ended' ? 'The Diet When It Ended' : 'The Diet In This Version'}</p><div class="dtable">${mealTable(groups, isLand(), true, { bands: qBands(x) })}</div>`;
+  const body = head + note + `<p class="secttl">${v.kind === 'ended' ? 'The Diet When It Ended' : 'The Diet In This Version'}</p><div class="dtable">${mealTable(groups, isLand(), true, { bands: qBands(x) })}</div>` + dietNotes(x.note !== undefined ? x : d0);
   return pane(cls, top, `<div class="body">${body}</div>`, '', `ver-${sp}-${n}`);
 }
