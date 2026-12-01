@@ -2884,3 +2884,30 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .qwas__p{font:var(--t-body-medium);color:var(--OnPrimaryContainer)}
 .qwas--bad{color:var(--Error)}
 .qpct .az-chip[aria-pressed="true"]{background:var(--Primary, #006D35);color:#fff}
+/* (owner, 30 Nov 2026: food sheet variation A, "Stepper row") the amount as a plain row: label left, − amount + right (44 px square buttons);
+   today under it; the quick changes as chips, the picked one in the design system's dark selected state */
+.qamt{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+.qamt__row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qamt__l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.qamt__l b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.qamt__l small{font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.qstep{display:inline-flex;align-items:center;gap:8px;flex:none}
+.qstep__b{width:44px;height:44px;border:0;border-radius:var(--r-8);background:var(--Background);color:var(--OnPrimaryContainer);display:grid;place-items:center;padding:0;cursor:pointer;transition:background-color .16s,transform .12s}
+.qstep__b .az-i{margin:0}
+.qstep__b:active{transform:scale(.94);background:var(--displaybgSecondary)}
+.qstep__b[disabled]{opacity:.38;cursor:default;transform:none}
+.qstep__v{display:inline-flex;align-items:baseline;justify-content:center;gap:4px;min-width:76px}
+.qstep__v input{border:0;outline:0;background:none;padding:0;text-align:right;font:600 20px/28px var(--font);font-variant-numeric:tabular-nums;color:var(--OnSurfaceVariant);-moz-appearance:textfield}
+.qstep__v input::-webkit-inner-spin-button,.qstep__v input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qstep__u{display:inline-flex;align-items:center;border:0;background:none;padding:0;font:600 20px/28px var(--font);color:var(--OnSurfaceVariant);cursor:pointer}
+.qstep__u[disabled]{cursor:default;opacity:1}
+.qstep__u .az-i{margin:0;color:var(--neutralSecondary)}
+/* the no-zoom rule (16 px on touch screens) must not shrink the amount: 20 px does not zoom either */
+@media (pointer:coarse){.qstep__v input{font-size:20px!important}}
+.qamt__line{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.qamt__line b{font-weight:500;color:var(--OnSurfaceVariant)}
+.qamt__line s{color:var(--neutralSecondary)}
+.qamt__line .az-i{margin:0;color:var(--Outline)}
+.qamt__line.qwas--bad{color:var(--Error)}
+.qamt__chips{display:flex;gap:8px;flex-wrap:wrap}
+.qamt__chips .az-chip[aria-pressed="true"]{background:var(--OnPrimaryContainer);color:var(--white);font:var(--t-body-medium)}

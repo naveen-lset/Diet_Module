@@ -20,23 +20,24 @@ function kDelayHtml() {
 
 /* ---------- Confirm Start Date (spec of 30 Nov 2026; owner, 30 Nov: "Kitchen has to confirm those dates") ----------
    The requested day is filled in. A later day needs a reason (Sourav's list) and is told to the requester and both approvers; the original
-   diet runs till then and the end date does not move. No new approval is needed */
+   diet runs till then and the end date does not move. No new approval is needed.
+   (owner, 30 Nov 2026) no subtitle (request ID, title, species) and no "Ends … · n days" line under Starts On: "Not Required" */
 let KS = null;
 function kSchedSheet(id) { const r = by('requests', id); KS = { id, when: 'asked', date: addDays(kFirstDay(r), 1), reason: null, note: '' }; openSheet(kSchedHtml); }
 function kSchedHtml() {
   const r = by('requests', KS.id), asked = reqStartAsked(r), end = reqEnd(r), first = kFirstDay(r), gone = first > asked, later = KS.when === 'later', canLater = first < end;
   /* (30 Nov 2026, proposed) every asked day has gone before the kitchen got it: nothing to confirm */
-  if (end < TODAY) return { title: 'Confirm Start Date', sub: `${esc(r.id)} · ${esc(r.title)}`, bottom: true,
+  if (end < TODAY) return { title: 'Confirm Start Date', bottom: true,
     body: empty1('The dates have passed', `Asked for ${fmtDay(asked)} – ${fmtDayY(end)}. The usual diet stays.`),
     foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button>` };
   const opt = (v, t, sub) => `<button class="az-option" role="radio" aria-checked="${KS.when === v}" onclick="KS.when='${v}';redrawSheet()"><span>${t}<small>${sub}</small></span>${I(KS.when === v ? 'radio_button_checked' : 'radio_button_unchecked', 24, KS.when === v)}</button>`;
   /* approved after the asked day: the first choice is today, and it says why by itself */
   const pick = `<div class="az-field"><span class="az-label">Start Date <span class="az-req">*</span></span>${gone ? opt('asked', 'From Today', `${wday(first)} ${fmtDayY(first)} · asked for ${fmtDay(asked)}, approved after it`) : opt('asked', 'As Requested', `${wday(asked)} ${fmtDayY(asked)}`)}${canLater ? opt('later', 'A Later Date', 'Say which day and why') : ''}</div>`;
-  const day = later ? `<div class="az-field"><span class="az-label">Starts On</span><label class="az-input az-input--select az-date"><span class="grow">${wday(KS.date)} ${fmtDayY(KS.date)}<small>Ends ${fmtDay(end)} · ${plural(runDays(r).length > 1 || r.kind === 'skip' ? runDays(r).filter(x => x >= KS.date).length : daysBetween(KS.date, end) + 1, 'day')}</small></span>${I('calendar_month', 24)}<input type="date" value="${KS.date}" min="${addDays(first, 1)}" max="${end}" onclick="try{this.showPicker()}catch(e){}" onchange="if(this.value){KS.date=this.value;redrawSheet()}" aria-label="Starts on"></label></div>` : '';
+  const day = later ? `<div class="az-field"><span class="az-label">Starts On</span><label class="az-input az-input--select az-date"><span class="grow">${wday(KS.date)} ${fmtDayY(KS.date)}</span>${I('calendar_month', 24)}<input type="date" value="${KS.date}" min="${addDays(first, 1)}" max="${end}" onclick="try{this.showPicker()}catch(e){}" onchange="if(this.value){KS.date=this.value;redrawSheet()}" aria-label="Starts on"></label></div>` : '';
   const why = later ? `<div class="az-field"><span class="az-label">Why Later <span class="az-req">*</span></span><div class="sg-list">${KDELAY_REASONS.map(([t, ic]) => pkRow(`KS.reason='${t}';redrawSheet()`, pkIc(ic), t, '', undefined, KS.reason === t)).join('')}</div></div>
     <label class="az-field"><span class="az-label">Note (optional)</span><span class="az-input az-input--text az-textarea"><textarea id="ks-note" rows="2" placeholder="For example, apples come from the Fruit Store on the 3rd" oninput="KS.note=this.value">${esc(KS.note)}</textarea></span></label>` : '';
   const ok = !later || (KS.reason && KS.date > first && KS.date <= end), date = later ? KS.date : first;
-  return { title: 'Confirm Start Date', sub: `${esc(r.id)} · ${esc(r.title)}`, bottom: true, form: true, tall: later,
+  return { title: 'Confirm Start Date', bottom: true, form: true, tall: later,
     body: pick + day + why,
     foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button class="az-btn"${ok ? '' : ' disabled'} onclick="doAct(KS.id,'schedule',{date:'${date}',reason:KS.reason,note:KS.note})">${I('event_available')}Confirm ${fmtDay(date)}</button>` };
 }
