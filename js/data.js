@@ -109,6 +109,18 @@ const DIETS_RAW = [
 /* as the Kitchen & Diet diet plan: who certified it (dietitian, or the kitchen when no dietitian has), the Kitchen note (for the kitchen),
    the Site note (for the keepers), the Remark (a lasting diet-level note), the change reason and its remarks (not on Base diets), and sharing.
    cert / kcert: [who, days ago] */
+/* (owner, 1 Dec 2026: "each item has some kind of notes, we have to show that also") Kitchen & Diet keeps a note on each item of a diet
+   (DietPlanItem.notes): diet id → item name → note */
+const ITEM_NOTES = {
+  'D-273': { Maize: 'Soak overnight; drain before serving.', Carrot: 'Leave the green tops on.' },
+  'D-310': { Papaya: 'Remove the seeds.', Banana: 'Serve with the peel on.' },
+  'D-320': { Mealworm: 'Live, gut-loaded the day before.', Grapes: 'Seedless only.' },
+  'D-321': { Pomegranate: 'Break open; leave the seeds in.', Mealworm: 'Live, gut-loaded the day before.' },
+  'D-283': { Apple: 'Core and pips removed.' },
+  'D-505': { Spinach: 'Rinse off the sand twice.' },
+  'D-341': { 'Greens Mix': 'Chop fine for the young ones.' },
+  'D-312': { Papaya: 'Remove the seeds.' },
+};
 const DIET_META = {
   'D-273': { cert: ['u-amruth', -2], kcert: ['u-suresh', -2], note: 'Wash the greens twice. Cut on the day, not the night before.', site: 'Spread the food along the bank; collect what is left by 5 PM.' },
   'D-502': { cert: ['u-hydar', -4], kcert: ['u-suresh', -4], note: 'Mash fully. No whole pieces.', site: 'Hand-feed if he leaves the bowl.', reason: 'Post-op recovery', remarks: 'Jaw surgery; soft food for two weeks.' },
@@ -375,8 +387,8 @@ function SEED(t) {
     return { id, name, sp, type, made: { by: 'u-narendra', at: addDays(t, (m.cert ? m.cert[1] : -20) - 14) }, cert: m.cert ? { by: m.cert[0], at: addDays(t, m.cert[1]) } : null, kcert: m.kcert ? { by: m.kcert[0], at: addDays(t, m.kcert[1]) } : null,
       note: m.note || '', site: m.site || '', remark: m.remark || '', reason: m.reason || '', remarks: m.remarks || '', shared: m.shared || [],
       meals: meals.map(([feed, rows]) => ({ feed, items: rows.map(([n, qty, unit, prep, cut, days = WK.daily]) => typeof days === 'object'
-      ? { item: ITEM_ID[n], qty, unit, prep, cut, days: WK.daily, cad: days.every ? { every: days.every, from: addDays(t, days.from) } : { monthly: days.monthly } }
-      : { item: ITEM_ID[n], qty, unit, prep, cut, days }) })) };
+      ? { item: ITEM_ID[n], qty, unit, prep, cut, days: WK.daily, cad: days.every ? { every: days.every, from: addDays(t, days.from) } : { monthly: days.monthly }, ...((ITEM_NOTES[id] || {})[n] ? { note: ITEM_NOTES[id][n] } : {}) }
+      : { item: ITEM_ID[n], qty, unit, prep, cut, days, ...((ITEM_NOTES[id] || {})[n] ? { note: ITEM_NOTES[id][n] } : {}) }) })) };
   });
   diets.forEach(d => { const q = QMODES[d.id]; if (!q) return;
     d.qmode = { mode: q.mode, unit: q.unit || null, bands: q.bands.map(([label, from = null, to = null]) => ({ label, from, to })) };
