@@ -143,7 +143,13 @@ function plan0(r) {
   const block = m => { if (m && !P.block) P.block = m; };
   if (r.kind === 'new' || r.kind === 'diet') {
     const key = r.kind === 'new' ? '__new0' : r.diet, op = { type: r.kind === 'new' ? 'new' : 'share', diet: key, from: r.kind === 'new' ? r.base || null : null, changes: r.kind === 'new' ? r.changes || [] : [], slots: [], stops: [] };
-    if (key) ts.forEach(t => {
+    /* Suggest New Diet (owner, 1 Dec 2026): like a food change, the plan goes where their diet is set, so the animals that eat it get the new one */
+    const placeOf = t => { if (r.dtype !== 'sugdiet' || !r.base) return t;
+      const e = eatNow([t], TODAY, own).list.find(x => x.diet.id === r.base); if (!e) return t;
+      const S = by('assigns', [...e.slots.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+      return within(S, t) ? t : { sp: S.sp, level: S.level, ref: S.ref ?? null, group: S.group || null }; };
+    if (key) ts.map(placeOf).forEach(t => {
+      if (op.slots.some(x => samePlace(x, t))) return;
       const s = slotAt(t, key, t.group, 0), old = r.how === 'always' ? baseAt(t, t.group) : null;
       if (old && old.diet === key) return block(`${tPlace(t)} already eat ${diet(key).name}`);
       if (old) op.stops.push(old.id); else block(rules(s));

@@ -2543,7 +2543,6 @@ button.step{cursor:pointer}
 .rq2-user > span:not(.az-avatar){margin-right:4px}
 .rq2-act{display:grid;place-items:center;width:28px;height:28px;margin-left:4px;border-radius:50%;background:rgba(0,0,0,.2);color:var(--white);cursor:pointer}
 .rq2{display:flex;flex-direction:column;background:var(--Background)}
-.rq2-low{padding:12px 16px 0}
 .rq2-row{display:flex;gap:12px;align-items:flex-start;padding:16px;border-top:1px solid var(--neutral05);background:var(--Background)}
 .rq2-row > .az-i{flex:none;color:var(--neutralPrimary)}
 .rq2-row__b{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -2854,6 +2853,8 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .dpick--btn{cursor:pointer;transition:transform .14s var(--ease-sheet)}
 .dpick--btn:active{transform:scale(.985)}
 .dpick .dpick__i{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+/* Suggest New Diet's plan card on the request page: the kind tag, then Instead Of on its own line when it doesn't fit (1 Dec 2026) */
+.rq2-row__v .fe-diet .dpick__i{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:2px}
 .dpick .lnk{flex:none;gap:0}
 .dpick .lnk .az-i{color:var(--OnPrimaryContainer)}
 .fe-cap{display:flex;align-items:center;gap:8px;margin:0 2px 4px;font:var(--t-body-regular);color:var(--neutralSecondary)}

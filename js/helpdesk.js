@@ -69,13 +69,13 @@ function cardFact(r) {
 /* the request card, as the Figma's Request Card (Card UI 13/08/25 and 20/08/25): the type's icon and the request ID with the priority flag;
    "Type • Requester • 2 d"; the description, three lines and "more"; the attachments and one fact (owner, 27 Nov 2026: keep When); the status */
 function hdCard(r, cur = false) {
-  const s = stateOf(r), low = approverNow(r) === S.user && ['pending', 'pending_hn'].includes(r.state) && shortOf(r).length, fact = cardFact(r), nf = (r.files || []).length;
+  const s = stateOf(r), fact = cardFact(r), nf = (r.files || []).length;
   const dt = isDiet(r) ? dtOfR(r) : null, ic = dt ? dt[4] : 'category', type = dt ? tcase(dt[2]) : dept(r.dept).name, d = r.text || cardLine(r);
   const files = nf ? `<span class="hdcard__files">${I('attach_file', 16)}<span>${nf}</span></span>` : '';
   const fx = fact ? `<span class="hdcard__fact"><small>${fact[0]}</small><b${fact[0] === 'Estimate' ? ' class="amt-green"' : ''}>${esc(fact[1])}</b></span>` : '';
   return `<a class="hdcard pick" href="#/requests/${r.id}"${cur ? ' aria-current="true"' : ''}>
     <span class="hdcard__top"><span class="hdcard__ic">${I(ic, 24)}</span><b class="hdcard__id">${r.id}</b>${flag(r.prio)}</span>
-    <span class="hdcard__body"><span class="hdcard__by"><b>${esc(type)} • ${youName(r.by)}</b> • ${ago(r.events[0].at)}${low ? ` ${pill('pending', 'Low Stock')}` : ''}</span>
+    <span class="hdcard__body"><span class="hdcard__by"><b>${esc(type)} • ${youName(r.by)}</b> • ${ago(r.events[0].at)}</span>
       <span class="hdcard__d">${esc(d)}</span>${d.length > 120 ? '<span class="hdcard__more">more</span>' : ''}
       ${fx || files ? `<span class="hdcard__facts">${files ? files + fx : fx}</span>` : ''}</span>
     <span class="az-strip az-strip--${s.tone}">${I(s.icon, 20)}${esc(s.label)}<span class="az-strip__time">${stripTime(r)}</span></span></a>`;
@@ -178,7 +178,12 @@ function reqFacts(r) {
     if (r.kind === 'items' && base && (r.changes || []).length) add('chg', isNewT(r.dtype) ? dtOfR(r)[4] : 'tune', r.dtype === 'stop' ? 'What Stops' : 'What Changes', `<span class="sub">${esc(base.name)}${s ? ` · Set for ${esc(whereSet(s))}` : ''}</span>${diffTable(r.changes, r.before ? { ...base, meals: r.before } : base)}`, open);
     if (r.kind === 'items' && r.base === 'many') add('chg', 'tune', 'What Changes', `<b>All their diets, changed by item</b>${(r.rules || []).map(u => `<p>${esc(ruleText(u))}</p>`).join('')}`);
     if (r.kind === 'new') add('diet', 'add_circle', 'New Diet', `<b>${esc(r.name || (planOf(r).ops.find(o => o.type === 'new') || {}).name || 'New diet')}</b><span class="sub">${r.base && diet(r.base) ? `From ${esc(diet(r.base).name)}` : 'Made from empty'}</span>`);
-    if (r.kind === 'diet' && base) add('diet', 'restaurant', 'Instead Of', `<b>${esc(base.name)}</b>`);
+    /* Suggest New Diet (owner, 1 Dec 2026): the diet plan asked for, instead of what they eat now; View Diet shows its foods; once the kitchen
+       updated it, Open Diet opens it at their place, marked Diet Changed */
+    if (r.dtype === 'sugdiet' && diet(r.diet)) { const nd = diet(r.diet), made = da && da.req === r.id && !ended(da);
+      add('chg', 'restaurant_menu', 'New Diet Plan', sugCard(nd, base),
+        made ? `<a class="lnk" href="#/requests/${r.id}/diet">Open Diet${I('chevron_right', 18)}</a>` : `<button class="lnk" onclick="dietSheet('${nd.id}')">View Diet${I('chevron_right', 18)}</button>`); }
+    else if (r.kind === 'diet' && base) add('diet', 'restaurant', 'Instead Of', `<b>${esc(base.name)}</b>`);
     if (r.kind === 'end') add('diet', 'restaurant', 'Diet To End', (r.ends || []).map(id => { const a = by('assigns', id); return `<b>${esc(diet(a.diet).name)}</b><span class="sub">Set for ${esc(whereSet(a))}</span>`; }).join(''));
     if (isNewT(r.dtype)) add('when', 'calendar_month', 'Dates', datesView(r));
     else if (JOB_KINDS.includes(r.kind)) {
@@ -254,14 +259,14 @@ function paneRequest(id, { cls = '' } = {}) {
   const head = `<div class="rq2-hd"><div class="rq2-dept"><span class="rq2-ic">${I(dt ? dt[4] : dept(r.dept).icon, 24)}</span><b class="grow">${esc(dt ? tcase(dt[2]) : dept(r.dept).name)}</b>${flag(r.prio)}</div>
     <p class="rq2-time">${fmtTime(r.events[0].at)} • ${fmtDayY(r.events[0].at.slice(0, 10))}${edited ? ' • Edited' : ''}</p>
     <div class="rq2-user">${avatar(req.name, '30')}<span>${youName(r.by)}</span>${req.id === S.user ? '' : `<button class="rq2-act" onclick="toast('Calling ${esc(req.name)}')" aria-label="Call ${esc(req.name)}">${I('call', 20)}</button><button class="rq2-act" onclick="toast('Chat with ${esc(req.name)}')" aria-label="Chat with ${esc(req.name)}">${I('chat', 20)}</button>`}</div></div>`;
-  const low = reqLowStock(r), F = reqFacts(r), extra = reqExtra(r), act = activityView(r, { bare: true });
+  const F = reqFacts(r), extra = reqExtra(r), act = activityView(r, { bare: true });
   const row = f => `<section class="rq2-row rq2-row--${f.k}">${I(f.icon, 20)}<div class="rq2-row__b"><div class="rq2-row__h"><b>${f.label}</b>${f.link || ''}</div><div class="rq2-row__v">${f.v}</div></div></section>`;
   const get = k => F.filter(f => f.k === k);
   /* the Figma's order: Requested Site · Description · (the diet's own facts) · Requested by · Approval · Attachments */
   const desc = r.text ? [{ k: 'desc', icon: 'subject', label: 'Description', v: `<p>${esc(r.text)}</p>` }] : [];
   const mid = F.filter(f => !['req', 'site', 'by', 'appr', 'files'].includes(f.k));
   const rows = [...get('site'), ...desc, ...mid, ...get('by'), ...get('appr'), ...get('files')];
-  const body = head + `<div class="rq2">${low ? `<div class="rq2-low">${low}</div>` : ''}${rows.map(row).join('')}${extra ? `<div class="rq2-extra">${extra}</div>` : ''}
+  const body = head + `<div class="rq2">${rows.map(row).join('')}${extra ? `<div class="rq2-extra">${extra}</div>` : ''}
     <section class="rq2-actsec"><div class="rq2-acth">${I('chat', 24)}<b class="grow">Activity</b>${act.filter}</div>${act.html}</section></div>`;
   return pane(`${cls} req-a req-b rq2-pane${isLand() ? ' req-wide' : ''}`, topbar({ back, lead: sideBtn(), title: r.id, actions: more }), body, statusBar(r), `req-${r.id}`);
 }
@@ -401,9 +406,8 @@ function moreMenu(id, btn) {
 /* ---------- sheets: approve · delay · reject or cancel · the animals ---------- */
 let AP = {};
 function approveSheet(id) { AP = { id, note: '' }; openSheet(() => {
-  const r = by('requests', AP.id), lows = shortOf(r);
-  return { title: `Approve ${r.id}?`, sub: esc(r.title), form: true, body: `${lows.map(x => `<div class="az-warnline">${I('warning', 18)}<span><b>${esc(x.item.name)}</b>: ${x.have <= 0 ? 'none' : 'only ' + stockText(x.item)} in stock, needs ${x.need} a day.</span></div>`).join('')}
-    ${isDiet(r) ? (p => p.block ? `<div class="az-warnline az-warnline--bad">${I('error', 18)}<span>${esc(p.block)}</span></div>` : p.lines.length ? `<div class="az-hintline">${I('info', 18)}<span>${esc(p.lines.slice(0, 2).map(l => l.b).join('. '))}.</span></div>` : '')(planOf(r)) : ''}
+  const r = by('requests', AP.id);
+  return { title: `Approve ${r.id}?`, sub: esc(r.title), form: true, body: `${isDiet(r) ? (p => p.block ? `<div class="az-warnline az-warnline--bad">${I('error', 18)}<span>${esc(p.block)}</span></div>` : p.lines.length ? `<div class="az-hintline">${I('info', 18)}<span>${esc(p.lines.slice(0, 2).map(l => l.b).join('. '))}.</span></div>` : '')(planOf(r)) : ''}
     <label class="az-field"><span class="az-label">Note For ${esc(first(user(r.by).name))} (Optional)</span><span class="az-input az-input--text az-textarea"><textarea id="ap-note" rows="3" oninput="AP.note=this.value">${esc(AP.note)}</textarea></span></label>`,
     foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button class="az-btn" onclick="doAct(AP.id,'approve',{note:AP.note})">${I('check')}Approve</button>` };
 }); }
