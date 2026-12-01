@@ -377,14 +377,16 @@ function lsHtml() {
   const food = add || swap ? `<div class="az-field qfood"><span class="az-label">${swap ? 'New Food' : 'Food'} <span class="az-req">*</span></span><button class="az-input az-input--select${(swap ? newFood : it) ? '' : ' az-input--placeholder'}" id="ls-food" onclick="pickItem()"><span class="grow">${(swap ? newFood : it) ? esc(it.name) : swap ? `Choose a food instead of ${esc(item(LS.item).name.toLowerCase())}` : 'Choose the food'}</span>${I('keyboard_arrow_down')}</button></div>` : '';
   const units = it ? unitsFor(it) : [], wasU = was && LS.unit ? wasB / BASE[LS.unit][1] : null, stepU = stepFor(LS.unit, +LS.qty || 0);
   const lessOff = (+LS.qty || 0) - stepFor(LS.unit, (+LS.qty || 0) - 0.0001) <= 0 || (inc && wasU != null && +LS.qty <= wasU), moreOff = dec && wasU != null && +LS.qty >= wasU;
-  const qs = String(LS.qty ?? '');
-  const big = `<div class="qbig"><button class="qbig__b" aria-label="Less" onclick="stepQty(-1)"${lessOff ? ' disabled' : ''}>${I('remove', 28)}</button><span class="qbig__v"><span class="qbig__n"><span class="qbig__m" aria-hidden="true">${esc(qs || '0')}</span><input id="ls-qty" type="number" inputmode="decimal" min="0" step="any" value="${LS.qty ?? ''}" oninput="LS.qty=+this.value;redrawSheet()" aria-label="Daily amount per animal"><button class="qbig__u" onclick="unitSheet()" ${units.length > 1 ? '' : 'disabled'} aria-label="Unit: ${LS.unit}">${LS.unit}${units.length > 1 ? I('keyboard_arrow_down', 18) : ''}</button></span></span><button class="qbig__b" aria-label="More" onclick="stepQty(1)"${moreOff ? ' disabled' : ''}>${I('add', 28)}</button></div>`;
-  const pct = was && changedQ ? Math.round((nowB - wasB) / wasB * 100) : 0;
-  const cmp = !was ? '' : swap ? `<p class="qwas">${esc(item(LS.item).name)} today: ${wasQ}</p>`
-    : changedQ ? `<p class="qwas${wrongWay ? ' qwas--bad' : ''}">${wrongWay ? `Choose ${inc ? 'more' : 'less'} than ${wasQ}` : `<s>${wasQ}</s>${I('arrow_forward', 16)}<b>${qtyText(LS.qty, LS.unit)}</b><span class="qwas__p">${pct > 0 ? '+' : '−'}${Math.abs(pct)}%</span>`}</p>` : `<p class="qwas">Today ${wasQ}</p>`;
+  /* (owner, 30 Nov 2026: food sheet variation A, "Stepper row") the amount as a plain row: the label on the left, − amount + on the right;
+     today under it; the quick changes as chips (the picked one dark), rounded to the step. Tapping the number opens the keypad */
+  const qs = String(LS.qty ?? ''), multi = units.length > 1;
+  const stepper = `<span class="qstep"><button class="qstep__b" aria-label="Less" onclick="stepQty(-1)"${lessOff ? ' disabled' : ''}>${I('remove', 24)}</button><span class="qstep__v"><input id="ls-qty" type="number" inputmode="decimal" min="0" step="any" value="${LS.qty ?? ''}" style="width:${Math.max(1, qs.length) + 0.4}ch" oninput="LS.qty=+this.value;LS.pick=null;redrawSheet()" aria-label="${LS.cad ? 'Amount per feed' : 'Daily amount'} per animal"><button class="qstep__u" onclick="unitSheet()"${multi ? '' : ' disabled'} aria-label="Unit: ${LS.unit}">${LS.unit}${multi ? I('keyboard_arrow_down', 18) : ''}</button></span><button class="qstep__b" aria-label="More" onclick="stepQty(1)"${moreOff ? ' disabled' : ''}>${I('add', 24)}</button></span>`;
+  const cmp = !was ? '' : swap ? `<p class="qamt__line">${esc(item(LS.item).name)} today:<b>${wasQ}</b></p>`
+    : wrongWay ? `<p class="qamt__line qwas--bad">Choose ${inc ? 'more' : 'less'} than ${wasQ}</p>`
+    : changedQ ? `<p class="qamt__line">Today <s>${wasQ}</s>${I('arrow_forward', 16)}<b>${qtyText(LS.qty, LS.unit)}</b></p>` : `<p class="qamt__line">Today <b>${wasQ}</b></p>`;
   const P = qty ? (inc ? [25, 50, 100] : [-25, -50, -75]) : !swap && was ? [-50, -25, 25, 50] : [];
-  const pcts = P.length ? `<div class="qpct">${P.map(p => `<button class="az-chip" aria-pressed="${changedQ && pct === p}" onclick="lsPct(${p})">${p > 0 ? '+' : '−'}${Math.abs(p)}%</button>`).join('')}</div>` : '';
-  const qhead = `<div class="qhead"><span class="az-label">${LS.cad ? 'Amount Per Feed' : 'Daily Amount'} · Per Animal</span>${big}${cmp}${pcts}</div>`;
+  const pcts = P.length ? `<div class="qamt__chips">${P.map(p => `<button class="az-chip" aria-pressed="${LS.pick === p}" onclick="lsPct(${p})">${p > 0 ? '+' : '−'}${Math.abs(p)}%</button>`).join('')}</div>` : '';
+  const qhead = `<div class="qamt"><div class="qamt__row"><span class="qamt__l"><b>${LS.cad ? 'Amount Per Feed' : 'Daily Amount'}</b><small>Per animal</small></span>${stepper}</div>${cmp}${pcts}</div>`;
   const row = (l, v, js, dis = false) => `<button class="qrow" onclick="${js}"${dis ? ' disabled' : ''}><span class="qrow__l">${l}</span><span class="qrow__v">${v}</span>${dis ? '' : I('chevron_right', 20)}</button>`;
   /* how often, as Kitchen & Diet: days of the week, every few days from a first feed, or one day a month (opened from its row) */
   const rep = LS.cad ? (LS.cad.every ? 'every' : 'monthly') : 'week';
@@ -405,7 +407,16 @@ function lsHtml() {
 }
 /* the amount's box is as wide as its digits: a hidden copy of the number in the same font sets the width (CSS .qbig__m), so the unit sits right after it */
 /* a quarter or a half more or less than today's amount */
-function lsPct(p) { const w = entryOf(baseOf(S.draft), LS.feed, LS.item); if (!w) return; LS.qty = Math.max(0, round(toBase(w.qty, w.unit) * (1 + p / 100) / BASE[LS.unit][1])); redrawSheet(); }
+/* (variation A) rounded to 5 g / 5 ml (1 below 20; the step for kg and litres), so +25% of 150 g is 190 g, not 187.5 g; a tiny amount still
+   moves by at least one step the right way */
+function lsPct(p) {
+  const w = entryOf(baseOf(S.draft), LS.feed, LS.item); if (!w) return;
+  const wU = toBase(w.qty, w.unit) / BASE[LS.unit][1], v = wU * (1 + p / 100), st = ['g', 'ml'].includes(LS.unit) ? (v <= 20 ? 1 : 5) : stepFor(LS.unit, v);
+  let q = round(Math.round(v / st) * st);
+  if (p > 0 && q <= wU) q = round(wU + stepFor(LS.unit, wU));
+  if (p < 0 && q >= wU) q = round(wU - stepFor(LS.unit, wU - 0.0001));
+  LS.qty = Math.max(stepFor(LS.unit, 0), q); LS.pick = p; redrawSheet();
+}
 function pickPrep(v) { LS.prep = v; SH.pop(); redrawSheet(); }
 function pickLsFeed(v) { LS.feed = +v; if (LS.to && itemsAt(LS.feed).has(LS.to)) LS.to = null; SH.pop(); redrawSheet(); }
 function pickCut(v) { LS.cut = v; SH.pop(); redrawSheet(); }
@@ -419,7 +430,7 @@ function stepQty(dir) {
   const cur = +LS.qty || 0; let v = round(cur + dir * stepFor(LS.unit, dir < 0 ? cur - 0.0001 : cur));
   if (d && d.dtype === 'inc' && wasU != null) v = Math.max(v, wasU);
   if (d && d.dtype === 'dec' && wasU != null) v = Math.min(v, wasU);
-  LS.qty = Math.max(stepFor(LS.unit, 0), v); redrawSheet();
+  LS.qty = Math.max(stepFor(LS.unit, 0), v); LS.pick = null; redrawSheet();
 }
 function saveLine() {
   const d = S.draft, L = LS, c = { feed: L.feed, to: L.to, qty: L.qty, unit: L.unit, prep: L.prep, cut: L.cut, days: L.cad ? EVERY_DAY : L.days, cad: L.cad || null };
@@ -1170,6 +1181,8 @@ function dfReviewSheet() {
     const dietCard = base ? `<div class="fe-diet"><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="grow"><b>${esc(base.name)}</b>${x ? `<small class="dpick__i">${ktag(slotKind(topSlot(x)))}<span>${plural(x.animals.length, 'animal')}</span></small>` : ''}</span></div>` : '';
     const A = card([
       row('category', 'Request Type', `<div class="rvw-type"><span class="dtsel__ic">${I(dt[4])}</span><span class="grow"><b>${esc(dt[2])}</b><span class="sub">${esc(dgOf(dt[5])[1])}</span></span></div>`, flag(d.prio)),
+      /* (owner, 30 Nov 2026) the requester sits with the request, as Requester under Request Details in the form */
+      row('person', 'Requested By', personRow(reqBy(d))),
       row('pets', 'For', forCard({ targets: [t], sp: t.sp }))]);
     const B = card([
       row(d.dtype === 'stop' ? 'block' : 'tune', d.dtype === 'stop' ? 'What Stops' : 'What Changes', `<div class="rvw-what">${dietCard}${what}</div>`),
@@ -1177,7 +1190,6 @@ function dfReviewSheet() {
       row('label', 'Reason', `<b>${esc(d.reason ? tcase(d.reason) : '')}</b>${d.text.trim() ? `<p class="sub">${esc(d.text.trim())}</p>` : ''}`),
       ...(d.files.length ? [row('attach_file', 'Attachments', fileTiles(d.files))] : [])]);
     const C = card([
-      row('person', 'Requested By', personRow(reqBy(d))),
       row('how_to_reg', 'Approval', `<div class="apv">${personRow(dept('diet').head, ' · First Approval')}${personRow(HEAD_NUT, ' · Final Approval')}</div>`)]);
     return { title: 'Review Request', bottom: true, tall: true,
       body: A + B + C,
