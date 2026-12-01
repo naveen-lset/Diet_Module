@@ -2950,3 +2950,13 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .tab .pane--side > :not(.az-fab){transition:transform .34s var(--ease-side)}
 .sidebtn .az-i{transition:transform .34s var(--ease-side)}
 @media (prefers-reduced-motion: reduce){.tab .pane--side,.tab .main.side-off > .pane--side,.tab .pane--side > *{transition:none}}
+
+/* (owner, 1 Dec 2026) certification in one line: icon, what it is, and Certify on the right */
+.dcert--one{display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 14px;text-align:left}
+.dcert--one > .az-i{flex:none}
+.dcert--ok.dcert--one > .az-i{color:var(--Primary)}
+.dcert--wait.dcert--one > .az-i{color:var(--moderateSecondary)}
+.dcert--one .grow{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.dcert--one b{font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.dcert--one small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.dcert--one .az-btn{flex:none}

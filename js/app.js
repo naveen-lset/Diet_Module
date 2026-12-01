@@ -103,7 +103,7 @@ function drawStage() {
   $('#stage-bar').innerHTML = `<b class="cap">Prototype controls</b>
     <span class="stage__grp">Frame ${[['phone', 'Phone'], ['tab-p', 'iPad portrait'], ['tab-l', 'iPad landscape']].map(([k, l]) => opt(S.frame === k, l, `setFrame('${k}')`)).join(' · ')}</span>
     <span class="stage__grp">Viewing as ${VIEWERS.map(id => opt(S.user === id, `${user(id).name} (${VIEW_ROLE[id]})`, `setUser('${id}')`)).join(' · ')}</span>
-    ${D.diets.some(x => x.review && x.review.state === 'asked') ? `<span class="stage__grp">Web team ${opt(false, 'Answer: updated and applied', 'webReply()')}</span>` : ''}
+
     <span class="stage__grp">${opt(false, 'Home', "go('#/home')")} · ${opt(false, 'Reset demo data', 'resetData()')} · ${opt(figmaOpen, 'Copy to Figma', 'copyToFigma()')}</span>`;
 }
 /* Copy to Figma: Figma's own capture script, loaded on first use. It copies the screen in the frame as Figma layers (paste with Cmd+V
