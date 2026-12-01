@@ -3,7 +3,6 @@
 // the request page follows the Figma Request Module (25 Sep 2025).
 
 /* ---------- the diet parts ---------- */
-const reqLowStock = r => r.approver === S.user && isOpen(r) ? shortOf(r).map(x => `<div class="az-warnline">${I('warning', 18)}<span class="grow"><b>${esc(x.item.name)} is low.</b> ${x.have <= 0 ? 'None' : 'Only ' + stockText(x.item)} in stock; the kitchen needs ${x.need} a day.</span><button class="lnk" onclick="delaySheet('${r.id}')">Delay</button></div>`).join('') : '';
 /* what a diet request changes, as the Kitchen table: [title, html] (a food change shows as Food | Was | Now in its row instead) */
 function reqLines(r) {
   const many = r.kind === 'items' && r.base === 'many', fresh = r.kind === 'new' ? { meals: applyChanges(r.base && diet(r.base) ? diet(r.base).meals : [], r.changes || []) } : null;
