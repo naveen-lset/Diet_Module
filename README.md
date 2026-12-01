@@ -118,12 +118,13 @@ The controls above the device frame (Frame · Viewing as · Home · Reset demo d
   - `tcase()` in `js/ui.js` turns a label into Title Case where it is shown.
 - **Animals** go by their AID ("AID 215920"), as in every Antz module.
 - **The diet request form** is the Figma Help Desk form (Request Module, 15 Jul 2025), in sections:
-  - Request Details: Requesting To, plus Request Type, which opens Select Request Type;
+  - Request Details: Requesting To, Request Type (opens Select Request Type) and the Requester, a card that opens its people (the requester can be someone else; `raisedBy` keeps who raised it);
   - For: the Figma Animal Card For Selection;
   - the type's own sections: When, or What Changes · How Long · Why;
   - Describe Your Request, for Diet Requests only (a Diet Change says why under Why, and its title is made for it);
   - Attachments If Any;
-  - Approval: the Requester and the Approver. Each is a card that opens its people; the requester can be someone else (`raisedBy` keeps who raised it).
+  - Approval: who approves. The 30 Nov 2026 types show the Dietitian (First Approval) and the Head Nutritionist (Final Approval); older types keep the Approver card.
+- **Diet requests of the 30 Nov 2026 spec (rev 40–42):** What Changes / What Stops opens with the diet card (kind and animals; Change › when the place eats more than one diet). Dates open Select Dates: One Day · Several Days (each day tapped) · A Week · Date Range (`calOpen` modes `'run'`); separate days go through as `r.dates`, one time-bound diet per stretch of days (`runsOf`). The food sheet (`lsHtml`) is the Stepper row: Daily Amount · Per Animal on the left, − amount + on the right, Today → new, % chips; Increase / Decrease can't go the wrong way, the step follows the amount (`stepFor`). Review Request: Request Type, Requested By, For · What Changes, Dates, Reason · Approval. The kitchen's Confirm Start Date offers From Today when the approvals came after the asked day (`kFirstDay`).
 - **Priority** sits on the form's header, as the Figma's Priority Selection (Request Module, 12 Aug 2025). The round icon opens Set Priority (`prioBtn` / `prioMenu` in `js/ui.js`). Every department's form has it.
 - **What Changes** edits the diet in the form itself (`foodEditor` in `js/form.js`): meal cards by feed time, one row per food. A tap opens the food's sheet (`lsHtml`), after the Figma's Quantity sheet: a big amount with − and +, ±25 / 50 %, then Food, Preparation, Cut Size and Days rows.
 - **How Long** is a segment (From Now On · For Some Days · Every Year), then the start, the days or the season, and the dates drawn as a line (`howBlock`). **Why** is reason chips, More Reasons (a search sheet) and a text box (`whySec2`).
