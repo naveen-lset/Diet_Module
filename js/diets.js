@@ -518,7 +518,7 @@ function vDiets(parts) {
   /* View Diet of a version: the phone's own page; on the iPad it takes the species' place on the right, with Back to it */
   if (parts[2] === 'v' && spId) {
     if (isPhone()) return paneVersion(spId, +parts[3], { cls: 'pane--fill', back: `#/diets/${spId}` });
-    return oneFab(S.sideOff ? '' : paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? null : spId }), paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` }));
+    return oneFab(paneDietHome({ cls: `pane--side ${isLand() ? 'pane--w400' : 'pane--w340'}`, cur: S.land === 'diets' ? null : spId }), paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` }));
   }
   if (isPhone()) {
     if (asgId) return paneDiet(asgId, { cls: 'pane--fill', back: '#/diets' });
@@ -530,8 +530,9 @@ function vDiets(parts) {
   const first = S.land === 'diets' ? (dietsFor(S.dKind)[0] || {}).sp : (speciesFor(S.spTab)[0] || {}).id, sp = spId || first || D.species[0].id;
   const a = asgId ? by('assigns', asgId) : null;
   if (a && a.sp === sp) S.lvl[sp] = a.level === 'species' || ended(a) ? 'species' : a.level;
-  /* the side toggle: with the list hidden, the right side alone */
-  const side = h => S.sideOff ? '' : h;
+  /* the side toggle (owner, 1 Dec 2026: "collapse and open animation not at all good"): the list stays in the page and slides shut (render
+     puts .side-off on #main; the CSS animates it) */
+  const side = h => h.replace('class="pane ', 'class="pane pane--side ');
   if (S.land === 'diets' && (!spId || a)) {
     const pickd = a || dietsFor(S.dKind)[0] || null;
     return oneFab(side(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null })), pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
