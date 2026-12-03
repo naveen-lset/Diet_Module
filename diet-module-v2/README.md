@@ -82,7 +82,7 @@ diet-module-v2/
 │   ├── v-changes.js    Diet Changes
 │   ├── v-tools.js      Import Diet and Diet Duplicates
 │   ├── editor.js       Create, edit, adopt, prefill, feeding times, Add Items, the item screen, activation date
-│   ├── requests.js     Diet Requests: list, one request, approvals, kitchen steps, the New Request form
+│   ├── requests.js     Diet Requests, as the live module: cards, the request page, approvals, kitchen steps, the form + Review Request
 │   ├── flows.js        Certify, kitchen confirm, verify, lifecycle, restore, copy, replace, add and move species, unlink, PDF
 │   ├── k-data.js       Kitchen data and the quantity rule (packages, stations, calculations)
 │   ├── k-packing.js    Kitchen Packing: stations, packages, labels, calculations

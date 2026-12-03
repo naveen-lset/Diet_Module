@@ -18,6 +18,7 @@ const S = {
   inactive: {},              // per species + scope: show inactive plans
   dashSel: null,             // a My Work item open in the right column
   dashBy: 'class',
+  slw: {},                  // portrait B: the side sheet's width per page (Standard 400 · Wide 560 · Widest 720)
 };
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -153,16 +154,15 @@ function popSelOpen(ev, id) {
 }
 function closeMenu() { POPV = null; const p = $('#pop'); p.innerHTML = ''; p.classList.remove('qo-out'); document.querySelectorAll('.qo-src').forEach(e => e.classList.remove('qo-src')); }
 
-/* ---------- the confirm box (owner, 2 Dec 2026: "confirmation popup has to be as the reference image"): Close at the top right, the hero
-   icon, the question, one sentence, then the action full width and Cancel as a text button under it. A notice with nothing to do
-   (js empty) shows its one button only. ---------- */
+/* ---------- the confirm box (owner, 2 Dec 2026: "as the reference image"; 3 Dec 2026: "these popups need no close icon, Cancel has to be
+   outlined; apply all places"): the hero icon, the question, one sentence, then the action full width and Cancel outlined under it. A tap
+   outside or Escape also closes it. A notice with nothing to do (js empty) shows its one button only. ---------- */
 function confirmBox({ icon = 'help', tone = '', title, body = '', ok = 'Confirm', danger = false, js }) {
   const el = $('#pop'), only = !js;
   el.innerHTML = `<div class="scrim scrim--top" onclick="if(event.target===this)closeMenu()"><div class="az-confirm cfm" role="alertdialog" aria-labelledby="cfm-t">
-    <button class="cfm__x" aria-label="Close" onclick="closeMenu()">${I('close', 20)}</button>
     <span class="az-i az-confirm__icon${tone ? ' tone-' + tone : ''}${danger ? ' tone-err' : ''}">${icon}</span>
     <div class="az-confirm__title" id="cfm-t">${title}</div>${body ? `<div class="az-confirm__body">${body}</div>` : ''}
-    <div class="cfm__acts"><button class="az-btn${danger ? ' az-btn--reject' : ''}" onclick="closeMenu();${js || ''}">${esc(ok)}</button>${only ? '' : '<button class="az-btn az-btn--text cfm__cancel" onclick="closeMenu()">Cancel</button>'}</div></div></div>`;
+    <div class="cfm__acts"><button class="az-btn${danger ? ' az-btn--reject' : ''}" onclick="closeMenu();${js || ''}">${esc(ok)}</button>${only ? '' : '<button class="az-btn az-btn--outline cfm__cancel" onclick="closeMenu()">Cancel</button>'}</div></div></div>`;
   enter(el.querySelector('.az-confirm'), 'in');
 }
 

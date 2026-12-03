@@ -135,12 +135,16 @@ Tapping a food already in a band opens its own screen: the food (with Change), P
 
 ## Diet Requests
 
-`#/requests`, `js/requests.js`.
+`#/requests`, `js/requests.js`. Since 3 Dec 2026 (owner: "A, build it in v2") these are the live Diet module's request screens (rev 46): its cards, its request page and its form, in v2's two containers. v2's own earlier request screens are gone.
 
-- **List:** one chip row (whose requests ▾ · Pending · Approved · Closed · All; the kitchen sees To Update · Done) and search. One request on the right: For, Diet, When, Why, What Changes (the diet now, struck, then the change for those dates), Details, and the Track (steps done, then steps to come).
-- **Raise:** a Biologist raises a request from a diet (**Raise Request** at the foot of the diet) or with + on the Requests page. On the left: For, What Do You Need?, When (One Day · Several Days · A Week), Why, Priority, Goes To. On the right, the diet itself, where the change is marked: Increase / Decrease (the new amount), Stop Food (whole diet, some foods or a feeding time), Replace An Item, Suggest A New Item.
-- **Approvals:** the Dietitian approves first, then the Head Nutritionist. Either can reject with a reason. The requester can cancel while it is pending.
-- **Kitchen:** Acknowledge → Confirm Start Date (as asked, or later with a reason; a one-day request can't start later) → Mark Updated from the start day. After the end date the original diet is back (Completed). The diet itself is never edited by a request.
+- **List:** one chip row (whose requests ▾ · Pending · Approved · Closed · All; the kitchen sees Kitchen Requests: New · Scheduled · Done) and search, then live's request cards on the page colour: the type's icon, the request ID and the priority flag; "Type • Requester • time"; the description; the Dates; the status strip ("Since 15 min"). The open card has a green outline.
+- **One request** (live's request page): the ID in the top bar (⋮ = Cancel Request for the requester while it is pending); a teal head with the type, the flag, when it was raised and the requester with call and chat; then one row per fact: Requested Site, Description (what was asked), For (the animal card, See Animals), Diet (Open Diet; older requests: What Changes / What Stops / New Diet Plan), Dates (Requested Start, Confirmed Start, End Date, Days), Requested By, Approvals, Attachments. Landscape shows the rows in two columns, portrait in one. Then Activity, and the status bar at the foot with the action that is yours.
+- **Raise** (a full-screen cover, one column): **Raise Request** at the foot of a diet (where and which diet filled in) or + on the Requests page. Kept simple (owner, 3 Dec 2026: "no Requesting To, I'm already in the Diet; no Requester; no What Changes; what kind of request and a text box is enough; no Reason, they write everything in the text"): **Request Details** (Request Type · Describe Your Request, a text box that asks in the type's words) → **Diet Applies To** (the animal card and the diet) → **Dates** → **Attachments If Any** → **Approval** (First: the Dietitian, Final: the Head Nutritionist; shown, not chosen). Priority sits at the top right. **Review Request** opens the request as the approvers will see it, in three cards; **Send Request** sends it. The requester is the person raising it.
+  - **Types:** Food Quantity Change (Increase Food · Decrease Food · Stop Food) and Diet Change (Replace An Item · Suggest New Diet). The words say which food, how much and why.
+  - **Dates:** Select Dates: One Day · Several Days (each day tapped; they show as chips) · A Week · Date Range.
+  - Requests raised before (the demo's seeded ones) keep their food table (Feeding Time · Food · Was · Now) and Reason on the request page.
+- **Approvals:** the Dietitian approves first, then the Head Nutritionist. Approve goes at once; Reject asks why.
+- **Kitchen:** Acknowledge → Confirm Start Date (As Requested, or From Today when it was approved after the day asked, or A Later Date with the day, why and a note; a one-day request has no later date) → Updated from the start day. After the end date the usual diet is back on its own (Completed). The diet itself is never edited by a request.
 
 ## Other pages
 

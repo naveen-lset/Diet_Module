@@ -1,10 +1,10 @@
 // js/app.js — router, the page switcher, render, saving in this browser, the prototype controls outside the device, and fitting the frame.
 // URL options: ?f=portrait|landscape · ?as=dietitian|manager|kitchen|admin · ?fill (fills a real iPad's screen).
 
-const STORE = 'antz-diet-v2-5';
+const STORE = 'antz-diet-v2-6';
 const AS_KEY = { biologist: 'u-kiran', kiran: 'u-kiran', requester: 'u-kiran', nutritionist: 'u-nisha', nisha: 'u-nisha', dietitian: 'u-aparna', aparna: 'u-aparna', manager: 'u-narendra', narendra: 'u-narendra', kitchen: 'u-suresh', suresh: 'u-suresh', admin: 'u-deepa', deepa: 'u-deepa' };
 const FRAMES = { portrait: 'tab-p', landscape: 'tab-l' };
-function storeSave() { try { localStorage.setItem(STORE, JSON.stringify({ day: TODAY, D, S: { user: S.user, frame: S.frame, site: S.site, pl: S.pl } })); } catch (e) {} }
+function storeSave() { try { localStorage.setItem(STORE, JSON.stringify({ day: TODAY, D, S: { user: S.user, frame: S.frame, site: S.site, pl: S.pl, slw: S.slw } })); } catch (e) {} }
 (function load() {
   let o = null; try { o = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
   D = o && o.day === TODAY && o.D ? o.D : SEED(TODAY);
@@ -53,7 +53,7 @@ function vKitchenMod(parts) {
 const pendingCert = () => can('dietician') ? D.plans.filter(p => isLive(p) && !p.shareOf && !isCertified(p)).length : 0;
 /* what waits on the person viewing, per page: diets to certify, requests to act on */
 const todo = k => k === 'diets' ? pendingCert() : k === 'requests' ? reqTodo().length : 0;
-/* the header of every page's left container: page switcher · (page actions) · avatar */
+/* the header of every page's left container: Back · the page's name (no Antz logo: owner, 3 Dec 2026) · (page actions) · avatar */
 /* the Antz Home (the live diet module's Home, home/): Diet opens this module, Kitchen opens the Kitchen page (owner, 1 Dec 2026) */
 function showHome(on) { const fr = $('#homefr'); if (on && !fr.src) fr.src = 'home/index.html?v=1'; fr.hidden = !on; $('#app').hidden = on; }
 addEventListener('message', e => { const d = e.data || {}; if (d.antzWho) { whoSheet(); return; } if (d.antzOpen === 'species') go('#/overview'); else if (d.antzOpen === 'kitchen') go('#/kitchen'); });
@@ -66,8 +66,8 @@ function pageHead(extra = '') {
   /* Diet pages: the page's name only (owner, 3 Dec 2026: "I don't want like these [the page menu], some quick options in a FAB" —
      the Dashboard's Quick Options button reaches the other pages, Back comes home to it); Kitchen keeps its page menu */
   const title = isKitchen()
-    ? `<button class="pgsw" onclick="pagesMenu(event)" aria-haspopup="menu" aria-label="${esc(pg[1])}. Switch page"><img src="assets/antz-mark.svg" alt=""><span class="pgsw__t">${esc(short)}</span>${I('expand_more', 20)}</button>`
-    : `<h1 class="pgsw pgsw--static"><img src="assets/antz-mark.svg" alt=""><span class="pgsw__t">${esc(short)}</span></h1>`;
+    ? `<button class="pgsw" onclick="pagesMenu(event)" aria-haspopup="menu" aria-label="${esc(pg[1])}. Switch page"><span class="pgsw__t">${esc(short)}</span>${I('expand_more', 20)}</button>`
+    : `<h1 class="pgsw pgsw--static"><span class="pgsw__t">${esc(short)}</span></h1>`;
   return `<header class="col__top col__top--app">${back}${title}
     ${extra}<button class="whobtn" onclick="whoSheet()" aria-label="Viewing as ${esc(me().name)}. Switch person" title="${esc(me().name)} · ${esc(me().title)}">${avatar(me().name)}</button></header>`;
 }
@@ -146,9 +146,56 @@ function render() {
   if (render.done && nL !== oldL && nL === 'splist' && S.spScroll) app.querySelector('.col--list .col__body').scrollTop = S.spScroll;
   render.done = true; render.sec = sec; render.detail = detail; TAP.row = null;
   positionHl($('#app'));
+  drawNotch();
   storeSave();
   drawStage();
 }
+
+/* ---------- portrait B: the side sheet's width (owner, 3 Dec 2026: "N1 is good, implement") ----------
+   A notch grows out of the sheet's edge, one shape with the sheet and in its colour, tapering to its tip (the owner's reference); in it the
+   chevron and three dots for the width. Tap = one step wider (Standard 400 → Wide 560 → Widest 720, then back to Standard); drag = any width,
+   settling on the nearest when let go; ← / → on a keyboard. Each page keeps its own width (S.slw, saved with the store). */
+const SLW = [400, 560, 720], SLW_NAME = { 400: 'Standard', 560: 'Wide', 720: 'Widest' };
+const slwKey = () => { const r = route(); return r[0] === 'kitchen' ? 'kitchen/' + (r[1] || 'packing') : r[0]; };
+const slwOf = () => SLW.includes(S.slw[slwKey()]) ? S.slw[slwKey()] : SLW[0];
+const slwNear = w => SLW.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a);
+function setSlw(w) { S.slw[slwKey()] = w; storeSave(); drawNotch(); }
+/* the current width as the green pill among the dots; the chevron turns back at Widest */
+function slDots(w) {
+  const el = $('#slnotch'), i = SLW.indexOf(w); if (!el) return;
+  el.querySelectorAll('.slnotch__dots i').forEach((d, n) => d.classList.toggle('on', n === i));
+  el.classList.toggle('is-max', i === SLW.length - 1);
+  const l = el.querySelector('.slnotch__lbl'); if (l) l.textContent = SLW_NAME[w];
+}
+function drawNotch() {
+  const dev = $('.device'), el = $('#slnotch'); if (!dev || !el) return;
+  const w = slwOf(), last = w === SLW[SLW.length - 1], open = PL() === 'b' && S.pane === 'list' && !!render.detail && !!$('#app .cols');
+  dev.style.setProperty('--slw', w + 'px'); dev.classList.toggle('sl-open', open);
+  if (!open) return;
+  /* the notch takes the colour of the sheet's body behind it, so it reads as the sheet itself */
+  const bg = e => { const c = e && getComputedStyle(e).backgroundColor; return c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' ? c : ''; };
+  el.style.setProperty('--slbg', bg($('#app .col--list .col__body')) || bg($('#app .col--list')) || '');
+  el.setAttribute('aria-label', `${last ? 'Make the list narrower' : 'Make the list wider'}. Now ${SLW_NAME[w]}`);
+  if (!el.querySelector('.slnotch__shape')) el.innerHTML = `<svg class="slnotch__shape" viewBox="0 0 30 128" aria-hidden="true"><path d="M-2,0 L0,0 C0,14 30,14 30,28 L30,100 C30,114 0,114 0,128 L-2,128 Z"/></svg>
+    <span class="slnotch__in"><span class="slnotch__chev">${I('chevron_right', 20)}</span><span class="slnotch__dots">${SLW.map(() => '<i></i>').join('')}</span></span><span class="slnotch__lbl"></span>`;
+  slDots(w);
+}
+(() => {
+  const el = $('#slnotch'); if (!el) return;
+  let g = null;
+  const k = () => { const d = $('.device'); return d.getBoundingClientRect().width / d.offsetWidth || 1; };
+  const step = dir => { const i = SLW.indexOf(slwOf()), j = dir ? Math.max(0, Math.min(SLW.length - 1, i + dir)) : (i + 1) % SLW.length; if (j === i) return;
+    setSlw(SLW[j]); enter(el.querySelector('.slnotch__chev'), j > i ? 'nudge-r' : 'nudge-l'); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} g = { x: e.clientX, w: slwOf(), moved: false }; });
+  el.addEventListener('pointermove', e => { if (!g) return; const dx = (e.clientX - g.x) / k(); if (!g.moved && Math.abs(dx) < 4) return;
+    g.moved = true; document.body.classList.add('sl-drag'); const w = Math.max(320, Math.min(760, g.w + dx)); g.cur = w;
+    $('.device').style.setProperty('--slw', w + 'px'); slDots(slwNear(w)); });
+  const end = (e, cancel) => { if (!g) return; const d = g; g = null; try { el.releasePointerCapture(e.pointerId); } catch (x) {} document.body.classList.remove('sl-drag');
+    if (d.moved) setSlw(slwNear(d.cur)); else if (!cancel) step(0); };
+  el.addEventListener('pointerup', e => end(e, false));
+  el.addEventListener('pointercancel', e => end(e, true));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(0); } else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
+})();
 
 /* ---------- portrait B and C: which container is in front ----------
    A tap on a list row opens what it picks (the record comes forward); in C drilling into a species keeps the list in front

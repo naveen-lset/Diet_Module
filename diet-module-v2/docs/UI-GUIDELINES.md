@@ -15,7 +15,7 @@ Portrait (834 px) is too narrow for a list beside a record, so there are three l
 | | Layout | What it does |
 |---|---|---|
 | A | Side by side | Both containers stay; parts that were cramped are rearranged to fit. The list can be folded away. |
-| **B** (default) | List slides over | The record takes the whole width. The list slides in over it (400 px, one dim) from the header's list button or a swipe from the left edge; picking a row slides it away. With nothing picked, the list is the whole page. |
+| **B** (default) | List slides over | The record takes the whole width. The list slides in over it (one dim) as a side sheet: Standard 400 px, Wide 560 or Widest 720, set with the notch on its edge (tap = one step wider, then back; drag = any width, settling on the nearest; ← / → keys) and kept per page in `S.slw` (`drawNotch`, app.js) from the header's list button or a swipe from the left edge; picking a row slides it away. With nothing picked, the list is the whole page. |
 | C | One at a time | The list takes the whole width; picking a row brings the record in, with a back arrow. Swipe from the left edge to go back. |
 
 In B and C, anything started from the record keeps the record in front, and switching pages starts on the list. Forms become one scroll instead of two panels.
