@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Antz Diet v2 · iPad prototype</title>
+<!-- Diet module v2 for the iPad (834 × 1194 portrait, 1194 × 834 landscape): the Kitchen & Diet web app's Diet pages
+     (Dashboard, Diet by Species, Directory, Changes) and every flow on them, in a two-column layout.
+     Look: Antz Design phone and tablet (assets/tokens.css, assets/antz.css from the Web Components library, unchanged).
+     URL options: ?f=portrait|landscape, ?as=manager|dietitian|kitchen|viewer, ?fill -->
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/antz.css">
+<link rel="stylesheet" href="assets/animal-card.css">
+<link rel="stylesheet" href="css/v2.css?v=52">
+</head>
+<body>
+<div class="stage">
+  <div id="stage-bar" class="stage__bar" role="region" aria-label="Prototype controls, not part of the app"></div>
+  <div class="device-slot">
+    <div class="device tab-l" role="application" aria-label="Antz Diet">
+      <iframe id="homefr" class="homefr" title="Antz Home" hidden></iframe>
+      <div class="app" id="app"></div>
+      <div id="flow"></div>
+      <div id="ovl"></div>
+      <div id="pop"></div>
+      <div class="az-toast az-toast--success" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<script src="js/masters.js?v=52"></script>
+<script src="js/data.js?v=52"></script>
+<script src="js/model.js?v=52"></script>
+<script src="js/ui.js?v=52"></script>
+<script src="js/table.js?v=52"></script>
+<script src="js/record.js?v=52"></script>
+<script src="js/v-species.js?v=52"></script>
+<script src="js/v-diets.js?v=52"></script>
+<script src="js/v-changes.js?v=52"></script>
+<script src="js/v-tools.js?v=52"></script>
+<script src="js/editor.js?v=52"></script>
+<script src="js/flows.js?v=52"></script>
+<script src="js/requests.js?v=52"></script>
+<script src="js/k-data.js?v=52"></script>
+<script src="js/k-packing.js?v=52"></script>
+<script src="js/k-pages.js?v=52"></script>
+<script src="js/app.js?v=52"></script>
+</body>
+</html>

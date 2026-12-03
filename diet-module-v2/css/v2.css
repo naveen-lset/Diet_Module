@@ -1,0 +1,2378 @@
+/* css/v2.css — Diet v2 for the iPad. Only the layout and the parts the library doesn't have; every colour, size and type
+   comes from assets/tokens.css, every component from assets/antz.css. Sizes are multiples of 4. */
+
+/* ---------- page and prototype frame (not part of the app) ---------- */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#E4ECE8;font-family:var(--font);color:var(--OnSurfaceVariant);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+input,textarea,select{font:inherit;color:inherit}
+.stage{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:16px 24px 24px;gap:16px}
+.stage__bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 16px;border:1px dashed var(--Outline);border-radius:var(--r-8);font:var(--t-body-regular);color:var(--OnSurfaceVariant);max-width:1194px;background:rgba(255,255,255,.5)}
+.stage__bar b.cap{font:var(--t-subtext-title);letter-spacing:.6px;text-transform:uppercase;color:var(--OnPrimaryContainer)}
+.stage__grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stage__opt{color:var(--OnSurface);text-decoration:underline;text-underline-offset:3px}
+.stage__opt[aria-current="true"]{font-weight:600;text-decoration:none;color:var(--OnPrimaryContainer)}
+.device-slot{position:relative;flex:none}
+.device{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--Background);box-shadow:0 24px 64px rgba(31,65,91,.22),0 0 0 1px rgba(31,65,91,.08);border-radius:24px;font-family:var(--font);color:var(--OnSurfaceVariant)}
+.device.tab-p{width:834px;height:1194px}
+.device.tab-l{width:1194px;height:834px}
+body.fill .stage{padding:0}
+body.fill .stage__bar{display:none}
+body.fill .device{position:fixed;inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);width:auto!important;height:auto!important;border-radius:0;transform:none!important;box-shadow:none}
+.app{position:absolute;inset:0;display:flex}
+[hidden]{display:none!important}
+
+/* ---------- the rail: the Kitchen & Diet frame's module rail, on the tablet ----------
+   white, the Antz mark on top (it goes to Antz Home), one item per Diet page: icon 24 over its name, the chosen one in the
+   Diet module's tint (Antz green → Turquoise at 16 %, ink OnSurface), viewing-as at the foot */
+.rail{width:88px;flex:none;background:var(--white);display:flex;flex-direction:column;align-items:center;gap:4px;padding:24px 0 16px;box-shadow:1px 0 0 var(--neutral05);z-index:2}
+.rail__logo{width:48px;height:48px;border-radius:var(--r-12);display:grid;place-items:center;margin-bottom:16px}
+.rail__logo img{width:32px;height:32px}
+.rail__it{position:relative;width:76px;min-height:64px;border-radius:var(--r-12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 12px/16px var(--font);color:var(--OnSurfaceVariant);transition:background .2s,color .2s}
+.rail__it .az-i{transition:transform .25s cubic-bezier(.3,1.4,.6,1)}
+.rail__it[aria-current="page"]{background:linear-gradient(90deg,color-mix(in srgb,#37BD69 16%,#fff),color-mix(in srgb,#00D6C9 16%,#fff));color:var(--OnSurface)}
+.rail__it[aria-current="page"] .az-i{font-variation-settings:"FILL" 1;transform:scale(1.06)}
+.rail__it:active{background:var(--neutral05)}
+.rail__badge{position:absolute;top:6px;right:14px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--Tertiary);color:var(--white);font:600 11px/18px var(--font);text-align:center}
+.rail__sp{flex:1}
+.rail__me{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.rail__me .az-avatar{width:40px;height:40px}
+
+/* ---------- the two columns: floating white panels on the page colour ---------- */
+.cols{flex:1;min-width:0;display:flex;gap:12px;padding:12px 12px 12px 12px}
+.col{background:var(--white);border-radius:var(--r-16);box-shadow:0 1px 2px rgba(31,81,91,.08),0 4px 16px rgba(31,81,91,.06);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;position:relative}
+.col--list{width:360px;flex:none;transition:width .32s cubic-bezier(.32,.72,0,1),opacity .2s,margin .32s}
+.tab-p .col--list{width:300px}
+.col--list.off{width:0;opacity:0;margin-right:-12px}
+.col--main{flex:1}
+.col__top{flex:none;display:flex;align-items:center;gap:8px;min-height:64px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--neutral05)}
+.col__title{flex:1;min-width:0;font:var(--t-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col__title small{display:block;margin-top:4px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.col__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.col__foot{flex:none;padding:12px 20px 16px;background:var(--white);box-shadow:var(--e-minus1px);display:flex;gap:12px;align-items:center}
+.col__foot .az-btn{width:auto;flex:1}
+.az-topswitch{cursor:pointer;font:var(--t-body-medium)!important;padding:8px 4px 8px 8px;border-radius:var(--r-8)}
+.az-topswitch:active{background:var(--neutral05)}
+
+/* list controls: the design system's search and filter, chips, count line */
+.lc{flex:none;display:flex;flex-direction:column;gap:12px;padding:12px 16px;border-bottom:1px solid var(--neutral05)}
+.lc .az-searchrow{padding:0;background:none}
+.az-search input{flex:1;min-width:0;border:0;outline:0;background:none;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.az-search input::placeholder{color:var(--neutralSecondary)}
+.az-filterbtn{position:relative;cursor:pointer}
+.az-filterbtn--on{color:var(--white)}
+.chiprow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;position:relative}
+.chiprow::-webkit-scrollbar{display:none}
+.chiprow .az-chip{cursor:pointer;transition:background .2s,color .2s}
+.chiprow .az-chip small{margin-left:4px;font:var(--t-subtext-regular);opacity:.75}
+.lcount{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px;font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.lcount span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+
+/* the tablet split list (library .az-splitlist): flat rows, the chosen one Primary 22 % with the 4 px bar */
+.row{position:relative;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--white);cursor:pointer;transition:background .18s}
+.row + .row::before{content:'';position:absolute;top:0;left:16px;right:16px;height:1px;background:rgba(0,0,0,.06)}
+.row[aria-current="true"]{background:color-mix(in srgb,var(--Primary) 22%,#fff);box-shadow:inset 4px 0 0 var(--Primary)}
+.row[aria-current="true"]::before,.row[aria-current="true"] + .row::before{display:none}
+.row:active{background:var(--neutral05)}
+.row__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.row__t b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row__t i{font:italic 400 14px/1.2 var(--font);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row__t span{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row__end{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.grouphead{position:sticky;top:0;z-index:1;padding:12px 16px 8px;background:var(--white);font:var(--t-subtext-title);letter-spacing:.4px;text-transform:uppercase;color:var(--neutralSecondary)}
+
+/* thumbnails */
+.thumb48{width:48px;height:48px;border-radius:var(--r-8);overflow:hidden;flex:none;background:var(--displaybgSecondary);display:grid;place-items:center;color:var(--Outline)}
+.thumb48 img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb40{width:40px;height:40px}
+.davatar{width:44px;height:44px;border-radius:var(--r-full);background:color-mix(in srgb,var(--addPrimary) 16%,var(--white));color:color-mix(in srgb,var(--addPrimary) 82%,#000);display:grid;place-items:center;flex:none}
+.davatar--s{width:36px;height:36px}
+.davatar--s .az-i{font-size:20px}
+.davatar--off{background:var(--SurfaceVariant);color:var(--Outline)}
+
+/* tags: kind (grey, as live's plan chip), certification */
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--r-4);background:var(--neutral05);font:var(--t-subtext-title);color:var(--OnSurfaceVariant);white-space:nowrap}
+.tag .az-i{font-size:16px}
+.tag--yr{background:rgba(55,189,105,.12);color:var(--OnSurface)}
+.tag--sea{background:rgba(250,97,64,.12);color:#B0451F}
+.tag--tb{background:rgba(0,175,214,.12);color:#00728C}
+.tag--grp{background:rgba(31,81,91,.08);color:var(--OnPrimaryContainer)}
+.did{display:inline-flex;height:20px;padding:0 6px;border-radius:var(--r-4);background:var(--neutral05);font:var(--t-subtext-regular);line-height:20px;color:var(--neutralSecondary)}
+
+/* the empty state */
+.empty1{flex:1;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px}
+.empty1 img{width:150px;height:150px;margin-bottom:8px}
+.empty1 b{font:500 16px/1.3 var(--font);color:#44544A}
+.empty1 small{font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary);max-width:340px}
+.empty1 .az-btn{width:auto;margin-top:12px;padding:0 24px}
+
+/* ---------- overlays ---------- */
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(31,65,91,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center}
+.scrim--lift{background:rgba(31,65,91,.18);backdrop-filter:none;-webkit-backdrop-filter:none}
+.scrim--top{z-index:60;align-items:center}
+#ovl .scrim:has(.popcard){align-items:center}
+.sh{width:100%;max-width:640px;max-height:86%;background:var(--white);border-radius:var(--r-16) var(--r-16) 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sh__title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 12px 20px;font:var(--t-medium);color:var(--OnSurfaceVariant);border-bottom:1px solid var(--neutral05);flex:none}
+.sh__title small{display:block;margin-top:4px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.sh__body{flex:1;min-height:0;overflow-y:auto;background:var(--Background);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.sh__foot{flex:none;background:var(--white);padding:16px 20px;display:flex;gap:12px;box-shadow:var(--e-minus1px)}
+.sh__foot .az-btn{flex:1}
+.popcard{width:440px;max-width:calc(100% - 48px);max-height:84%;margin:auto;background:var(--white);border-radius:var(--r-16);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.popcard--wide{width:600px}
+.popcard__body{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px}
+#ovl .scrim.out,.scrim.out{animation:fadeOut .22s ease forwards}
+#ovl .scrim.in{animation:fadeIn .2s ease}
+#ovl .scrim.in .sh{animation:sheetUp .34s cubic-bezier(.32,.72,0,1)}
+#ovl .scrim.in .popcard{animation:popIn .26s cubic-bezier(.2,.9,.3,1.1)}
+#ovl .scrim.out .sh{animation:sheetDown .22s ease-in forwards}
+.menuveil{position:absolute;inset:0;z-index:50}
+.menu{position:absolute;z-index:51;min-width:200px}
+.menu a{cursor:pointer;white-space:nowrap}
+.menu a.off{opacity:.4;cursor:default}
+.menu.in{animation:menuIn .18s cubic-bezier(.2,.9,.3,1);transform-origin:top right}
+.az-confirm{width:400px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.az-confirm.in{animation:popIn .24s cubic-bezier(.2,.9,.3,1.1)}
+.az-confirm__icon{display:block;margin:0 auto;width:64px;height:64px}
+.az-confirm__icon.tone-ok{color:var(--Primary)}
+.az-confirm__icon.tone-warn{color:var(--moderateSecondary)}
+.az-confirm__icon.tone-err{color:var(--Error)}
+.az-confirm__icon.tone-navy{color:var(--OnPrimaryContainer)}
+.az-confirm__acts .az-btn{flex:1}
+#toast{position:absolute;left:50%;right:auto;bottom:24px;width:auto;min-width:320px;max-width:560px;transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.2,.9,.3,1),opacity .2s;z-index:80}
+#toast.on{transform:translate(-50%,0);opacity:1}
+
+/* the full-screen flow */
+.flow{position:absolute;inset:0;z-index:30;background:var(--Background);display:flex;flex-direction:column}
+.flow.up{animation:flowUp .38s cubic-bezier(.32,.72,0,1)}
+.flow.out{animation:flowDown .26s ease-in forwards}
+.flow__bar{height:72px;padding:12px 16px 12px 12px;gap:8px}
+.flow__bar .az-topbar__title small{display:block;margin-top:4px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.flow__bar .az-btn{width:auto;height:44px;padding:0 20px;font:var(--t-minor-medium)}
+.flow__body{flex:1;min-height:0;display:flex;gap:12px;padding:12px}
+
+/* motion */
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+@keyframes popIn{from{opacity:0;transform:scale(.94)}}
+@keyframes menuIn{from{opacity:0;transform:scale(.92)}}
+@keyframes flowUp{from{transform:translateY(40px);opacity:0}}
+@keyframes flowDown{to{transform:translateY(40px);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes slideL{from{opacity:0;transform:translateX(24px)}}
+.rise{animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+.slide{animation:slideL .3s cubic-bezier(.2,.8,.2,1) both}
+.hl{position:absolute;z-index:0;border-radius:inherit;background:var(--OnPrimaryContainer);transition:left .3s cubic-bezier(.3,1.2,.5,1),width .3s cubic-bezier(.3,1.2,.5,1),top .3s,height .3s;pointer-events:none}
+.hl--line{background:var(--Primary);border-radius:2px 2px 0 0}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* icons keep their own font whatever text rule they sit inside */
+.az-i{font-family:var(--icon-font)!important;font-weight:400!important;font-style:normal!important;line-height:1!important;letter-spacing:normal!important;text-transform:none!important}
+.az-i--24{font-size:24px!important}.az-i--20{font-size:20px!important}.az-i--18{font-size:18px!important}.az-i--16{font-size:16px!important}.az-i--14{font-size:14px!important}
+.az-confirm__icon.az-i{font-size:64px!important}
+
+/* ================= screens ================= */
+.col__top--back{padding-left:8px}
+.col__body--center{display:flex;align-items:center;justify-content:center}
+.foot__t{flex:1;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.col__foot .az-btn:not(.az-btn--outline){flex:none;width:auto;padding:0 24px}
+.col__foot--links .az-btn{flex:1!important;padding:0 16px!important;font:var(--t-minor-medium)}
+.lc--row{flex-direction:row;align-items:center;gap:12px}
+.lc--row .selbox{flex:1;height:44px}
+.az-filterbtn span{font:var(--t-body-regular)}
+.az-filterbtn.az-filterbtn--on{background:var(--OnSurface);color:var(--white)}
+.az-search{position:relative}
+.az-search button{display:grid;place-items:center;color:var(--neutralSecondary)}
+.az-countstrip.cs3{grid-template-columns:repeat(3,1fr);background:var(--Background)}
+.az-countstrip > span{cursor:pointer;transition:color .2s,border-color .2s}
+.az-counttabs{position:relative;flex:none}
+.az-counttab{flex:1;cursor:pointer}
+.az-counttab__in{padding:0 8px}
+.chiprow--pad{margin:0;padding:12px 20px;flex:none}
+.chiprow--inline{margin:0;padding:0}
+.az-chip{border:0;cursor:pointer}
+.az-fchips{padding:0 16px 12px;border-bottom:1px solid var(--neutral05)}
+.az-fchip{cursor:pointer}
+.row__n{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap}
+.row__n--big{font:var(--t-minor-title);color:var(--OnSurfaceVariant)}
+.row--total{cursor:default;background:var(--Background)!important}
+.row .tags{margin-top:2px}
+.hint{padding:12px 20px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.padbtn{padding:12px 16px 20px;display:flex;flex-direction:column;gap:8px}
+.padbtn .az-btn{height:48px;font:var(--t-minor-medium)}
+.padsearch{padding:4px 16px 8px}
+.muted{color:var(--Outline)}
+.linkbtn{display:inline-flex;align-items:center;gap:4px;font:var(--t-body-medium);color:var(--OnSurface);padding:6px 0;cursor:pointer}
+.linkbtn:disabled{opacity:.4}
+
+/* species navigator */
+.spband{display:flex;align-items:center;gap:16px;padding:16px 20px 12px}
+.thumb64{width:64px;height:64px;border-radius:var(--r-12)}
+.spband__t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.spband__t b{font:var(--t-medium);color:var(--OnSurfaceVariant)}
+.spband__t i{font:italic 400 14px/1.2 var(--font);color:var(--neutralSecondary)}
+.spband__t span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.spfacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 16px 8px}
+.spfacts > *{background:var(--Background);border-radius:var(--r-8);padding:10px 12px;display:flex;flex-direction:column;gap:4px;text-align:left}
+.spfacts b{font:var(--t-minor-title);color:var(--OnSurfaceVariant)}
+.spfacts span{font:var(--t-subtext-regular);color:var(--neutralSecondary);display:flex;align-items:center;gap:2px}
+.spfacts button{cursor:pointer}
+.spfacts button span{color:var(--OnSurface)}
+.scopehead{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 8px}
+.scopehead__t{font:var(--t-subtext-title);letter-spacing:.4px;text-transform:uppercase;color:var(--neutralSecondary)}
+.scopechips{margin:0;padding:0 16px 4px}
+.scopechips .az-chip small,.chiprow .az-chip small{margin-left:6px}
+.scopecap{margin:8px 20px 4px;font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary)}
+.plans{display:flex;flex-direction:column}
+.prow{padding-top:12px;padding-bottom:12px}
+.prow .row__t b{font:var(--t-body-medium)}
+.prow--off .row__t b{color:var(--neutralSecondary)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;align-self:flex-start;margin-top:8px}
+.dot--on{background:var(--Primary);box-shadow:0 0 0 3px rgba(55,189,105,.18)}
+.dot--off{background:var(--OutlineVariant)}
+.addrow,.offtoggle{display:flex;align-items:center;gap:8px;padding:12px 20px;font:var(--t-body-medium);color:var(--OnSurface);cursor:pointer;text-align:left}
+.offtoggle{color:var(--neutralSecondary)}
+.addrow:active,.offtoggle:active{background:var(--neutral05)}
+.place{border-top:1px solid var(--neutral05)}
+.place--on{background:color-mix(in srgb,var(--displaybgPrimary) 60%,#fff)}
+.place__h{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.place__h[aria-current="true"]{background:color-mix(in srgb,var(--Primary) 22%,#fff);box-shadow:inset 4px 0 0 var(--Primary)}
+.place__ic{width:36px;height:36px;border-radius:var(--r-8);background:var(--Background);color:var(--OnPrimaryContainer);display:grid;place-items:center;flex:none}
+.place__ic--40{width:40px;height:40px}
+.place .plans{padding-left:28px}
+.place .prow + .prow::before{left:16px}
+
+/* the record */
+.rec__head{flex:none;display:flex;align-items:center;gap:12px;padding:16px 16px 12px 20px}
+.rec__head > .az-iconbtn:first-child{margin-left:-8px}
+.rec__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rec__t h2{margin:0;font:var(--t-medium);line-height:1.2;color:var(--OnSurfaceVariant);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.eyebrow{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.rec__acts{display:flex;align-items:center;gap:4px;flex:none}
+.rec__acts .az-btn{height:40px;padding:0 14px;font:var(--t-body-medium);margin-right:4px}
+.lockchip{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 10px;border-radius:var(--r-8);background:var(--neutral05);font:var(--t-body-medium);color:var(--neutralSecondary);margin-right:4px}
+.rec__facts{flex:none;display:flex;flex-wrap:wrap;gap:8px 20px;padding:0 20px 12px;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.rec__facts > *{display:inline-flex;align-items:center;gap:6px}
+.rec__facts .az-i{color:var(--neutralSecondary)}
+.rec__facts b{font:var(--t-body-medium)}
+.rec__facts button{cursor:pointer;color:var(--OnSurface)}
+.rec__facts button .az-i{color:var(--OnSurface)}
+.cert{flex:none;margin:0 16px 12px;padding:10px 8px 10px 12px;border-radius:var(--r-8);background:rgba(228,184,25,.12);display:flex;align-items:center;gap:12px}
+.cert--ok{background:var(--OnBackground)}
+.cert__seal{color:var(--moderateSecondary);display:grid}
+.cert--ok .cert__seal{color:var(--Primary)}
+.cert__t{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.cert__t > b{font:var(--t-body-title);color:var(--OnTertiaryContainer)}
+.cert--ok .cert__t > b{color:var(--OnSurface)}
+.cert__t > span:last-child{flex-basis:100%;font:var(--t-subtext-regular);line-height:16px;color:var(--OnSurfaceVariant)}
+.cert__t > span:last-child b{font-weight:600}
+.cert__t i{font-style:normal;color:var(--Outline)}
+.rec__tabs{position:relative;flex:none;border-bottom:1px solid var(--OutlineVariant)}
+.rec__tabs .az-tab{border-bottom:0;padding:14px 8px;cursor:pointer;white-space:nowrap}
+.rec__tabs .az-tab[aria-selected="true"]{border-bottom:0;padding-bottom:14px}
+.rec__tabs .az-tab small{font:var(--t-subtext-regular);color:var(--neutralSecondary);margin-left:2px}
+.rec__pad{padding:16px 20px 24px;display:flex;flex-direction:column;gap:16px}
+
+/* tags */
+.tag--mix{height:20px;background:var(--neutral05);font:var(--t-subtext-regular)}
+.tag--share{background:rgba(0,175,214,.12);color:#00728C}
+.tag--warn{background:rgba(228,184,25,.18);color:#7A6200}
+.tag--err{background:rgba(233,51,83,.1);color:var(--Error)}
+.tag--link{cursor:pointer;color:var(--OnSurface);background:var(--OnBackground)}
+.taglist{display:flex;flex-wrap:wrap;gap:8px}
+
+/* the day switch */
+.dayseg{position:relative;display:flex;background:var(--Background);border-radius:var(--r-full);padding:4px;gap:0;overflow-x:auto;scrollbar-width:none;flex:none}
+.dayseg::-webkit-scrollbar{display:none}
+.dayseg button{position:relative;z-index:1;flex:1;padding:10px 12px;border-radius:var(--r-full);font:var(--t-body-medium);color:var(--OnSurfaceVariant);white-space:nowrap;transition:color .2s}
+.dayseg button[aria-selected="true"]{color:var(--white)}
+.dayseg .hl,.az-segment .hl{background:var(--Primary);border-radius:var(--r-full)}
+.az-segment{position:relative}
+.az-segment button{position:relative;z-index:1;transition:color .2s}
+.az-segment button[aria-selected="true"]{background:transparent}
+.seg-sm button{padding:8px 14px;font:var(--t-body-medium)}
+.segfull{display:flex;width:100%}
+.segfull button{flex:1;text-align:center}
+.az-tabs .hl--line{background:var(--Primary)}
+
+/* the Kitchen table */
+.mt-wrap{background:var(--white);border:1px solid var(--OutlineVariant);border-radius:var(--r-8);overflow:auto}
+.mt{width:100%;border-collapse:collapse;font:var(--t-body-regular);line-height:20px;color:var(--OnSurfaceVariant)}
+.mt th{background:#C1D3D0;font:var(--t-body-medium);line-height:20px;text-align:left;padding:10px 12px;white-space:nowrap}
+.mt td{padding:12px;border-top:1px solid var(--SurfaceVariant);vertical-align:top}
+.mt th,.mt td{border-right:1px solid var(--SurfaceVariant)}
+.mt th:last-child,.mt td:last-child{border-right:0}
+.mt__t{font:var(--t-body-medium);line-height:20px;white-space:nowrap;width:1%}
+.mt__bn{display:block;margin-top:4px;font:var(--t-subtext-regular);color:var(--neutralSecondary);white-space:normal;max-width:140px}
+.mt__d{color:var(--neutralSecondary);width:1%;white-space:nowrap}
+.mt__i b{font:var(--t-body-medium);line-height:20px}
+.mt__sub{display:block;font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary);margin-top:2px}
+.mt__alt{display:block;margin-top:4px;font:var(--t-subtext-regular);line-height:16px;color:var(--OnSurface)}
+.mt__note{display:block;margin-top:6px;padding:4px 8px;border-radius:var(--r-4);background:rgba(252,244,174,.6);font:var(--t-subtext-regular);line-height:16px;color:var(--OnTertiaryContainer)}
+.mt__q{width:1%;white-space:nowrap;font:var(--t-body-medium);text-align:right}
+.mt__band td{background:color-mix(in srgb,var(--displaybgPrimary) 55%,var(--white))}
+.mt__band td > span{display:flex;align-items:center;gap:6px;font:var(--t-body-title);line-height:20px;color:var(--OnPrimaryContainer)}
+.mt__band small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.mt__bh{text-align:center!important}
+.mt__bands th{background:#D6E3E1;font:500 12px/16px var(--font);padding:6px 10px;text-align:right}
+.mixchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.mixchips > span{display:flex;flex-direction:column;gap:2px;padding:4px 8px;border:1px solid var(--OutlineVariant);border-radius:6px;background:rgba(0,0,0,.02)}
+.mixchips b{font:var(--t-subtext-title);line-height:16px;color:var(--OnSurface)}
+.mixchips small{font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary)}
+.mt-empty{padding:32px;text-align:center;font:var(--t-body-regular);color:var(--neutralSecondary);background:var(--Background);border-radius:var(--r-8)}
+
+/* notes */
+.notes{display:flex;flex-direction:column;gap:8px}
+.note{display:flex;gap:12px;padding:12px;border-radius:var(--r-8);background:var(--Background)}
+.note > .az-i{color:var(--OnPrimaryContainer);flex:none}
+.note b{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.note p{margin:4px 0 0;font:var(--t-body-regular);line-height:20px;color:var(--OnSurfaceVariant)}
+.note--remark{background:rgba(252,244,174,.55)}
+
+/* nutrition */
+.nu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nucard{background:var(--Background);border-radius:var(--r-8);padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.nucard h3{margin:0 0 2px;font:var(--t-subtext-title);letter-spacing:.4px;text-transform:uppercase;color:var(--neutralSecondary)}
+.nucard--hero{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;background:var(--OnBackground)}
+.nucard--hero b{display:block;font:var(--t-stat);color:var(--OnSurface)}
+.nucard--hero span{display:block;margin-top:6px;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.nucard__g{text-align:right}
+.nucard__g b{font:var(--t-minor-title)!important;color:var(--OnSurfaceVariant)!important}
+
+/* shared */
+.shbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shbar__sp{flex:1}
+.shbar__n{font:var(--t-body-medium);color:var(--OnPrimaryContainer)}
+.shbar .az-btn{height:40px;padding:0 12px;font:var(--t-body-medium)}
+.shbar .az-btn[disabled]{background:var(--white);color:var(--Outline);border-color:var(--SurfaceVariant)}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.shgrid--list{grid-template-columns:1fr;gap:0;background:var(--white);border-radius:var(--r-8);border:1px solid var(--neutral05)}
+.shcard{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:var(--r-8);background:var(--Background);cursor:pointer;border:1px solid transparent;transition:border-color .2s,background .2s}
+.shcard.on{border-color:var(--Primary);background:var(--Surface)}
+.shcard--row{flex-direction:row;align-items:center;border-radius:0;background:var(--white)}
+.shgrid--list .shcard + .shcard{border-top:1px solid var(--neutral05)}
+.shcard__ck{position:absolute;top:8px;right:8px;color:var(--OnSurfaceVariant);display:grid}
+.shcard--row .shcard__ck{position:static;order:-1}
+.shcard__ck[aria-checked="true"]{color:var(--Primary)}
+.shcard__t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.shcard__t b{font:var(--t-minor-medium)}
+.shcard__t i{font:italic 400 14px/1.2 var(--font);color:var(--neutralSecondary)}
+.shcard__t span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+
+/* history (design system History) */
+.hist{display:flex;flex-direction:column}
+.hist__it{display:flex;gap:12px;position:relative}
+.hist__it:not(:last-child)::after{content:'';position:absolute;left:17px;top:36px;bottom:0;width:2px;background:rgba(31,81,91,.05)}
+.hist__dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--OnSurfaceVariant)}
+.hist__dot--40{width:44px;height:44px}
+.hist__dot--new{background:rgba(255,232,110,.4);color:#7A6200}
+.hist__dot--ok{background:var(--OnBackground);color:var(--OnSurface)}
+.hist__dot--off{background:rgba(250,97,64,.1);color:var(--Tertiary)}
+.hist__dot--mid{background:rgba(0,175,214,.12);color:#00728C}
+.hist__t{flex:1;min-width:0;padding:8px 0 18px;display:flex;flex-direction:column;gap:4px}
+.hist__t b{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.hist__t p{margin:0;font:var(--t-body-regular);line-height:20px;color:var(--OnSurfaceVariant)}
+.hist__t > span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.hist__acts{display:flex;gap:16px;flex-wrap:wrap}
+.hist--card .hist__t{padding-bottom:14px}
+
+/* animals */
+.alist{display:flex;flex-direction:column;background:var(--white);border-radius:var(--r-8);overflow:hidden}
+.arow{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--neutral05);cursor:default}
+.arow[role="button"]{cursor:pointer}
+.arow:last-child{border-bottom:0}
+.arow .thumb48{width:44px;height:44px}
+.sexb{position:absolute;left:8px;top:6px;width:20px;height:20px;border-radius:6px;background:var(--Secondary);color:var(--white);display:grid;place-items:center;font:600 10px/1 var(--font)}
+.sexb--f{background:var(--Tertiary)}.sexb--u{background:var(--Outline)}
+.kvlist{display:flex;flex-direction:column;background:var(--Background);border-radius:var(--r-8)}
+.kvrow{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--white)}
+.kvrow > .az-i{color:var(--OnPrimaryContainer)}
+.kvrow > b{font:var(--t-body-medium);white-space:nowrap}
+.kvrow--total{justify-content:space-between;font:var(--t-body-title);border-bottom:0}
+
+/* sheets: tools and short text */
+.sh__tools{flex:none;display:flex;flex-direction:column;gap:12px;padding:12px 20px;border-bottom:1px solid var(--neutral05)}
+.sh__tools .chiprow{margin:0 -20px;padding:0 20px}
+.sh__cap{font:var(--t-subtext-regular);color:var(--neutralSecondary);margin:0}
+.sh__p{margin:0;font:var(--t-body-regular);line-height:20px;color:var(--OnSurfaceVariant)}
+.optlist{display:flex;flex-direction:column;gap:8px}
+.optlist .az-pickrow,.optlist .az-site{cursor:pointer;text-align:left;width:100%}
+.az-pickrow .az-i:last-child{margin-left:auto}
+.az-pickrow[aria-checked="true"] > .az-i:first-child{color:var(--Primary)}
+.az-site{width:100%;cursor:pointer;text-align:left}
+.thumbic{display:grid;place-items:center;color:var(--OnPrimaryContainer)}
+.az-checkrow{width:100%;cursor:pointer;text-align:left;font:var(--t-body-regular);line-height:20px}
+.popcard .az-fby__l{gap:8px}
+.popcard .az-fby__o{height:52px}
+
+/* tables */
+.tbl-wrap{border:1px solid var(--OutlineVariant);border-radius:var(--r-8);overflow:auto;background:var(--white)}
+.tbl{width:100%;border-collapse:collapse;font:var(--t-body-regular);line-height:20px}
+.tbl th{background:var(--Background);font:var(--t-body-medium);text-align:left;padding:10px 12px;white-space:nowrap;color:var(--OnSurfaceVariant)}
+.tbl td{padding:10px 12px;border-top:1px solid var(--SurfaceVariant);vertical-align:top}
+.tbl td small{display:block;font:var(--t-subtext-regular);color:var(--neutralSecondary);margin-top:2px}
+.tbl td b{font:var(--t-body-medium)}
+.tbl td .did{margin-left:6px}
+.tbl tr.tap{cursor:pointer}
+.tbl tr.tap:active td{background:var(--neutral05)}
+.tbl .az-i{font-size:16px;vertical-align:-3px;color:var(--neutralSecondary)}
+.tbl s{color:var(--neutralSecondary)}
+.row--skip td{opacity:.4;text-decoration:line-through}
+.filterline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.filterline--pad{flex:none;padding:12px 20px;border-bottom:1px solid var(--neutral05)}
+
+/* ================= the editor ================= */
+.flowseg{margin-right:12px}
+.flowseg button{padding:10px 16px}
+.flow__bar .az-btn[disabled]{background:var(--SurfaceVariant);color:var(--Outline)}
+.insp{width:380px;flex:none;background:var(--white);border-radius:var(--r-16);box-shadow:0 1px 2px rgba(31,81,91,.08),0 4px 16px rgba(31,81,91,.06);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tab-p .insp{width:320px}
+.insp__head{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:14px 16px 12px 20px;border-bottom:1px solid var(--neutral05)}
+.insp__head > b{font:var(--t-minor-title);color:var(--OnSurfaceVariant)}
+.insp__head > span{flex-basis:100%;font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary)}
+.insp__head > .az-iconbtn + b + span{flex-basis:auto;margin-left:auto}
+.insp__head > .az-iconbtn{margin-left:-8px}
+.insp__body{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:20px}
+.insp__body--flush{padding:0;gap:0}
+.insp--list .lc{border-bottom:1px solid var(--neutral05)}
+.insp__sec{display:flex;flex-direction:column;gap:12px}
+.insp__sec h3{margin:0;display:flex;align-items:center;gap:8px;font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+.insp__sec h3 .az-i{color:var(--OnPrimaryContainer)}
+.insp__acts{display:flex;gap:12px;margin-top:4px}
+.insp__acts .az-btn{flex:1;height:48px;font:var(--t-minor-medium)}
+.insp__search{position:sticky;top:-16px;z-index:2;background:var(--white);padding:4px 0 8px;margin-top:-4px}
+.danger{color:var(--Error)!important}
+.fhint{display:flex;align-items:center;gap:4px;font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary)}
+.az-field .az-label{font:var(--t-body-medium)}
+.az-req{color:var(--Tertiary)}
+.fin{width:100%;outline:none;font:var(--t-minor-regular)!important;color:var(--OnSurfaceVariant)!important}
+.fin:focus,.selbox:focus-within{border-color:var(--Primary);box-shadow:0 0 0 1px var(--Primary)}
+.az-textarea.fin{height:auto;min-height:88px;padding:12px 16px;resize:vertical;line-height:22px}
+.selbox{position:relative;padding:0}
+.selbox select{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:0;background:none;padding:0 40px 0 16px;font:var(--t-minor-regular);color:var(--OnPrimaryContainer);outline:none;cursor:pointer}
+.selbox > .az-i{position:absolute;right:12px;top:50%;margin:-10px 0 0!important;pointer-events:none}
+.dm{display:grid;grid-template-columns:80px 1fr;gap:8px}
+.ktiles{display:flex;flex-direction:column;gap:8px}
+.ktiles--2{display:grid;grid-template-columns:1fr 1fr}
+.ktiles .az-tile,.qmodes .az-tile{cursor:pointer;text-align:left;width:100%}
+.az-tile > .az-i{margin-left:auto;flex:none}
+.qmodes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qtile{padding:10px 12px}
+.qtile .az-tile__t b{font:var(--t-body-medium)}
+.qtile .az-tile__t span{font:var(--t-subtext-regular)}
+.bands{display:flex;flex-direction:column;gap:8px}
+.bandrow{display:flex;align-items:center;gap:8px;font:var(--t-body-regular)}
+.bandrow > span{width:20px;font:var(--t-body-medium);color:var(--neutralSecondary)}
+.bandrow .fin{height:44px;padding:0 10px;width:80px}
+.bandrow i{font-style:normal;color:var(--neutralSecondary)}
+.bandrow small{font:var(--t-subtext-regular);color:var(--neutralSecondary);flex:1}
+.mini{display:flex;align-items:center;gap:8px;width:100%;padding:12px 4px;border-bottom:1px solid var(--neutral05);font:var(--t-body-medium);color:var(--OnSurfaceVariant);text-align:left;cursor:pointer}
+.mini span{margin-left:auto;font:var(--t-subtext-regular);color:var(--neutralSecondary);text-align:right;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini.on{color:var(--OnSurface)}
+.mini:disabled{opacity:.45;cursor:default}
+.insp .grouphead{padding:16px 0 4px;position:static}
+.pickfield{width:100%;height:auto;min-height:64px;padding:10px 16px;cursor:pointer;text-align:left}
+.pickfield .row__t small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pickfield .row__t b{font:var(--t-minor-medium);color:var(--OnPrimaryContainer)}
+.daychips{display:flex;gap:6px}
+.daychip{flex:1;height:40px;border-radius:var(--r-8);background:var(--Background);font:var(--t-body-medium);color:var(--OnSurfaceVariant);transition:background .15s,color .15s}
+.daychip[aria-pressed="true"]{background:var(--OnPrimaryContainer);color:var(--white)}
+.presets{display:flex;gap:16px}
+.altrow{display:grid;grid-template-columns:1fr 104px 36px;gap:8px;align-items:center}
+.altrow .selbox{height:44px}
+.qin{display:flex;align-items:center;gap:4px;height:40px;padding:0 8px;border:1px solid var(--OutlineVariant);border-radius:var(--r-8);background:var(--Surface)}
+.qin:focus-within{border-color:var(--Primary);box-shadow:0 0 0 1px var(--Primary)}
+.qin input{width:100%;min-width:0;border:0;outline:0;background:none;font:var(--t-body-medium);color:var(--OnSurfaceVariant);text-align:right;-moz-appearance:textfield}
+.qin input::-webkit-outer-spin-button,.qin input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qin span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.canvas{flex:1;min-width:0;background:var(--white);border-radius:var(--r-16);box-shadow:0 1px 2px rgba(31,81,91,.08),0 4px 16px rgba(31,81,91,.06);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.canvas--center{align-items:center;justify-content:center}
+.canvas__head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px 12px 20px;border-bottom:1px solid var(--neutral05);flex-wrap:wrap}
+.canvas__head > b{font:var(--t-minor-title)}
+.canvas__head > span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.canvas__sp{flex:1}
+.canvas__head .az-btn{height:40px;padding:0 12px;font:var(--t-body-medium)}
+.canvas__body{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:16px}
+.ce td{vertical-align:middle}
+.ce__t{width:1%;min-width:120px;background:color-mix(in srgb,var(--displaybgPrimary) 55%,var(--white));cursor:pointer;vertical-align:top!important}
+.ce__t b{display:block;font:var(--t-body-medium);white-space:nowrap}
+.ce__t small{display:block;margin-top:4px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.ce__tact{display:inline-flex;align-items:center;gap:2px;margin-top:8px;font:var(--t-subtext-title);color:var(--OnSurface)}
+.ce__t.on{box-shadow:inset 0 0 0 2px var(--Primary)}
+.ce__r{cursor:pointer;transition:background .15s}
+.ce__r:active,.ce__r.on{background:color-mix(in srgb,var(--Primary) 14%,#fff)}
+.ce__r.on td.ce__i{box-shadow:inset 3px 0 0 var(--Primary)}
+.ce__r--new .ce__i b{color:var(--Outline)}
+.ce__i b{font:var(--t-body-medium)}
+.ce__i small{display:block;font:var(--t-subtext-regular);color:var(--neutralSecondary);margin-top:2px}
+.ce__d{font:var(--t-subtext-regular);color:var(--neutralSecondary);white-space:nowrap}
+.ce__q{width:1%}
+.ce__q .qin{width:104px}
+.ce__add td{padding:0!important}
+.ce__add button{width:100%;min-height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;font:var(--t-body-medium);color:var(--OnSurface);cursor:pointer}
+.addband{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border:1.5px dashed var(--OutlineVariant);border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnSurface);cursor:pointer}
+.addband:disabled{opacity:.4}
+.nustrip{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:12px 20px;background:var(--OnBackground);font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.nustrip > .az-i{color:var(--OnSurface)}
+.nustrip b{font:var(--t-body-title);color:var(--OnSurface)}
+.nustrip__g{margin-left:auto;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.datetile{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-8);background:var(--Background)}
+.datetile > .az-i{color:var(--OnPrimaryContainer)}
+.datetile b{display:block;font:var(--t-minor-medium)}
+.datetile span{display:block;margin-top:4px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.adopthead{display:flex;align-items:center;gap:12px}
+.adopthead .row__t b{font:var(--t-minor-medium)}
+.canvas__head .row__t b{font:var(--t-minor-medium)}
+.canvas__head .row__t i{font:italic 400 14px/1.2 var(--font);color:var(--neutralSecondary)}
+.grouphead--act{display:flex;align-items:center;justify-content:space-between}
+.grouphead--act .linkbtn{text-transform:none;letter-spacing:0}
+.asrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--neutral05);flex-wrap:wrap}
+.asrow .thumb48{width:40px;height:40px}
+.asrow .selbox{width:200px;height:40px}
+.asrow .selbox select{font:var(--t-body-regular)}
+.nowafter{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-8);background:var(--Background)}
+.nowafter > div{flex:1;display:flex;flex-direction:column;gap:4px}
+.nowafter small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.nowafter b{font:var(--t-body-medium)}
+.nowafter > .az-i{color:var(--Primary)}
+
+/* ================= dashboard ================= */
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:-6px}
+.lg--ok,.bar__s--ok{background:var(--Primary)}
+.lg--warn,.bar__s--warn{background:var(--moderateSecondary)}
+.lg--none,.bar__s--none{background:var(--OutlineVariant)}
+.bar{display:flex;gap:2px;height:8px;margin:4px 0 2px}
+.bar__s{display:block;height:100%;border-radius:2px}
+.bar__s:first-child{border-radius:4px 2px 2px 4px}
+.bar__s:last-child{border-radius:2px 4px 4px 2px}
+.bar__s:only-child{border-radius:4px}
+.actrow{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--neutral05)}
+.actrow .row__t a b{font:var(--t-minor-medium)}
+.who{display:inline-flex;align-items:center;gap:6px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.who .az-avatar--24{background:var(--OnPrimaryContainer)}
+
+/* ================= changes ================= */
+.weekbar{display:flex;align-items:center;justify-content:space-between;font:var(--t-body-medium);color:var(--OnSurfaceVariant);margin:-4px -8px}
+.weekbar .az-iconbtn:disabled{opacity:.3}
+.daytiles{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.daytile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:var(--r-8);background:var(--Background);cursor:pointer;transition:background .2s,color .2s}
+.daytile small{font:500 10px/12px var(--font);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;max-width:100%}
+.daytile b{font:var(--t-minor-title);color:var(--OnSurfaceVariant)}
+.daytile span{font:var(--t-subtext-regular);color:var(--OnSurface)}
+.daytile[aria-selected="true"]{background:var(--OnPrimaryContainer)}
+.daytile[aria-selected="true"] *{color:var(--white)!important}
+.chrow{align-items:flex-start}
+.chrow__time{font:var(--t-subtext-title);color:var(--neutralSecondary);width:36px;flex:none;margin-top:10px}
+.chrow .hist__dot{width:32px;height:32px}
+.chrow .row__t b{font:var(--t-body-medium)}
+.chrow__sp{font:var(--t-subtext-regular)!important}
+.calbar{display:flex;align-items:center;justify-content:space-between;font:var(--t-minor-medium)}
+.calbar .az-iconbtn:disabled{opacity:.3}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calgrid small{text-align:center;font:var(--t-subtext-title);color:var(--neutralSecondary);padding:4px 0}
+.calday{position:relative;height:48px;border-radius:var(--r-8);background:var(--Background);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.calday span{font:var(--t-body-medium)}
+.calday b{min-width:18px;height:16px;padding:0 4px;border-radius:8px;background:var(--Primary);color:var(--white);font:600 10px/16px var(--font)}
+.calday--today{box-shadow:inset 0 0 0 2px var(--Primary)}
+.calday:disabled{opacity:.35;cursor:default}
+
+/* ================= import + duplicates ================= */
+.imbtns{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.imbtns .az-btn{height:48px;font:var(--t-minor-medium)}
+.imbtns .linkbtn{justify-content:center}
+.resrow{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--r-8);background:var(--Background)}
+.resrow .row__t small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.resrow .row__t b{font:var(--t-body-medium)}
+.resrow .selbox{height:44px;background:var(--white)}
+.dupct{width:48px;height:48px;border-radius:var(--r-8);background:var(--Background);display:grid;place-items:center;font:var(--t-body-title);color:var(--OnPrimaryContainer);flex:none}
+.dupct--40{background:var(--OnBackground);color:var(--OnSurface)}
+.ducards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ducard{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--r-8);background:var(--Background);border:1px solid transparent}
+.ducard--keep{border-color:var(--Primary);background:var(--Surface)}
+.ducard .row__t b{white-space:normal}
+.diffrow{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-8);background:var(--Background)}
+.diffrow small{font:var(--t-subtext-title);color:var(--neutralSecondary)}
+.diffrow span{font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.sbs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sbs__h{display:block;font:var(--t-body-medium);margin-bottom:8px}
+.sbs .mt td,.sbs .mt th{padding:8px}
+
+/* ================= the PDF preview ================= */
+.pdfwrap{flex:1;overflow:auto;display:flex;justify-content:center;padding:12px}
+.pdf{width:740px;background:var(--white);box-shadow:0 2px 16px rgba(0,0,0,.12);border-radius:4px;padding:40px 44px;display:flex;flex-direction:column;gap:20px;height:max-content}
+.pdf__h{display:flex;align-items:center;gap:16px;border-bottom:2px solid var(--OnPrimaryContainer);padding-bottom:16px}
+.pdf__h img{width:40px;height:44px}
+.pdf__h b{display:block;font:var(--t-major-medium);color:var(--OnPrimaryContainer)}
+.pdf__h span{display:block;margin-top:6px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.pdf__date{margin-left:auto;align-self:flex-start;font:var(--t-subtext-regular)!important}
+.pdf__facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pdf__facts > div{display:flex;flex-direction:column;gap:4px}
+.pdf__facts small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pdf__facts b{font:var(--t-body-medium)}
+.pdf__facts i{font:italic 400 12px/1.2 var(--font);color:var(--neutralSecondary)}
+.pdf__nu{display:flex;gap:20px;flex-wrap:wrap;padding:12px;border-radius:var(--r-8);background:var(--Background);font:var(--t-body-regular)}
+.pdf__f{display:flex;justify-content:space-between;border-top:1px solid var(--SurfaceVariant);padding-top:12px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+
+/* ================= portrait ================= */
+.tab-p .rec__acts .az-btn{padding:0 10px}
+.tab-p .rec__head{padding-left:16px}
+.tab-p .rec__pad{padding:16px 16px 24px}
+.tab-p .nu{grid-template-columns:1fr}
+.tab-p .ducards,.tab-p .sbs{grid-template-columns:1fr}
+.tab-p .flow__body{padding:8px;gap:8px}
+.tab-p .flowseg button{padding:8px 10px;font:var(--t-body-medium)}
+.tab-p .ce__q .qin{width:88px}
+.tab-p .qmodes{grid-template-columns:1fr}
+
+.scopecap b{font-weight:600;color:var(--OnSurfaceVariant)}
+.row{width:100%}
+.ce__add td.ce__t{padding:12px!important}
+.daychip{text-align:center}
+.az-picked .row__t span{white-space:normal}
+.flowerr{max-width:300px;font:var(--t-subtext-regular);line-height:16px;color:#7A6200;background:rgba(228,184,25,.14);padding:6px 10px;border-radius:var(--r-8);margin-right:4px}
+
+/* portrait: a slimmer rail and list, so the diet gets the width */
+.tab-p .rail{width:76px}
+.tab-p .rail__it{width:68px;font-size:11px}
+.tab-p .col--list{width:280px}
+.tab-p .cols{gap:10px;padding:10px}
+.tab-p .lockchip__t{display:none}
+.tab-p .lockchip{padding:0 8px}
+.az-topswitch span:not(.az-i){max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-p .az-topswitch span:not(.az-i){max-width:84px}
+.tab-p .col__title{font-size:18px}
+.mt__dd{display:flex;align-items:center;gap:4px;margin-top:6px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.mt--pin .mt__i{position:sticky;left:0;z-index:1;background:var(--white);box-shadow:1px 0 0 var(--SurfaceVariant);min-width:136px}
+.mt--pin thead th:first-child{position:sticky;left:0;z-index:2}
+.mt--pin .mt__band td{position:static}
+.mt--pin .mt__q{padding-left:8px;padding-right:10px}
+
+.spband__ph{display:grid;border-radius:var(--r-12);cursor:pointer}
+.oldlink{display:flex;align-items:center;gap:6px;margin:0 16px 8px;padding:8px 12px;border-radius:var(--r-8);background:var(--Background);font:var(--t-body-medium);color:var(--OnSurface);cursor:pointer;width:calc(100% - 32px)}
+.oldlink .az-i:last-child{margin-left:auto}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.photos figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-8)}
+.photos figcaption{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.photos__add{aspect-ratio:4/3;border:1.5px dashed var(--addPrimary);border-radius:var(--r-8);background:rgba(0,175,214,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--addPrimary);font:var(--t-body-medium);cursor:pointer}
+.pdfprev{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-8);background:var(--Background)}
+.pdfprev b{font:var(--t-body-medium)}
+.pdfprev > span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pdfprev__page{height:200px;margin-top:6px;border-radius:var(--r-4);background:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--Outline)}
+.pdfprev__page .az-i{font-size:40px!important}
+.pdfprev__page small{font:var(--t-subtext-regular)}
+
+.rec__facts button{min-height:36px;margin:-8px 0;padding:0 6px;border-radius:var(--r-8)}
+.rec__facts button:active{background:var(--neutral05)}
+.shcard__ck{width:36px;height:36px;place-items:center;margin:-6px}
+.actrow .row__t > a{display:inline-flex;min-height:32px;align-items:center}
+.az-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dm{grid-template-columns:64px minmax(0,1fr)}
+.dm .selbox select{padding:0 28px 0 12px}
+.dm .selbox > .az-i{right:6px}
+.insp__acts .az-btn{font:var(--t-body-medium);white-space:nowrap;padding:0 12px}
+.insp .az-segment{display:flex}
+.insp .az-segment button{flex:1;text-align:center;white-space:nowrap;padding:8px 6px}
+
+/* ---------- two containers: the left one carries the page switcher (no rail) ---------- */
+.cols{padding:12px}
+.tab-p .cols{padding:10px}
+.col__top--app{padding:12px 12px 12px 12px;gap:4px}
+.pgsw{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:44px;padding:0 8px 0 4px;border-radius:var(--r-8);cursor:pointer;text-align:left}
+.pgsw:active{background:var(--neutral05)}
+.pgsw img{width:28px;height:30px;flex:none}
+.pgsw__t{min-width:0;font:var(--t-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgsw > .az-i{color:var(--OnSurfaceVariant);flex:none}
+.tab-p .pgsw__t{font-size:18px}
+.whobtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer}
+.whobtn .az-avatar{width:36px;height:36px}
+.backlbl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:44px;padding:0 8px;margin-left:-8px;border-radius:var(--r-8);font:var(--t-minor-medium);color:var(--OnSurface);cursor:pointer}
+.backlbl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.backlbl:active{background:var(--neutral05)}
+.lc__row{display:flex;align-items:center;gap:8px}
+.lc__row .segfull{flex:1}
+.az-fchip .az-i:first-child{color:var(--OnSurface)}
+.rec__head > [data-fold]{margin-left:-8px}
+/* folded list: really gone, so the right container takes the width (owner's screenshot, 30 Nov: a gap stayed in portrait) */
+.col--list.off,.tab-p .col--list.off{width:0!important;min-width:0!important;margin-right:-12px;opacity:0;pointer-events:none}
+.tab-p .col--list.off{margin-right:-10px}
+
+.menu{width:auto}
+.menu__n{margin-left:auto;padding-left:16px;min-width:20px;height:20px;border-radius:10px;background:var(--Tertiary);color:var(--white);font:600 11px/20px var(--font);text-align:center;padding:0 6px}
+.menu a{gap:12px}
+
+/* ---------- seamless motion ---------- */
+@keyframes push{from{opacity:.2;transform:translateX(32px)}}
+@keyframes pop{from{opacity:.2;transform:translateX(-32px)}}
+@keyframes xfade{from{opacity:0;transform:translateY(6px)}}
+@keyframes fadein{from{opacity:0}}
+.col.push{animation:push .32s cubic-bezier(.32,.72,0,1)}
+.col.pop{animation:pop .32s cubic-bezier(.32,.72,0,1)}
+.col.xfade{animation:xfade .26s cubic-bezier(.2,.8,.2,1)}
+.fadein{animation:fadein .22s ease}
+.col.slide,.col.rise{animation:none}
+.az-btn,.az-chip,.az-tile,.row,.az-pickrow,.pgsw,.daychip,.az-iconbtn{transition:transform .12s ease,background .18s,color .18s,border-color .18s,box-shadow .18s}
+.az-btn:not([disabled]):active,.az-tile:active,.az-pickrow:active{transform:scale(.98)}
+.az-chip:active,.daychip:active{transform:scale(.95)}
+.az-iconbtn:active{background:rgba(0,0,0,.08)}
+.col__body,.insp__body,.canvas__body,.sh__body,.popcard__body{-webkit-overflow-scrolling:touch}
+
+/* ---------- requests ---------- */
+.az-chip--drop{display:inline-flex;gap:2px;padding-right:4px;background:var(--OnPrimaryContainer);color:var(--white);font:var(--t-body-medium)}
+.chipdiv{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--OutlineVariant)}
+.reqrow{align-items:flex-start}
+.reqrow .az-dept{margin-top:2px}
+.reqrow .row__t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font:var(--t-body-medium);line-height:20px}
+.reqrow .az-pill{font:var(--t-subtext-title)}
+.prio{display:grid;place-items:center}
+.prio--high{color:var(--Tertiary)}.prio--emergency{color:var(--Error)}
+.az-dept{border-radius:var(--r-8)}
+.az-dept--40{width:44px;height:44px}
+.rqgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rqfact{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-8);background:var(--Background);min-width:0}
+.rqfact > small{font:var(--t-subtext-title);letter-spacing:.4px;text-transform:uppercase;color:var(--neutralSecondary)}
+.rqfact > b{font:var(--t-minor-medium)}
+.rqfor,.rqdiet{display:flex;align-items:center;gap:10px;min-width:0}
+.rqfor .thumb48{width:40px;height:40px}
+.rqdiet{cursor:pointer;color:inherit}
+.rqdiet > .az-i:last-child{margin-left:auto;color:var(--OnSurface)}
+.rqfor .row__t b,.rqdiet .row__t b{font:var(--t-body-medium);white-space:normal}
+.tab-p .rqgrid{grid-template-columns:1fr}
+.hist__dot--todo{background:var(--white);box-shadow:inset 0 0 0 2px var(--OutlineVariant)}
+.hist__dot--next{box-shadow:inset 0 0 0 2px var(--Primary),inset 0 0 0 9px var(--white);background:var(--Primary)}
+.hist__it--todo .hist__t b{color:var(--neutralSecondary);font-weight:500}
+.col__foot--pair .az-btn{flex:1!important;width:auto!important;padding:0 12px!important}
+.az-btn.rej{color:var(--Error);border-color:rgba(233,51,83,.4)}
+.rqic{width:36px;height:36px;border-radius:var(--r-8);background:var(--Background);color:var(--OnPrimaryContainer);display:grid;place-items:center;flex:none}
+.pickfield .ph{color:var(--Outline)}
+.grouphead--sheet{position:static;background:none;padding:8px 2px 0}
+.bandck{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font:var(--t-body-medium);color:var(--OnSurface);cursor:pointer;padding:4px 6px;border-radius:var(--r-8)}
+.mt__band .bandck{margin-left:auto}
+.mt__band td > span{width:100%}
+.rqt td{vertical-align:middle}
+.rqctl{width:1%;white-space:nowrap}
+.rqnow{display:block;margin-top:4px}
+.rq--chg td{background:rgba(255,232,110,.22)}
+.rq--off td{background:rgba(233,51,83,.05)}
+.rq--off .mt__i b{text-decoration:line-through;color:var(--neutralSecondary)}
+.rq--add td{background:rgba(55,189,105,.08)}
+.rq--add .selbox{height:44px;min-width:180px}
+.rqrep{display:flex;align-items:center;gap:8px}
+.rqrep .selbox{height:40px;min-width:150px}
+.rqrep .selbox select{font:var(--t-body-regular)}
+.rqrep .qin{width:96px}
+.qin--now{width:104px}
+.tab-p .rqrep .selbox{min-width:120px}
+
+/* =================== pure pass (owner, 30 Nov 2026: "proper spacing, no explanation texts, pure and proper UI") ===================
+   one rhythm: 20 inside a container (16 in portrait), 24 between sections, 12 inside a section, 8 between a label and its field */
+:root{--pad:20px;--gap-sec:24px}
+.tab-p{--pad:16px}
+.col__top{padding:12px 12px 12px var(--pad);min-height:68px}
+.col__top--app{padding:12px 12px 12px 14px}
+.lc{padding:4px var(--pad) 16px;gap:12px;border-bottom:1px solid var(--neutral05)}
+.chiprow{margin:0 calc(var(--pad) * -1);padding:0 var(--pad)}
+.row{padding:14px var(--pad)}
+.row + .row::before{left:var(--pad);right:var(--pad)}
+.lcount{padding:16px var(--pad) 6px}
+.grouphead{padding:16px var(--pad) 8px}
+.az-search{min-width:0}
+.az-searchrow .az-filterbtn{flex:none}
+.rec__head{padding:20px var(--pad) 12px var(--pad)}
+.rec__facts{padding:0 var(--pad) 16px}
+.cert{margin:0 var(--pad) 16px}
+.rec__pad{padding:20px var(--pad) 32px;gap:var(--gap-sec)}
+.col__foot{padding:12px var(--pad) 16px;justify-content:flex-end}
+.foot__sp{flex:1}
+.col__foot .linkbtn{margin-right:auto}
+
+/* sections: a plain heading, no icon */
+.insp__sec{gap:12px}
+.insp__sec h3{font:var(--t-body-title);letter-spacing:.1px;color:var(--OnSurfaceVariant)}
+.insp__sec h3 .az-i{display:none}
+.insp__sec h3 small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.insp__body{padding:20px var(--pad) 32px;gap:var(--gap-sec)}
+.insp__body--flush{padding:0;gap:0}
+.insp__top{flex:none;display:flex;flex-direction:column;gap:12px;padding:16px var(--pad);border-bottom:1px solid var(--neutral05)}
+.insp__top .chiprow{margin:0 calc(var(--pad) * -1)}
+.insp__head{padding:16px var(--pad) 12px}
+.canvas__head{padding:14px var(--pad) 14px var(--pad);min-height:68px}
+.canvas__body{padding:20px var(--pad) 28px}
+.az-field{gap:8px}
+.az-field .az-label{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.az-two{gap:12px}
+.az-textarea.fin{min-height:56px;padding:14px 16px;line-height:22px}
+.fin{height:52px}
+.az-textarea.fin{height:auto}
+
+/* segments that fill their row */
+.segfill{display:flex;width:100%}
+.segfill button{flex:1;text-align:center;white-space:nowrap}
+.flowseg{margin:0}
+.chiprow--wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+
+/* the dropdown field (design system Dropdown) and the date field */
+.ddf{width:100%;justify-content:space-between;cursor:pointer;text-align:left;height:52px}
+.ddf span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddf .az-i{margin-left:8px!important;flex:none;color:var(--OnSurfaceVariant)}
+.ddf--ph span{color:var(--Outline)}
+.ddf:active{background:var(--OnBackground)}
+
+/* the popover: anchored to its control */
+#pop .popv{position:absolute;z-index:56;background:var(--white);border-radius:var(--r-12);box-shadow:0 8px 32px rgba(31,65,91,.2),0 0 0 1px rgba(31,65,91,.06);padding:8px;max-height:60%;overflow-y:auto}
+#pop .menuveil{z-index:55}
+/* a menu sits above its veil (the veil at 55 covered every ⋮ menu at 51: a tap on an item only closed the menu — 3 Dec 2026) */
+#pop .menu{z-index:57}
+.popv.in{animation:menuIn .18s cubic-bezier(.2,.9,.3,1);transform-origin:top left}
+.popv__t{padding:8px 12px 6px;font:var(--t-subtext-title);letter-spacing:.4px;text-transform:uppercase;color:var(--neutralSecondary)}
+.popv__sec{padding:8px 4px 4px}
+.popv__acts{display:flex;justify-content:space-between;padding:4px 8px 4px}
+.pklist{display:flex;flex-direction:column}
+.pkrow{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnSurfaceVariant);text-align:left;cursor:pointer;width:100%}
+.pkrow span{flex:1;min-width:0}
+.pkrow small{font:var(--t-subtext-regular);color:var(--neutralSecondary);max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkrow .az-i{color:var(--Primary)}
+.pkrow:active{background:var(--neutral05)}
+.pkrow[aria-selected="true"]{color:var(--OnSurface);background:var(--OnBackground)}
+.pkrow:disabled{opacity:.4;cursor:default}
+.pklist--sheet{background:var(--white);border-radius:var(--r-12);padding:4px}
+.pklist--sheet .pkrow{min-height:52px;font:var(--t-minor-regular)}
+.pklist--sheet .pkrow + .pkrow{border-top:1px solid var(--neutral05);border-radius:0}
+.pkrow--two span{display:flex;flex-direction:column;gap:4px}
+.pkrow--two b{font:var(--t-body-medium)}
+.pkrow--two small{max-width:none}
+.calhd{display:flex;align-items:center;justify-content:space-between;padding:0 0 6px;font:var(--t-body-title)}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cgrid small{text-align:center;font:var(--t-subtext-title);color:var(--neutralSecondary);padding:4px 0}
+.cday{height:36px;border-radius:50%;font:var(--t-body-medium);color:var(--OnSurfaceVariant);cursor:pointer;display:grid;place-items:center}
+.cday:active{background:var(--neutral05)}
+.cday.today{box-shadow:inset 0 0 0 1.5px var(--Primary)}
+.cday.on{background:var(--Primary);color:var(--white)}
+.cday:disabled{opacity:.3;cursor:default}
+.cgrid--md{padding-top:8px;border-top:1px solid var(--neutral05);margin-top:8px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.mchip{height:36px;border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnSurfaceVariant);background:var(--Background);cursor:pointer}
+.mchip.on{background:var(--OnPrimaryContainer);color:var(--white)}
+
+/* sheets: the item sheet's parts */
+.sh{max-width:600px}
+.sh__body{padding:20px var(--pad) 24px;gap:var(--gap-sec)}
+.sh__title{padding:12px 12px 12px var(--pad);gap:4px}
+.sh__title > span{flex:1;min-width:0}
+.sh__title > .az-iconbtn:first-child{margin-left:-8px}
+.popcard__body{padding:20px var(--pad) 24px;gap:16px}
+.shsec{display:flex;flex-direction:column;gap:12px}
+.shsec h4{margin:0;font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.sh__body .ddf,.sh__body .fin,.popcard__body .ddf{background:var(--white)}
+.amtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.qin--field{height:52px;padding:0 14px;background:var(--Surface)}
+.sh__body .qin--field{background:var(--white)}
+.qin--field input{text-align:left;font:var(--t-minor-regular)}
+.cardlist{display:flex;flex-direction:column;background:var(--white);border-radius:var(--r-12)}
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.lrow + .lrow{border-top:1px solid var(--neutral05)}
+.lrow .thumb48{width:40px;height:40px}
+.altrow{grid-template-columns:1fr 96px 36px}
+.altrow .ddf{height:44px}
+.datetile{gap:12px;padding:14px 16px}
+.datetile b{font:var(--t-minor-medium)}
+
+/* the editor's table */
+.ce__t{padding:0!important;vertical-align:top!important}
+.ce__tbtn{width:100%;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;text-align:left;cursor:pointer;position:relative}
+.ce__tbtn b{font:var(--t-body-medium)}
+.ce__tbtn small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.ce__tbtn > .az-i{position:absolute;right:8px;top:12px;color:var(--OnSurfaceVariant)}
+.ce__tbtn:active{background:rgba(0,0,0,.04)}
+.ce__t--bad{box-shadow:inset 3px 0 0 var(--Error)}
+.nustrip{gap:6px 20px;padding:14px var(--pad)}
+.nustrip > span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.nustrip b{font:var(--t-body-title);color:var(--OnSurface);margin-right:2px}
+
+/* species: compact band, quiet stats */
+.spband{padding:20px var(--pad) 12px;gap:14px}
+.thumb56{width:56px;height:56px;border-radius:var(--r-12)}
+.spband__t b{font:var(--t-minor-title);line-height:1.25}
+.spstats{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 var(--pad) 16px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.spstats b{font:var(--t-body-title);color:var(--OnSurfaceVariant);margin-right:2px}
+.spstats button{color:var(--OnSurface);cursor:pointer;font:var(--t-body-regular)}
+.spstats button b{color:var(--OnSurface)}
+.scopechips{padding:4px var(--pad) 12px;margin:0;border-bottom:1px solid var(--neutral05)}
+.prow{gap:14px;align-items:flex-start}
+.prow .dot{margin-top:7px}
+.prow .row__t b{font:var(--t-body-medium);white-space:normal}
+.prow .row__t span{white-space:normal;line-height:18px}
+.place .plans{padding-left:0}
+.place__h{padding:14px var(--pad)}
+.place .prow{padding-left:calc(var(--pad) + 50px)}
+.place .prow + .prow::before{left:calc(var(--pad) + 50px)}
+.row__t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.addrow,.offtoggle{padding:14px var(--pad)}
+.spstats{align-items:center}
+.spstats button{min-height:36px;padding:0 10px;margin:-8px -10px;border-radius:var(--r-8)}
+.spstats button:active{background:var(--neutral05)}
+
+/* =================== design system, tablet (owner, 30 Nov 2026: "are you using proper components for iPad?") =================== */
+/* Bottom sheet: full screen width, up to 90 %; title bar 20 / 16 with its shadow, title 20 Medium; body pale green, 16, gap 12;
+   footer white, 16, gap 16, 1px page-light top; buttons 56, half each */
+.sh{max-width:none;width:100%;max-height:90%;border-radius:16px 16px 0 0}
+.sh__title{padding:20px 16px;box-shadow:0 1px 1px rgba(0,0,0,.1);border-bottom:0;font:var(--t-medium);position:relative;z-index:1}
+.sh__title > span{font:var(--t-medium);color:var(--OnSurfaceVariant)}
+.sh__body{background:var(--Background);padding:16px;gap:12px}
+.sh__tools{padding:12px 16px;background:var(--white)}
+.sh__foot{padding:16px;gap:16px;border-top:1px solid var(--displaybgPrimary);box-shadow:none}
+.sh__foot .az-btn{height:56px;flex:1;font:var(--t-minor-medium)}
+.sh__foot .az-btn.az-btn--approve{height:56px}
+.sh__grp{grid-column:1/-1;padding:8px 2px 0;font:var(--t-subtext-title);letter-spacing:.4px;text-transform:uppercase;color:var(--neutralSecondary)}
+#ovl .scrim{backdrop-filter:none;-webkit-backdrop-filter:none}
+.scrim--mid{align-items:center}
+/* option rows (design system: white, 1px line, corners 8, padding 12, 16 Medium; chosen: green border, Field fill, filled radio);
+   on the iPad's full-width sheet they sit two to a row */
+.optgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.az-option{width:100%;min-height:56px;cursor:pointer;text-align:left;justify-content:space-between}
+.az-option > span:first-child:not(.davatar){flex:1;min-width:0}
+.az-option .az-pickrow__t span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.az-option:disabled{opacity:.45;cursor:default}
+.az-option > .az-i:last-child{flex:none}
+.az-option[aria-checked="true"] > .az-i:last-child{color:var(--Primary)}
+/* Filter by popup: 326, centred, corners 8 */
+.az-fby{box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.az-fby__o{cursor:pointer}
+/* Confirm: 358 centred, corners 16, buttons 56 */
+.az-confirm{width:358px}
+.az-confirm__acts .az-btn{height:56px}
+/* Dropdown, Date field, Text field: 56 tall; label to field 12 on the tablet; a pair 16 apart */
+.ddf,.fin,.pickerf{height:56px}
+.az-field{gap:12px}
+.az-two{gap:16px}
+.ddf .az-i{color:var(--OnSurfaceVariant)}
+.sh__body .ddf,.sh__body .fin,.sh__body .az-textarea{background:var(--Surface)}
+/* Picker field: hint + Add-blue add icon; once picked, the record's row (page light, thumbnail, name + detail, Coral remove) */
+.pickerf{display:flex;align-items:center;justify-content:space-between;width:100%;cursor:pointer;text-align:left}
+.pickerf span{color:var(--Outline)}
+.pickerf .az-i{color:var(--addPrimary)}
+.pickedrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;background:var(--displaybgPrimary);border:1px solid var(--white);cursor:pointer}
+.pickedrow .thumb48{width:48px;height:48px;border-radius:4px}
+.pickedrow .row__t b{font:var(--t-minor-medium)}
+.pickedrow .row__t span{font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.pickedrow__x{color:var(--Tertiary);display:grid;place-items:center;width:40px;height:40px;margin:-8px -4px -8px 0;flex:none}
+/* Date picker sheet: the month panel (white, corners 8, padding 12), days 36 round, the chosen one Antz green */
+.monthpanel{background:var(--white);border-radius:8px;padding:12px;max-width:420px;width:100%;margin:0 auto}
+.cgrid{gap:4px;justify-items:center}
+.cgrid small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.cday{width:36px;height:36px;font:var(--t-body-regular)}
+.cday.on{background:var(--Primary);color:var(--white);font:var(--t-body-title)}
+/* the amount field matches the design system Text field: 56 tall, Field fill, 1px line, corners 8 */
+.qin--field,.sh__body .qin--field{height:56px;padding:0 16px;background:var(--Surface);border:1px solid var(--OutlineVariant);border-radius:8px}
+.qin--field input{font:var(--t-minor-regular);color:var(--OnSurfaceVariant)}
+.sh__body .chiprow{margin:0 -16px;padding:0 16px}
+
+/* ================= portrait layouts to compare (owner, 1 Dec 2026: "landscape is fine, portrait needs more work and iterations")
+   A · side by side — both containers stay; what sits inside fits a narrow container (the container queries below)
+   B · list slides over — the record takes the whole width; the list comes in over it from the left and goes once you pick
+   C · one at a time — the list takes the whole width; picking brings the record in, with a back arrow
+   The design system has no tablet portrait layout, so these follow Apple's split view (B) and Material's list-detail (C). */
+.col--list{container:list/inline-size}
+.col--main{container:main/inline-size}
+.insp{container:insp/inline-size}
+.cols__dim{display:none}
+
+/* B */
+.pl-b .cols{position:relative}
+.pl-b .col--list{position:absolute;z-index:6;left:10px;top:10px;bottom:10px;width:400px!important;min-width:0!important;margin:0!important;opacity:1!important;pointer-events:auto!important;
+  box-shadow:0 16px 48px rgba(31,65,91,.28);transform:translateX(calc(-100% - 24px));transition:transform .42s cubic-bezier(.32,.72,0,1),box-shadow .42s}
+.pl-b .cols.pane-list .col--list{transform:none}
+.pl-b .cols.pane-main .col--list{box-shadow:none}
+.pl-b .cols__dim{display:block;position:absolute;inset:0;z-index:5;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .32s}
+.pl-b .cols.pane-list.has-detail .cols__dim{opacity:1;pointer-events:auto}
+.pl-b .cols.pane-list:not(.has-detail) .col--main .col__body--center{padding-left:410px}
+.device:has(#ovl .scrim) .cols__dim{opacity:0!important}
+
+/* C */
+.pl-c .col--list{width:auto!important;flex:1;min-width:0!important;margin:0!important;opacity:1!important;pointer-events:auto!important}
+.pl-c .cols.pane-list .col--main,.pl-c .cols.pane-main .col--list{display:none}
+
+/* B and C: the New Diet and New Diet Request forms are one scroll — settings, the feeding times, then the rest */
+.flow__body:has(> .fstack){padding:0}
+.fstack{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:12px}
+.fcard{flex:none;background:var(--white);border-radius:var(--r-16);box-shadow:0 1px 2px rgba(31,81,91,.08),0 4px 16px rgba(31,81,91,.06);
+  padding:20px var(--pad) 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-sec) 24px;align-items:start}
+.fcard > .az-warnline,.fcard > .flowseg,.fcard > .az-segment,.fcard--rq1 > .az-field{grid-column:1/-1}
+.fcard--one,.fcard--rq1{grid-template-columns:minmax(0,1fr)}
+.fcard--rq1 .ktiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:8px 16px}
+.fcard--rq2 > .insp__sec:nth-child(2){grid-row:span 2}
+.ntri{display:flex;flex-direction:column;gap:16px}
+.fcard .ntri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.fstack .canvas{flex:none;overflow:clip;min-height:0}
+.fstack .canvas__body{overflow:visible}
+.fstack .nustrip{position:sticky;bottom:0;z-index:2}
+
+/* A: a narrow right container — buttons at the foot go to two lines rather than wrap their words */
+@container main (max-width: 620px) {
+  .col__foot{flex-wrap:wrap}
+  .col__foot > .az-btn{flex:1 1 auto!important;white-space:nowrap}
+  .col__foot > .foot__t{display:none}
+  .rec__acts .az-btn{padding:0 10px}
+}
+/* a narrow list: the status goes under the name, so the name keeps its width */
+@container list (max-width: 340px) {
+  .row:has(> .row__end){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}
+  .row:has(> .row__end) > :first-child{grid-row:1/span 2;align-self:start}
+  .row:has(> .row__end) > .row__end{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+}
+/* a narrow side panel in a form: a pair of fields stacks */
+@container insp (max-width: 360px) {
+  .az-two{grid-template-columns:minmax(0,1fr)}
+}
+/* the feeding-time cell keeps clear of its chevron */
+.ce__tbtn{padding-right:32px}
+/* coverage numbers stay on one line each (they had turned into blocks) */
+/* the toast sits above a container's foot buttons, not on them */
+.device:has(.col--main .col__foot) #toast,.device:has(#flow .nustrip) #toast{bottom:96px}
+/* the editor's Time heading lines up with the other headings (the cell rule had taken its padding) */
+.mt th.ce__t{padding:10px 12px!important;vertical-align:middle!important;background:#C1D3D0}
+
+/* ================= concentric corners (owner, 1 Dec 2026: "outer r = inner r + padding")
+   --gut is the gap between the screen edge and the containers; the screen's corner is the container's 16 plus that gap,
+   so every container (both columns, the list sliding over, the form panels) follows the screen's curve. ================= */
+.device{--gut:12px;border-radius:calc(var(--r-16) + var(--gut))}
+.device.tab-p{--gut:10px}
+.cols,.tab-p .cols{padding:var(--gut);gap:var(--gut)}
+.flow__body,.tab-p .flow__body{padding:var(--gut);gap:var(--gut)}
+.fstack{padding:var(--gut);gap:var(--gut)}
+.pl-b .col--list{left:var(--gut);top:var(--gut);bottom:var(--gut)}
+.col--list.off,.tab-p .col--list.off{margin-right:calc(var(--gut) * -1)}
+/* the day switch: each day's name sits in the middle of its pill */
+.dayseg button{text-align:center}
+/* lists inside a form panel (Add a Species, the pickers): group headings keep the panel's side padding */
+.insp__body--flush .grouphead{padding:16px var(--pad) 6px}
+/* a narrow form panel (portrait): a species' diet count or status goes under its name, as in the narrow list */
+.canvas{container:canvas/inline-size}
+@container insp (max-width: 360px) {
+  .row:has(> .row__end){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}
+  .row:has(> .row__end) > :first-child{grid-row:1/span 2;align-self:start}
+  .row:has(> .row__end) > .row__end{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+  .row:has(> .az-i:first-child):has(> .row__end){grid-template-columns:auto auto minmax(0,1fr)}
+  .row:has(> .az-i:first-child) > :nth-child(2){grid-row:1/span 2;align-self:start}
+  .row:has(> .az-i:first-child) > :first-child{align-self:center}
+  .row:has(> .az-i:first-child) > .row__end{grid-column:3}
+}
+/* a narrow canvas: a picked species' choice (Overwrite / Keep, its site) goes on its own line under the name */
+.asrow .row__t{flex:1;min-width:0}
+@container canvas (max-width: 560px) {
+  .asrow > .az-segment,.asrow > .selbox,.asrow > .ddf{order:5;flex-basis:calc(100% - 52px);margin-left:52px}
+  .asrow > .az-segment{display:flex}
+  .asrow > .az-segment button{flex:1;text-align:center}
+}
+/* the full-screen form's action (Create, Save, Send Request) sits in the screen's top-right corner: it follows that curve */
+.flow__bar{padding-right:15px}
+.flow__bar > .az-btn:last-child{border-radius:calc(var(--r-16) + var(--gut) - 15px)}
+/* the canvas head's buttons sit clear of the canvas corner (16 from its edges, not inside its curve) */
+.canvas__head{min-height:72px}
+/* a label always sits in the middle of its pill, however wide the pill grows */
+.az-segment button{text-align:center}
+/* a segment on a sheet's page-coloured body gets a white track, so its outline shows (it vanished into the body) */
+.sh__body .az-segment{background:var(--white)}
+/* B with nothing picked yet: the list is the whole page (owner, 1 Dec 2026) — no empty "Pick a species" beside it */
+.pl-b .cols:not(.has-detail) .col--list{position:relative;left:auto;top:auto;bottom:auto;width:auto!important;flex:1;transform:none;box-shadow:0 1px 2px rgba(31,81,91,.08),0 4px 16px rgba(31,81,91,.06);transition:none}
+.pl-b .cols:not(.has-detail) .col--main{display:none}
+
+/* ================= the New Diet form, three versions (owner, 1 Dec 2026: "Create New Diet form needs more work") ================= */
+/* 1 · plain rows: grey label left, the answer right, a chevron; one divider between rows; a tap opens one short sheet */
+.frows{display:flex;flex-direction:column}
+.frows__h{margin:0 0 4px;font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.frow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border-bottom:1px solid var(--neutral05);text-align:left;cursor:pointer}
+.frow:last-child{border-bottom:0}
+.frow__l{flex:none;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.frow__v{flex:1;min-width:0;text-align:right;font:var(--t-minor-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow__v--ph{font:var(--t-minor-regular);color:var(--Outline)}
+.frow > .az-i{flex:none;color:var(--neutralSecondary)}
+.frow:active{background:var(--neutral05)}
+.frow--bad .frow__v{color:var(--Error)}
+.frows__more{padding-top:4px}
+.insp__body > .frows + .frows,.insp__body > .frows__more + .frows{margin-top:8px}
+.fcard--one > .frows{grid-column:1/-1}
+/* 2 · questions first: the answers become one summary row above the feeding times */
+.esum{flex:none;display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px var(--pad);background:var(--white);border-radius:var(--r-16);box-shadow:0 1px 2px rgba(31,81,91,.08),0 4px 16px rgba(31,81,91,.06);text-align:left;cursor:pointer}
+.esum:active{background:var(--neutral05)}
+.esum__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.esum__t b{font:var(--t-minor-title);color:var(--OnSurfaceVariant)}
+.esum__t span{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esum__a{font:var(--t-body-medium);color:var(--OnSurface)}
+.esum > .az-i{color:var(--OnSurface)}
+.esum__seg,.esum__warn{flex:none}
+.esum__warn .az-warnline{margin:0}
+/* 3 · fields: Daily Amounts and its bands stay together */
+.az-field-wrap{display:flex;flex-direction:column;gap:12px}
+/* option rows, pick rows and choice tiles: no outline (owner, 1 Dec 2026: "remove outline, this kind of").
+   On a sheet's page-coloured body they are white rows; on a white panel they take the page colour; the chosen one is Surface green
+   with the green radio. The border stays 1px transparent so nothing moves. */
+.az-option,.az-pickrow,.az-tile,.az-option[aria-checked="true"],.az-pickrow[aria-checked="true"],.az-tile[aria-checked="true"]{border-color:transparent}
+.az-option[aria-checked="true"],.az-pickrow[aria-checked="true"],.az-tile[aria-checked="true"]{background:var(--Surface)}
+:is(.insp,.fcard,.canvas,.col) :is(.az-option,.az-pickrow,.az-tile):not([aria-checked="true"]){background:var(--Background)}
+.sh :is(.az-option,.az-pickrow,.az-tile):not([aria-checked="true"]){background:var(--white)}
+/* an empty feeding time (its only row is Add Item): the time cell looks like every other time cell (the Add Item button styles had taken it) */
+.ce__add td.ce__t{padding:0!important}
+.ce__add .ce__tbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:56px;padding:12px 32px 12px 12px;font:inherit;color:inherit;gap:4px}
+.ce__add .ce__tbtn > .az-i{position:absolute;right:8px;top:12px;color:var(--OnSurfaceVariant)}
+/* each feeding time adds an Item, a Mix or a Recipe (live: + Item + Mix + Recipe) */
+.ce__adds{display:flex;align-items:center;gap:4px;padding:0 4px}
+.ce__adds button{width:auto;flex:none;padding:0 12px;border-radius:var(--r-8)}
+.ce__adds button:active{background:var(--neutral05)}
+/* the food sheet's tools: the kind switch, search and category chips stack with 12 between */
+.sh__tools > .az-segment{width:100%}
+/* ================= the Bottom sheet, to the design system's tablet spec (owner, 1 Dec 2026: "proper bottom sheet")
+   title bar: the title alone, 20 top and bottom, 16 sides, a 1px soft shadow; body: Pale green, 16 padding, 12 between rows;
+   one option row per choice, full width (no two-column grid); a search (and the kind switch, the category chips) sits at the top
+   of the body on the same Pale green, not in a white band; footer 16 padding, 16 gap, 56 buttons. ================= */
+.sh__tools{background:var(--Background);border-bottom:0;padding:16px 16px 0;gap:12px}
+.sh__tools + .sh__body{padding-top:12px}
+.sh__tools .chiprow{margin:0 -16px;padding:0 16px}
+.sh__tools .az-search{height:48px;background:var(--white)}
+.sh__tools .az-segment{background:var(--white)}
+.optgrid{grid-template-columns:minmax(0,1fr);gap:12px}
+.sh__grp{padding:12px 0 0}
+.sh__body > .sh__grp:first-child,.sh__body > .optgrid:first-child,.sh__tools + .sh__body > .sh__grp:first-child{padding-top:0}
+.sh__tools + .sh__body{padding-top:16px}
+
+/* the record's action group, the sheet at full height, its grabber (the Apple feel that sat here was removed on 3 Dec 2026: Feel · Current picked) */
+.tgroup{display:contents}
+.sh--full{height:90%}
+.az-sheet__handle{cursor:pointer}
+/* the Antz Home in its frame (home/, the live diet module's Home), and the one-container Kitchen page */
+.homefr{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#F5F4F1;z-index:1}
+.col--solo{flex:1}
+.solo__t{flex:1;padding-left:4px}
+.col__top--app > [data-home]{flex:none;margin-right:-4px}
+
+/* ================= Diet by Species, as the live diet module's iPad page (owner, 1 Dec 2026) ================= */
+/* the summary card over the species list: Species · Diets · Certified · Uncertified on teal */
+.sumcard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 4px;border-radius:var(--r-12);background:var(--OnPrimaryContainer);color:rgba(255,255,255,.88)}
+.sumcard > span{display:flex;flex-direction:column;align-items:center;gap:2px;font:var(--t-subtext-regular);text-align:center}
+.sumcard b{font:500 22px/28px var(--font);color:var(--white)}
+.sumcard .sumcard__a{color:#5FE3DA}
+.sumcard .sumcard__ok{color:#8EDDA9}
+.sumcard .sumcard__warn{color:#F6B49F}
+/* species cards: photo, names, the diet count */
+.splist{background:var(--Background)}
+.splist .lcount{background:transparent}
+.row.spcard{margin:0 var(--pad) 8px;width:auto;padding:0 12px 0 0;min-height:84px;border-radius:var(--r-12);background:var(--white);overflow:hidden;
+  box-shadow:0 1px 2px rgba(31,81,91,.06),0 0 0 1px rgba(31,81,91,.06)}
+.row.spcard::before{display:none}
+.spcard .spcard__ph{width:84px;height:84px;border-radius:0;align-self:stretch}
+.spcard .row__t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.spcard__n{flex:none;width:64px;min-height:56px;border-radius:var(--r-8);background:rgba(0,175,214,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.spcard__n b{font:500 22px/26px var(--font);color:#00728C}
+.spcard__n small{font:var(--t-subtext-regular);color:#00728C}
+.spcard__n--0{background:var(--neutral05)}
+.spcard__n--0 b,.spcard__n--0 small{color:var(--neutralSecondary)}
+.row.spcard[aria-current="true"]{background:var(--white);box-shadow:0 0 0 2px var(--Primary),0 4px 12px rgba(31,81,91,.10)}
+.row.spcard[aria-current="true"]::after{display:none}
+@container list (max-width: 340px) {
+  .row.spcard{display:flex}
+  .spcard .spcard__ph{width:72px;height:auto}
+}
+
+/* the species page: a teal header (Species, name, scientific name, Population · Sites · Sections · Enclosures), then the diets */
+.sphead{flex:none;background:var(--OnPrimaryContainer);color:var(--white);padding:12px var(--pad) 16px;display:flex;flex-direction:column;gap:12px}
+.sphead__bar{display:flex;align-items:center;gap:8px;min-height:40px;margin:0 -8px}
+.sphead__sp{flex:1}
+.sphead .az-iconbtn{color:var(--white)}
+.sphead__link{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--r-full);background:rgba(255,255,255,.12);color:var(--white);font:var(--t-body-medium);cursor:pointer}
+.sphead__id{display:flex;align-items:center;gap:16px}
+.sphead__id .sphead__ph{width:64px;height:64px;border-radius:var(--r-12);flex:none}
+.sphead__id small{display:block;font:var(--t-subtext-regular);color:rgba(255,255,255,.75)}
+.sphead__id h2{margin:2px 0;font:500 24px/30px var(--font);letter-spacing:-.01em;color:var(--white)}
+.sphead__id i{font:italic 400 15px/20px var(--font);color:rgba(255,255,255,.85)}
+.sphead__stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 4px;border-radius:var(--r-12);background:rgba(0,0,0,.18)}
+.sphead__stats > *{display:flex;flex-direction:column;align-items:center;gap:2px;color:rgba(255,255,255,.85);font:var(--t-subtext-regular);text-align:center}
+.sphead__stats b{font:500 22px/28px var(--font);color:#8EDDA9}
+.sphead__stats button{cursor:pointer;border-radius:var(--r-8)}
+.sphead__stats button small{text-decoration:none}   /* owner, 2 Dec 2026: no underline under Site; the figure stays tappable */
+.sppage{background:var(--Background)}
+.sppage__chips{background:var(--white);padding:12px var(--pad);border-bottom:1px solid var(--neutral05)}
+.sppage__chips .chiprow{margin:0 calc(var(--pad) * -1);padding:0 var(--pad)}
+.sppage__list{padding:16px var(--pad) 32px;display:flex;flex-direction:column;gap:16px}
+.sppage__list .plans{display:flex;flex-direction:column;gap:12px;padding:0}
+.sppage .place{display:flex;flex-direction:column;gap:8px;padding:0;background:none}
+.sppage .place__h{padding:0 4px;background:none;min-height:0}
+.sppage .place__none{padding:0 4px 4px 52px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.sppage .place__none .linkbtn{display:inline;padding:0;height:auto}
+.sppage .addrow{align-self:flex-start;padding:4px 4px}
+.sppage .offtoggle{align-self:flex-start}
+.sppage .padbtn,.sppage .padsearch{padding:0}
+.sppage .empty1{background:var(--white);border-radius:var(--r-12)}
+/* a diet card: its kind and when, where it stands */
+.dcard{display:flex;align-items:center;gap:12px;padding:16px;border-radius:var(--r-12);background:var(--white);box-shadow:0 1px 2px rgba(31,81,91,.06);cursor:pointer}
+.dcard:active{background:var(--neutral05)}
+.dcard--off{opacity:.7}
+.dcard__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.dcard__t > b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+.dcard__m{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.dcard > .az-i{flex:none;color:var(--neutralSecondary)}
+
+/* Diet Details: the teal header — the way back, "Diet Details", Edit / PDF / menu; the diet's name and type */
+.dhead{flex:none;background:var(--OnPrimaryContainer);color:var(--white);padding:8px var(--pad) 16px;display:flex;flex-direction:column;gap:10px}
+.dhead__bar{display:flex;align-items:center;gap:4px;min-height:48px;margin:0 -8px}
+.dhead__title{font:var(--t-minor-medium);color:var(--white);padding-left:4px}
+.dhead__sp{flex:1}
+.dhead .az-iconbtn{color:var(--white)}
+.dhead .rec__acts{display:inline-flex;margin-right:4px}
+.dhead .dhead__edit{height:36px;padding:0 14px;border-radius:var(--r-full);background:rgba(255,255,255,.14);color:var(--white);border:0;font:var(--t-body-medium);width:auto}
+.dhead__id{display:flex;align-items:center;gap:14px}
+.dhead__av{background:rgba(255,255,255,.16);color:var(--white)}
+.dhead__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dhead__t h2{margin:0;font:500 22px/28px var(--font);letter-spacing:-.01em;color:var(--white)}
+.dhead__t > span{font:var(--t-body-regular);color:rgba(255,255,255,.8)}
+.dhead__t > span b{font-weight:600;color:var(--white)}
+.dhead__t .tags .tag{background:rgba(255,255,255,.16);color:var(--white)}
+.rec__pad > .cert{margin:0}
+.rec__pad > .rec__facts{padding:0}
+/* Diet Details, owner's pick 2 Dec 2026: the species header's band of figures under the name; Overview on the page colour with a white
+   certification card, the day switch on a white track, the table and white notes (the Remark keeps its yellow) */
+.dhead{gap:12px}
+.dhead__stats{margin-top:4px}
+.col__body.dbody{background:var(--Background)}
+.dbody .rec__pad{gap:16px}
+.dbody .dayseg{background:var(--white)}
+.dbody .note:not(.note--remark){background:var(--white)}
+.dcert{display:flex;align-items:center;gap:12px;padding:var(--card-p,16px);border-radius:var(--card-r,12px);background:var(--white)}
+.dcert__none{background:var(--displaybgSecondary);color:var(--OnPrimaryContainer)}
+.dcert__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dcert__t b{font:var(--t-minor-medium);line-height:20px;color:var(--OnSurfaceVariant)}
+.dcert__t span{font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary)}
+.dcert .az-pill{font:var(--t-body-medium);flex:none}
+/* Diet Overview (owner, 2 Dec 2026): white panels (corners 24, padding 12) on the page colour, holding page-colour tiles (corners 12);
+   row 1 Diet Coverage | Needs Attention, then Recent Changes, then By Site. The Certified tile leads in teal; no gradients. */
+.ov__body{background:var(--Background)}
+.ov{padding:20px var(--pad) 32px;display:flex;flex-direction:column;gap:16px}
+.ov__row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.tab-p .ov__row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ovp{background:var(--white);border-radius:24px;padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ovp__h{display:flex;align-items:center;gap:8px;min-height:36px;padding:8px 8px 0}
+.ovp__h > b{font:500 20px/28px var(--font);color:var(--OnSurfaceVariant);white-space:nowrap}
+.ovp__h > span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.ovp__h > .ovlink{margin-left:auto}
+.ovlink{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-4px -8px -4px 0;padding:0 8px;border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnPrimaryContainer);cursor:pointer;white-space:nowrap}
+.ovlg{display:inline-flex;align-items:center;gap:6px;font:var(--t-subtext-regular);color:var(--OnSurfaceVariant)}
+.ovlg .lg{margin:0}
+/* Needs Attention fills its panel down to Diet Coverage's height (the rows share the extra height) instead of ending short of it */
+/* (owner, 3 Dec 2026: "fix the Table") the header cells overlap by a pixel so no seam shows between them; names stay on one line, the
+   change on one line (the row opens the diet) */
+/* a cut-out photo (no background of its own) sits on the page colour, so every photo is the same framed square */
+/* a narrow list (portrait A): the header keeps the page name (the mark goes), the summary's labels shrink, the cards' photo and
+   count shrink so the names keep their width */
+@container list (max-width: 340px) {
+  .col__top--app .pgsw img{display:none}
+  .sumcard > span{font-size:11px;letter-spacing:-.1px}
+  .sumcard b{font-size:20px}
+  .row.spcard{min-height:72px;gap:10px;padding-right:12px}
+  .spcard .spcard__ph{width:60px}
+  .spcard__n{width:52px;min-height:48px}
+  .spcard__n b{font-size:18px;line-height:22px}
+}
+.sppage .place + .place{border-top:0;padding-top:4px}
+.sppage .place{border-top:0}
+.sppage .place--on{background:none}
+.sppage .place .plans{padding-left:0}
+.sppage .place__h{cursor:default;padding:4px 4px 0}
+/* the full-screen form's action (Create, Save, Send Request, Add N Species): the design system's compact button, 40 tall
+   (owner, 1 Dec 2026: "Add Species button was so big") */
+.flow__bar .az-btn{height:40px;padding:0 16px;font:var(--t-body-medium)}
+.flow__bar .az-btn .az-i{font-size:20px}
+.sppage .addrow{min-height:44px;padding:0 12px;margin-left:-8px;border-radius:var(--r-8)}
+.sphead{padding-top:16px}
+.sphead__bar{margin:0 0 0 -8px}
+
+/* ================= Kitchen (owner, 1 Dec 2026: "same way can you make Kitchen") — the same two containers and parts as Diet ================= */
+/* toolbar: compact dropdowns (design system Dropdown, compact: 40 tall white box, no border) and the date chip, in rows */
+.ktools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ktools > .ksp{flex:1}
+.ddf--compact{height:40px;width:auto;max-width:100%;padding:0 10px 0 12px;gap:6px;background:var(--white);border:0;box-shadow:0 0 0 1px var(--neutral05);border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnSurface)}
+.ddf--compact span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddf--compact .az-i{font-size:20px;color:var(--OnSurfaceVariant)}
+.lc .ddf--compact{background:var(--Background);box-shadow:none}
+.kdatechip > .az-i:first-child{color:var(--OnSurface)}
+.kdatebar{display:inline-flex;align-items:center;gap:2px}
+/* one-line notices with their action (live's banners) */
+.kbanner{flex:none;display:flex;align-items:center;gap:10px;margin:0 var(--pad) 8px;padding:10px 12px;border-radius:var(--r-8);background:rgba(228,184,25,.14);font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.kbanner > .az-i{color:#9A7B00;flex:none}
+.kbanner > span{flex:1;min-width:0}
+.kbanner .linkbtn{flex:none;white-space:nowrap}
+.kattn{flex:none;display:flex;align-items:center;gap:12px;margin:0 var(--pad) 12px;padding:12px;border-radius:var(--r-8);background:rgba(228,184,25,.14);font:var(--t-body-regular)}
+.kattn > .az-i{color:#9A7B00;flex:none}
+.kattn > div{flex:1;min-width:0}
+/* counts as small figures, not sentences (Kitchen rule) */
+.kfigs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.kfig{display:inline-flex;align-items:baseline;gap:4px;height:28px;padding:0 8px;border-radius:var(--r-8);background:var(--Background);white-space:nowrap}
+.kfig b{font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.kfig small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.kfig--bold b{color:var(--OnSurface)}
+.kfig--ok{align-items:center;color:var(--Primary)}
+.kfig--ok small{color:var(--OnSurface)}
+.row.kstation,.row.kdate{align-items:flex-start}
+.kfacts{display:flex;flex-wrap:wrap;gap:4px 14px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.kfacts b{color:var(--OnSurfaceVariant);font-weight:600}
+.kwarn,.kwarn b{color:#B0451F!important}
+/* a station's packages */
+.kgroupseg{flex:none}
+.kpk td small,.tbl td small{display:block;margin-top:2px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.kpk td b{font:var(--t-body-medium)}
+.kpk .kmix{white-space:normal}
+.kgrp td{background:var(--white);padding:10px 12px!important;border-top:1px solid var(--neutral05)}
+.kgrp td b{font:var(--t-body-title);margin-right:10px}
+.kgrp td span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.kpkg--done td{opacity:.55}
+.kact{white-space:nowrap;width:1%;padding:4px!important}
+.kact .az-iconbtn{width:40px;height:40px}
+.kprint{flex-wrap:wrap}
+.kprint .az-segment{flex:none}
+.kprint > .az-btn:last-child{flex:none;width:auto;padding:0 20px}
+.kprint .linkbtn{margin-right:0}
+.kprintq{display:flex;flex-direction:column;gap:4px;padding:8px 0}
+.kprintq b{font:var(--t-minor-medium)}
+.kprintq span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.kthree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kdiet .kwarn{font:var(--t-subtext-regular)}
+/* the label preview: a 78 × 50 label */
+.klabelwrap{display:flex;justify-content:center}
+.klabel{width:100%;max-width:420px;aspect-ratio:78/50;background:var(--white);border:1px solid var(--OutlineVariant);border-radius:var(--r-8);padding:14px 16px;display:flex;flex-direction:column;gap:4px;font:var(--t-body-regular);color:#111}
+.klabel__h{display:flex;justify-content:space-between;gap:12px}
+.klabel__h > div{display:flex;flex-direction:column;gap:1px}
+.klabel__h b{font:600 18px/22px var(--font)}
+.klabel__h span{font:var(--t-subtext-regular)}
+.klabel__qr{color:#111;line-height:0}
+.klabel__t{font:600 16px/20px var(--font)}
+.klabel__sp{font:var(--t-subtext-regular)}
+.klabel__i,.klabel__tot{display:flex;justify-content:space-between;gap:12px}
+.klabel__tot{margin-top:auto;border-top:1px dashed #999;padding-top:4px}
+.klabel__ing{display:flex;flex-wrap:wrap;gap:2px 8px;font:var(--t-subtext-regular)}
+.klabel__ing small{font-weight:600}
+.klabelnav{display:flex;align-items:center;justify-content:center;gap:12px;font:var(--t-body-medium)}
+/* a packing date */
+.kstats{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 var(--pad) 12px}
+.kstats > span{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-8);background:var(--Background)}
+.kstats b{font:var(--t-minor-title);color:var(--OnSurfaceVariant)}
+.kstats small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.kcards{display:flex;flex-direction:column;gap:8px}
+.kcard{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:var(--r-8);background:var(--Background)}
+.kcard b{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.kcard > span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+/* Packaging list: the places; the eight tabs scroll sideways */
+.row.kplace{cursor:pointer}
+.row.kplace--area{padding-left:40px}
+.kgtabs{display:flex;overflow-x:auto;scrollbar-width:none}
+.kgtabs::-webkit-scrollbar{display:none}
+.kgtabs .az-tab{flex:none;padding:14px 14px}
+.kgtabs .az-tab[disabled]{opacity:.4;cursor:default}
+.kgsec{display:flex;flex-direction:column;gap:8px}
+.kgsec h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.kdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--moderateSecondary);margin-right:8px;vertical-align:middle}
+.kdot--ok{background:var(--Primary)}
+.kws .qin{width:110px}
+.kwsnote{height:40px;min-width:120px}
+.kwsfoot{display:flex;justify-content:flex-end}
+.kwsfoot .az-btn{width:auto;padding:0 24px}
+.prfilters{gap:20px}
+.prfilters .chiprow{margin:0;padding:0;flex-wrap:wrap}
+/* a narrow right container (portrait A): the packages table drops to the columns that matter */
+@container main (max-width: 620px) {
+  .kpk th:nth-child(2),.kpk td:nth-child(2){display:none}
+  .kstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* (Kitchen) fixes: a checkbox option keeps its size; group rows on one line; small lines under a table cell's value; tabs under the header */
+.az-option > .az-i:first-child{flex:none}
+.kdiet .az-pickrow__t{flex:1;min-width:0}
+.kgrp td small{display:inline;margin:0}
+.kgsec .mt td small{display:block;margin-top:2px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.ktabs{display:flex;overflow-x:auto;scrollbar-width:none}
+.ktabs::-webkit-scrollbar{display:none}
+.ktabs .az-tab{flex:1 0 auto;padding:14px 12px}
+.az-option > .az-i:first-child:not(.davatar){flex:none}
+
+
+/* ================= one spacing system (owner, 1 Dec 2026: "still so many spacings, cards, paddings — review it yourself and give me the best idea") =================
+   Edges   every block starts at the panel's side padding (--pad: 20 landscape, 16 portrait); text inside a card or a table starts 16 further in.
+   Rhythm  24 between sections · 12 between items (cards, toolbar rows, a heading and what it heads) · 8 between controls on a row · 4 between a line and its sub-line.
+   Card    one card (the live diet module's card): corners 12, padding 16; white on the page colour, page colour on a white panel.
+   Notice  the card's corners, padding 12 / 16, icon 20, the text, its action at the end (or under the text in a list).
+   Figure  design system Stat tile, small: corners 8, the number over its label, one row of them.
+   Toolbar design system Search and filter: search + filter button on one row; more filters on the Filter screen; filters in use as chips under it.
+   Type    12 · 14 · 16 · 20 · 24 only; weights 400 · 500 · 600 (no 700). */
+:root{--gap-item:12px;--gap-ctl:8px;--card-r:12px;--card-p:16px}
+b,strong{font-weight:600}
+.az-i--18{font-size:20px!important}
+
+/* toolbars */
+.lc{gap:var(--gap-item)}
+.ktabs + .lc,.rec__tabs + .lc{padding-top:12px}
+.ktools--2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-ctl)}
+.ktools--2 .ddf--compact{width:100%;justify-content:space-between}
+.lc .az-fchips{margin:0 calc(var(--pad) * -1);padding:0 var(--pad);border:0}
+.lc .chiprow .chipdiv{margin:4px 4px}
+/* the header and the first block under it: 20, as everywhere else */
+.rec__head + .col__body > .rec__pad{padding-top:8px}
+
+/* notices */
+.knotes{display:flex;flex-direction:column;gap:var(--gap-ctl);padding:12px var(--pad) 0}
+.kbanner,.kattn{margin:0;padding:12px 16px;border-radius:var(--card-r);gap:12px;line-height:20px}
+.kbanner{align-items:flex-start}
+.kbanner > .az-i{margin-top:0}
+.kbanner > div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.kbanner .linkbtn{padding:0;line-height:20px}
+.kattn{align-items:center}
+.kattn > div{line-height:20px}
+
+/* cards */
+.kcards{gap:var(--gap-item)}
+.kcard{padding:var(--card-p);border-radius:var(--card-r);gap:4px}
+.kcard > .tags{margin-top:8px}
+.rqfact{padding:var(--card-p);border-radius:var(--card-r)}
+.note{padding:12px 16px;border-radius:var(--card-r)}
+.cert{padding:12px 12px 12px 16px;border-radius:var(--card-r)}
+.row.spcard{margin-bottom:var(--gap-item)}
+.sppage__list{padding-top:var(--pad);gap:var(--gap-sec)}
+
+/* tables: the frame takes the card's corners; the first and last columns start 16 in (15 + the 1 px frame), so a table's text lines up with a card's */
+.mt-wrap,.tbl-wrap{border-radius:var(--card-r)}
+/* (a diet table's later rows start mid-row under a merged time cell, so only its time cells and headers move) */
+.tbl th:first-child,.tbl td:first-child,.kpk td:first-child,.rqt td:first-child,.mt th:first-child,.mt td.mt__t{padding-left:15px}
+.mt th:last-child,.mt td:last-child,.tbl th:last-child,.tbl td:last-child{padding-right:15px}
+.kgrp td{padding:10px 15px!important}
+.kact{padding:4px 8px 4px 4px!important}
+
+/* figures */
+.kfigs{display:flex;flex-wrap:nowrap;gap:var(--gap-ctl);margin-top:8px}
+.kfig{flex:0 1 auto;min-width:0;height:auto;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 10px;border-radius:var(--r-8)}
+.kfig b{font:var(--t-body-title);line-height:16px}
+.kfig small{font:var(--t-subtext-regular);line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.kfig--ok{flex-direction:row;align-items:center;gap:6px}
+.kdsite .bar{margin:4px 0 0}
+.row.kdsite{align-items:flex-start}
+.kstats{gap:var(--gap-ctl);padding:4px var(--pad) 16px}
+.kstats > span{gap:2px;padding:12px 16px;border-radius:var(--r-8)}
+.kstats b{font:600 20px/24px var(--font)}
+.kstats small{line-height:16px}
+@container list (max-width: 340px) {
+  .row.kstation > .davatar,.row.kdate > .davatar{display:none}
+}
+
+/* a station's packages: one toolbar block (search + filter, the chips), the notice and the table's view switches in the scroll */
+.kpkbar{border-bottom:1px solid var(--neutral05)}
+.kview{display:flex;flex-wrap:wrap;gap:var(--gap-ctl) var(--gap-item)}
+.kview > .az-segment{flex:3 1 0;min-width:260px}
+.kview > .az-segment + .az-segment{flex:2 1 0;min-width:200px}
+.kprint{flex-wrap:nowrap}
+.kprint .az-segment{flex:1 1 auto;min-width:0}
+@container main (max-width: 620px) {
+  .kprint{flex-wrap:wrap}
+  .kprint .az-segment{flex:1 1 100%}
+}
+
+/* design system Filter screen: full screen, white; title bar 20 Medium + Close (Outline grey); the category rail 40 % on the page colour,
+   the active category white; tick boxes Outline grey, Antz green when ticked; Clear Filters (outline, left) · Apply Filters (green, right) */
+.scrim--screen{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;align-items:stretch}
+.fscr{position:absolute;inset:0;background:var(--white);display:flex;flex-direction:column;animation:fade .18s ease-out}
+.fscr__h{flex:none;position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;min-height:68px;padding:12px 12px 12px var(--pad);box-shadow:0 1px 1px rgba(0,0,0,.1);font:var(--t-medium);color:#000}
+.fscr__h .az-iconbtn{color:var(--Outline)}
+.fscr__b{flex:1;min-height:0;display:flex}
+.fscr__rail{flex:none;width:40%;background:var(--Background);overflow-y:auto}
+.fscr__cat{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:16px var(--pad);font:var(--t-body-title);line-height:20px;color:var(--OnPrimaryContainer);cursor:pointer}
+.fscr__cat[aria-selected="true"]{background:var(--white)}
+.fscr__cat b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--Tertiary);color:var(--white);font:600 12px/20px var(--font);text-align:center}
+.fscr__opts{flex:1;min-width:0;overflow-y:auto;padding:12px var(--pad);display:flex;flex-direction:column;gap:var(--gap-item)}
+.fscr__list{display:flex;flex-direction:column}
+.fscr .az-option,.fscr .az-option[aria-checked="true"]{min-height:52px;padding:0;gap:12px;justify-content:flex-start;background:none;border:0;box-shadow:none;border-radius:0}
+.fscr .az-option > span{flex:1;font:var(--t-body-regular);line-height:20px;color:var(--OnSurfaceVariant)}
+.fscr .az-option > .az-i{color:var(--Outline)}
+.fscr .az-option[aria-checked="true"] > .az-i{color:var(--Primary)}
+.fscr .az-option::after{display:none}
+.fscr__f{flex:none;display:flex;gap:var(--gap-item);padding:12px var(--pad) 16px;background:var(--white);box-shadow:var(--e-minus1px)}
+.fscr__f .az-btn{flex:1;width:auto}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* type on the scale */
+.sumcard b,.spcard__n b,.sphead__stats b{font-size:20px;line-height:24px}
+.sumcard > span,.sphead__stats > *,.sphead__stats small{font-size:12px;line-height:16px}
+.sphead__id i{font-size:14px;line-height:20px}
+.dhead__t h2{font-size:24px;line-height:28px}
+.tab-p .col__title,.tab-p .pgsw__t{font-size:20px}
+.daytile small{font-size:12px;line-height:16px}
+.sexb{font-size:12px}
+.bar__s,.bar__s:first-child,.bar__s:last-child{border-radius:4px}
+@container list (max-width: 340px) {
+  .spcard__n b{font-size:16px;line-height:20px}
+}
+/* compact dropdowns and the date chip look the same in every toolbar: page-colour fill, no line (as the search beside them) */
+.ddf--compact{background:var(--Background);box-shadow:none}
+.kgsec{gap:var(--gap-item)}
+
+/* ================= Kitchen in the Diet module's three levels (owner, 1 Dec 2026: "refer the Design Hub and how we built the Diet module —
+   there is no hierarchy in Kitchen") =================
+   1 teal on top: the summary card over each list (as Diet's Species · Diets · Certified · Uncertified), the record header over each record
+     (as Diet's species header: eyebrow, title, its line, a band of four figures)
+   2 white: the tabs and the controls (kitchen, date, search + filter, chips)
+   3 the page colour: the body, holding white cards (as Diet's species and diet cards), white notices and white tables */
+.ksumwrap{flex:none;padding:4px var(--pad) 12px;background:var(--white)}
+.ksum,.khead .sphead__stats{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.khead .sphead__stats > *{padding:0 4px}
+.khead .sphead__stats b{overflow-wrap:anywhere}
+.khead .sphead__id{align-items:flex-start}
+.khead__ic{width:64px;height:64px;border-radius:var(--r-12);flex:none;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--white)}
+.khead__t{min-width:0}
+.khead__t h2{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.khead__sub{display:block;font:var(--t-body-regular);line-height:20px;color:rgba(255,255,255,.85)}
+.khead__tags{margin-top:8px}
+.khead .tag{background:rgba(255,255,255,.16);color:var(--white)}
+.kbody{background:var(--Background)}
+.kbody > .lcount{background:transparent}
+.kbody > .knotes{padding:16px var(--pad) 0}
+.knote{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:var(--card-r);background:var(--white);font:var(--t-body-regular);line-height:20px;color:var(--OnSurfaceVariant)}
+.knote > .az-i{flex:none;color:var(--moderateSecondary)}
+.knote > div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.knote .linkbtn{padding:0;line-height:20px}
+.knote > .az-btn{flex:none;align-self:center}
+/* list cards: an icon slot in the diet avatars' light blue, the name and its lines, one count tile */
+.kcrow .kcrow__ic{width:84px;flex:none;align-self:stretch;display:grid;place-items:center;background:color-mix(in srgb,var(--addPrimary) 12%,var(--white));color:color-mix(in srgb,var(--addPrimary) 82%,#000)}
+.kcrow .row__t{padding:12px 0}
+.kcrow .row__t .tags{margin-top:4px;white-space:normal;overflow:visible}
+.kcrow .bar{margin:6px 0 0}
+.spcard__n--ok{background:color-mix(in srgb,var(--Primary) 14%,var(--white))}
+.spcard__n--ok b,.spcard__n--ok small{color:var(--OnSurface)}
+.kcsub .row.spcard{margin-left:calc(var(--pad) + 24px);min-height:64px}
+.kcsub .kcrow .kcrow__ic{width:64px}
+/* on the page colour, the controls inside the body turn white so they still show */
+.kbody :is(.ddf--compact,.az-segment,.dayseg),.kbody .az-chip:not([aria-selected="true"]),.kbody .kcard,.kbody .empty1{background:var(--white)}
+.kbody .empty1{border-radius:var(--card-r)}
+.kbody > .empty1{margin:0 var(--pad)}
+@container list (max-width: 340px) {
+  .kcrow .kcrow__ic{width:64px}
+  .kcsub .row.spcard{margin-left:calc(var(--pad) + 12px)}
+}
+/* (Kitchen) list cards carry no icon slot (owner, 19 Nov: no tinted icon tiles): padding 16, the count tile at the end; a header with no buttons drops its bar */
+.row.spcard.kcrow{padding:0 12px 0 16px;min-height:72px}
+.kcsub .row.spcard{min-height:56px}
+.khead--nobar{padding-top:20px}
+/* (Kitchen) the count tile keeps 12 from the card's edges on every side, so its 8 corners sit concentric in the card's 12 */
+.kcrow .spcard__n{min-height:48px;margin:12px 0;align-self:center}
+.kcsub .row.spcard{min-height:72px}
+
+/* ================= the actual screen (owner, 2 Dec 2026: "Why padding left, right, top and down? It has to show the actual screen")
+   No gap between the screen edge and the containers. The containers fill the screen; where two stand side by side, one hairline
+   divides them. The screen's own corner clips the containers' outer corners. Content padding inside a container is unchanged. ================= */
+.device,.device.tab-p{--gut:0px;border-radius:24px}
+.cols,.tab-p .cols{padding:0;gap:0}
+.col{border-radius:0;box-shadow:none}
+.tab-l .col--list,.pl-a .col--list{box-shadow:1px 0 0 rgba(31,81,91,.10);z-index:1}
+.tab-l .col--list.off,.pl-a .col--list.off{box-shadow:none}
+/* portrait B: the list slides in flush with the screen's left edge, square, with its shadow; full page when nothing is picked */
+.pl-b .col--list{left:0;top:0;bottom:0;border-radius:0}
+.pl-b .cols:not(.has-detail) .col--list{box-shadow:none}
+/* the full-screen forms: the two panels fill the screen too, one hairline between them */
+.flow__body,.tab-p .flow__body{padding:0;gap:0}
+.flow__body > .insp,.flow__body > .canvas{border-radius:0;box-shadow:none}
+.flow__body > .insp{box-shadow:1px 0 0 rgba(31,81,91,.10);z-index:1}
+.flow__bar > .az-btn:last-child{border-radius:var(--r-8)}
+/* portrait forms (one scroll of cards): the cards keep the page's side padding */
+.fstack{padding:12px var(--pad);gap:12px}
+
+/* (owner, 2 Dec 2026: "In the Species, remove outline") species and station cards: no ring; the picked one is Surface green */
+.row.spcard{box-shadow:none}
+.row.spcard[aria-current="true"]{background:color-mix(in srgb,var(--Primary) 22%,var(--white));box-shadow:none}
+
+/* (owner, 2 Dec 2026: "the line under the chips is not required") no rule under the species page's scope chips */
+.sppage__chips,.sppage__chips .scopechips{border-bottom:0}
+
+/* (owner, 2 Dec 2026: "the empty state's white container has to take the full page", as live's EmptyState flex:1 in the page card)
+   an empty species page is one white page under the chips, not a card on the page colour */
+.col__body.sppage{display:flex;flex-direction:column}
+.sppage__chips{flex:none}
+.sppage__list{flex:1 0 auto}
+.sppage__list:has(> .empty1:only-child){padding:0;background:var(--white)}
+.sppage__list > .empty1:only-child{border-radius:0;min-height:0}
+/* the species header's Old PDF pill sits in the screen's top-right corner: it keeps 24 from both edges, clear of the corner's curve */
+.sphead__bar{margin-top:6px}
+.sphead__link{margin-right:calc(24px - var(--pad))}
+
+/* ================= diet configuration (2 Dec 2026, owner: "Diet Configuration has to be proper… no additional features… end-to-end flow")
+   Live's create popup (Basic Information → Feeding Times → Daily Amounts) and edit drawer, in the tablet's full-screen form.
+   Steps under the bar, one scroll of white cards on the page colour, the actions in a bottom bar. ================= */
+.flow__body:has(> .cfg){padding:0;display:flex}
+.cfg{flex:1;min-width:0;overflow-y:auto;padding:16px var(--pad) 24px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+/* the step strip (live: numbered circles with labels, joined by lines; ✓ once seen and clear; only seen steps can be tapped) */
+.cfsteps{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:4px var(--pad) 14px;background:var(--white);box-shadow:0 1px 0 rgba(31,81,91,.08);position:relative;z-index:1}
+.cfstep{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-8);font:var(--t-body-medium);color:var(--neutralSecondary);cursor:pointer}
+.cfstep:disabled{cursor:default}
+.cfstep__n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--Background);color:var(--neutralSecondary);font:600 14px/1 var(--font)}
+.cfstep--on{color:var(--OnSurfaceVariant)}
+.cfstep--on .cfstep__n{background:var(--OnPrimaryContainer);color:var(--white)}
+.cfstep--ok{color:var(--OnSurfaceVariant)}
+.cfstep--ok .cfstep__n{background:var(--Primary);color:var(--white)}
+.cfsteps__line{flex:0 1 48px;height:2px;border-radius:1px;background:var(--SurfaceVariant)}
+/* the bottom bar: the first problem on the left (live's footer Alert), the actions on the right */
+.flow__foot{flex:none;display:flex;align-items:center;gap:12px;padding:12px var(--pad) 16px;background:var(--white);box-shadow:0 -1px 0 rgba(31,81,91,.08),0 -4px 16px rgba(31,81,91,.05);position:relative;z-index:1}
+.flow__foot .az-btn{width:auto;min-width:160px;height:48px;padding:0 24px;flex:none}
+.flow__foot .az-btn[disabled]{background:var(--SurfaceVariant);color:var(--Outline);border-color:transparent}
+.ferr{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font:var(--t-body-medium);color:var(--Error)}
+.ferr > span:last-child{line-height:20px}
+.az-btn--text{background:transparent;border:0;color:var(--OnPrimaryContainer);min-width:0!important;padding:0 8px!important}
+.az-btn--danger{color:var(--Error)}
+.az-btn--tonal{background:var(--displaybgSecondary);color:var(--OnPrimaryContainer);border:0}
+.az-btn--tonal.az-btn--compact{height:40px;padding:0 14px;font:var(--t-body-medium);gap:6px}
+/* cards */
+.cfcard{flex:none;background:var(--white);border-radius:var(--card-r);box-shadow:0 1px 2px rgba(31,81,91,.06)}
+.cfcard__h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 20px;min-height:64px}
+.cfcard__h > b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant);margin-right:auto}
+.cfcard__h .grow{display:none}
+.cfcard__warn{padding:0 20px 16px}
+.cfpad{padding:0 20px 20px}
+.cfnotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cfnotes .az-textarea.fin,.cfpad .az-textarea.fin{min-height:96px}
+/* settings rows (live settingRow): the title left, the control right */
+.cfrows{container:cfrows/inline-size;padding:0 0 4px}
+.cfrow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start;padding:14px 20px;border-top:1px solid rgba(31,81,91,.08)}
+.cfrows > .cfrow:first-child{border-top:0;padding-top:4px}
+.cfrow__l{font:500 15px/22px var(--font);color:var(--OnSurfaceVariant);padding-top:9px}
+.cfrow__c{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cfrow__c > .az-segment{max-width:640px}
+@container cfrows (max-width: 640px){ .cfrow{grid-template-columns:minmax(0,1fr);gap:10px} .cfrow__l{padding-top:0} }
+.cfseg button:disabled{color:var(--Outline);opacity:.55;cursor:default}
+.cfsub > .az-segment{max-width:240px}
+.cfval{font:var(--t-body-medium);color:var(--OnSurfaceVariant);padding-top:9px}
+.cfpair{display:flex;align-items:center;gap:12px;max-width:520px}
+.cfpair > .az-input,.cfpair > .ddf{flex:1;min-width:0}
+.cfpair > i{font-style:normal;color:var(--neutralSecondary)}
+.cffields{display:grid;grid-template-columns:repeat(3,minmax(0,180px));gap:16px;align-items:end}
+.cfnum{height:48px;width:100%}
+.cfbands-ed{display:flex;flex-direction:column;gap:12px}
+.cfbandrow{display:grid;grid-template-columns:minmax(0,160px) auto minmax(0,160px) 40px;gap:12px;align-items:end}
+.cfbandrow > i{font-style:normal;color:var(--neutralSecondary);padding-bottom:14px}
+.cfbands-ed .linkbtn{align-self:flex-start}
+/* time bands: one block per band (live FeedingTable "build"), then its lines */
+.cfbands{display:flex;flex-direction:column;gap:12px;padding:0 20px 20px}
+.cfband{container:cfband/inline-size;border:1px solid rgba(31,81,91,.12);border-radius:var(--r-12);overflow:hidden;background:var(--white)}
+.cfband__h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 8px 8px 12px;background:#F4F8F6;border-bottom:1px solid rgba(31,81,91,.10)}
+.cfband__h--ro{padding:10px 12px}
+.cfband__h .grow{flex:1}
+.tpill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:20px;background:var(--white);border:1px solid rgba(31,81,91,.14);font:var(--t-body-medium);color:var(--OnPrimaryContainer);cursor:pointer}
+.tpill--ro{cursor:default;height:32px}
+.cfband__cap{font:var(--t-body-regular);color:var(--neutralSecondary);min-width:0}
+.cfband__adds{display:flex;gap:2px}
+.addb{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 10px;border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnSurface);cursor:pointer}
+.addb:active{background:var(--Surface)}
+/* the lines (live columns: No. · Item · Preparation · Feeding Days · Unit · amounts · Notes · remove) */
+.cftw{overflow-x:auto}
+.cft{width:100%;border-collapse:collapse;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.cft th{background:#E8F0ED;text-align:left;font:var(--t-subtext-title);letter-spacing:.2px;color:var(--OnSurfaceVariant);padding:8px 10px;white-space:nowrap}
+.cft td{padding:10px;border-top:1px solid rgba(31,81,91,.08);vertical-align:middle}
+.cft tbody tr:first-child td{border-top:0}
+.cft .c-no{width:40px;color:var(--neutralSecondary);text-align:center}
+.cft .c-item b{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.cft .c-prep,.cft .c-note{color:var(--neutralSecondary);max-width:200px}
+.cft .c-unit{width:96px}
+.cft .c-amt{width:100px}
+.cft th.c-amt{text-align:right}
+.cft .c-x{width:44px;padding:0 4px}
+.cft .c-x .az-iconbtn{color:var(--neutralSecondary)}
+.ln{cursor:pointer;transition:background .15s}
+.ln:active{background:#F6FAF8}
+.cft--amounts .ln{cursor:default}
+.ln--bad td{background:rgba(233,51,83,.05)}
+.ln--bad td.c-days.bad{box-shadow:inset 0 -2px 0 var(--Error)}
+.ln--in td{animation:lnin .38s cubic-bezier(.32,.72,0,1)}
+@keyframes lnin{from{background:var(--Surface)}}
+.ln__sub,.ln__alt{display:none;font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary);margin-top:2px}
+.ln__alt{display:block;color:var(--OnSurface)}
+.ln__show{display:block}
+.ln__none{color:var(--neutralSecondary);text-align:center;padding:16px!important}
+.amt{width:84px;height:40px;border:1px solid var(--OutlineVariant);border-radius:var(--r-8);background:var(--Surface);padding:0 10px;text-align:right;font:var(--t-body-medium);color:var(--OnSurfaceVariant);outline:0}
+.amt::placeholder{color:var(--Outline);font-weight:400}
+.amt:focus{border-color:var(--Primary);box-shadow:0 0 0 1px var(--Primary)}
+.amt--bad{border-color:var(--Error);box-shadow:0 0 0 1px var(--Error)}
+td.c-amt{text-align:right}
+.ddf--unit{height:40px!important;min-height:40px;padding:0 6px 0 10px!important;font:var(--t-body-medium)!important;width:88px}
+.ddf--unit .az-i{font-size:20px}
+.cfunit{font:var(--t-body-medium);padding-left:10px}
+.dletters{display:inline-flex;gap:5px;font:600 13px/1 var(--font);letter-spacing:.2px}
+.dletters b{color:#C3CEC7;font-weight:600}
+.dletters b.on{color:#1F415B}
+.ddays{display:block;font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* narrower bands: Preparation and Notes move under the item; with several amount columns the feeding days move under it too */
+@container cfband (max-width: 900px){
+  .cft .c-prep,.cft .c-note{display:none}
+  .cft .ln__prep,.cft .ln__note{display:block}
+}
+@container cfband (max-width: 900px){
+  .cft--multi .c-days{display:none}
+  .cft--multi .ln__days{display:block}
+}
+@container cfband (max-width: 640px){
+  .cft .c-days{display:none}
+  .cft .ln__days{display:block}
+  .cfband__adds .addb{padding:0 8px}
+}
+/* Adopt Existing: species (ranked) | the chosen diet */
+.cfadopt{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:460px;overflow:hidden}
+.cfadopt__l{display:flex;flex-direction:column;min-height:0;border-right:1px solid rgba(31,81,91,.08)}
+.cfadopt__tools{display:flex;flex-direction:column;gap:12px;padding:16px 16px 8px}
+.cfadopt__tools .chiprow{margin:0 -16px;padding:0 16px}
+.cfadopt__list{max-height:520px;overflow-y:auto}
+.cfadopt__pv{padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cfadopt__pv--empty{justify-content:center}
+.cfadopt__h{display:flex;flex-direction:column;gap:6px}
+.cfadopt__h b{font:500 16px/22px var(--font)}
+.cfadopt__tbl{overflow-x:auto}
+.tab-p .cfadopt{grid-template-columns:minmax(0,1fr)}
+.tab-p .cfadopt__l{border-right:0;border-bottom:1px solid rgba(31,81,91,.08)}
+.tab-p .cfadopt__list{max-height:320px}
+/* portrait: the notes stack; the bottom bar's buttons share the width */
+.tab-p .cfnotes{grid-template-columns:minmax(0,1fr)}
+.tab-p .cffields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tab-p .flow__foot{flex-wrap:wrap}
+.tab-p .flow__foot .ferr{flex-basis:100%;order:-1}
+.tab-p .flow__foot .ferr:empty{display:none}
+.tab-p .cfstep__l{font:var(--t-body-medium)}
+/* the subtitle's "Shared With N Species" */
+.linkbtn--sub{padding:0;font:inherit;color:var(--OnSurface);text-decoration:none}
+/* the item sheet: the food, Prep / Cut, Alternatives, Feeding Days, Notes */
+.shlead{margin:0;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.itemrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--r-8);background:var(--white)}
+.itemrow .row__t{flex:1;min-width:0}
+.itemrow .row__t span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.shsec__h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shsec h4 small{font:var(--t-body-regular);color:var(--neutralSecondary);margin-left:4px}
+.altcard{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:var(--r-8);background:var(--white)}
+.altcard__r{display:grid;grid-template-columns:24px minmax(0,1fr) 120px auto 40px;gap:8px;align-items:center}
+.altcard__r:not(:has(.ddf--unit)){grid-template-columns:24px minmax(0,1fr) 120px 40px}
+.altcard__or{font:var(--t-body-medium);color:var(--neutralSecondary)}
+.altcard .qin{height:48px}
+.altcard .ddf{height:48px}
+.cflinks{display:flex;gap:20px}
+.nextline{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.pfpv{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r-8);background:var(--white)}
+.pfpv .row__t b{font:500 16px/22px var(--font)}
+/* a search box inside a column (sheet tools, the adopt list) keeps its 48 px: the design system's flex:1 squashed it to its text */
+.sh__tools > .az-search,.cfadopt__tools > .az-search{flex:none;height:48px}
+.cfadopt__tools > .az-search{background:var(--Background)}
+/* step 3: the quantity switch sits straight under the card's title */
+.cfmode{padding:0 20px 16px;display:flex;flex-direction:column;gap:12px}
+.cfmode > .az-segment{max-width:640px}
+/* iteration 2: every band's table shares one set of column widths, so the columns line up from band to band */
+.cft{table-layout:fixed}
+.cft .c-no{width:44px}
+.cft .c-unit{width:108px}
+.cft .c-amt{width:104px}
+.cft--multi .c-amt{width:92px}
+.cft .c-days{width:150px}
+.cft .c-prep{width:22%}
+.cft .c-note{width:14%}
+.cft .c-x{width:48px}
+.cft td.c-amt{padding:8px 6px}
+.cft th.c-amt{padding-right:8px}
+.amt{width:100%;max-width:88px}
+.cft td,.cft th{overflow:hidden;text-overflow:ellipsis}
+.cft .c-item b{display:block;white-space:normal}
+/* several amount columns (By Age, By Weight, By Sex): Preparation and Notes go under the item even on a wide screen */
+@container cfband (max-width: 1240px){
+  .cft--multi .c-prep,.cft--multi .c-note{display:none}
+  .cft--multi .ln__prep,.cft--multi .ln__note{display:block}
+}
+/* the age or weight bands: a heading, then From – To, unit, remove */
+.cfbands-ed{gap:10px}
+.cfbandrow{grid-template-columns:120px auto 120px auto 40px;align-items:center;justify-content:start}
+.cfbandrow > i{padding-bottom:0}
+.cfbandrow > small{font:var(--t-body-regular);color:var(--neutralSecondary);min-width:44px}
+/* the age group: its Unit switch lines up with the two fields (same top, same 48 px height) */
+.cffields{align-items:start}
+.cffields .az-segment{min-height:48px;align-items:stretch;box-sizing:border-box}
+.cffields .az-segment button{display:flex;align-items:center;justify-content:center}
+/* settings rows: inset separators (a line that starts where the text starts), drawn by the row's ::before */
+.cfrow{border-top:0;position:relative}
+.cfrow + .cfrow::before{content:'';position:absolute;left:20px;right:20px;top:0;height:1px;background:rgba(31,81,91,.08)}
+.cfrows{padding-bottom:8px}
+/* concentric: controls near a band's 12 px corner keep 12 from its edges (the time pill, the last amount box) */
+.cfband__h{padding:12px 8px 12px 12px}
+.cft td.c-amt:last-child,.cft th.c-amt:last-child{padding-right:12px}
+.cft tbody tr:last-child td{padding-bottom:12px}
+div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);color:var(--neutralSecondary)}
+/* (owner, 2 Dec 2026: "Next — I don't want this much length") the bottom bar's buttons keep their own width on the right in every frame;
+   a lone Next no longer fills the row. Delete Override stays on the left. */
+.flow__foot{justify-content:flex-end}
+.flow__foot .az-btn{min-width:160px;flex:none}
+.flow__foot .az-btn--text{margin-right:auto}
+
+/* ================= iteration 3 (owner, 2 Dec 2026: "Add Item needs proper spacing and proper components"; "Copy Another Diet needs
+   rework; certified by whom is required"; "the Daily Amounts part needs improvement"; the item list's height jumped by category) ================= */
+/* the item screen: the design system's full form screen (a long form is not a bottom sheet); one column of cards, centred */
+.cfg--item{align-items:center}
+.cfg--item > .cfcard{width:100%;max-width:880px}
+.cfg--item{animation:itpush .32s cubic-bezier(.32,.72,0,1)}
+@keyframes itpush{from{transform:translateX(40px);opacity:0}}
+.cfsec{padding:20px var(--pad);display:flex;flex-direction:column;gap:16px}
+.cfsec__t{margin:0;font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.cfsec__t small{font:var(--t-body-regular);color:var(--neutralSecondary);margin-left:6px}
+.cfsec .az-field{gap:12px}
+.cfsec .az-two{gap:16px}
+.cfsec .pickedrow{background:var(--Background);border:0;min-height:72px}
+.pkav{width:48px;height:48px;border-radius:var(--r-8);background:var(--white);display:grid;place-items:center;flex:none;font:600 16px/1 var(--font);color:var(--OnPrimaryContainer)}
+/* alternatives: one block each (its name, Qty with the unit at the right end, Prep | Cut, its note) */
+.altblk{display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:var(--r-8);background:var(--Background)}
+.altblk__h{display:flex;align-items:center;justify-content:space-between;margin:-8px -8px -4px 0}
+.altblk__h b{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.altblk .az-input{background:var(--white)}
+/* design system inline Add button: full width, Add blue */
+.cfaddbtn{width:100%;height:48px;gap:6px}
+/* Text field "with unit (choice)": the number, then the unit at the right end */
+.az-input.cfqty{padding:0 8px 0 16px;gap:8px}
+.cfqty input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:var(--t-minor-regular);color:var(--OnSurfaceVariant)}
+.cfqty:focus-within{border-color:var(--Primary)}
+.cfqty .az-unit{height:40px;padding:0 4px 0 10px;border-radius:var(--r-8);cursor:pointer}
+.cfqty .az-unit .az-i{font-size:20px}
+.az-unit--fixed{padding:0 8px;font:var(--t-body-regular)!important;color:var(--neutralSecondary)!important}
+/* the days: seven toggles; a picked day reads as a chosen option (Field fill, Antz green line) */
+.cfdays__h{display:flex;align-items:center;justify-content:space-between}
+.cflinks{display:flex;gap:20px}
+.cflinks .linkbtn{padding:0}
+.daytg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.daytg__d{height:48px;border-radius:var(--r-8);background:var(--Background);border:1px solid transparent;font:var(--t-body-medium);color:var(--neutralSecondary);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.daytg__d[aria-pressed="true"]{background:var(--Surface);border-color:var(--Primary);color:var(--OnSurface)}
+.nextline{font:var(--t-body-regular);color:var(--neutralSecondary);margin-top:-4px}
+/* Text field "Notes": yellow */
+.az-textarea.cfnote,.cfnotes .az-textarea.fin,#ednote,#edsite,#edremark,#bnv{background:rgba(252,244,174,.55);border-color:#E9DE9A}
+.az-textarea.cfnote:focus,.cfnotes .az-textarea.fin:focus{border-color:var(--Primary)}
+/* who certified a diet */
+.cert1{display:inline-flex;align-items:center;gap:6px;font:var(--t-body-medium)}
+.cert1--ok{color:var(--OnSurface)}
+.cert1--no{color:var(--moderateSecondary)}
+/* Copy Another Diet: species rows (photo, names, diet count) · then the diets as cards beside the chosen one's table */
+.pflist{display:flex;flex-direction:column;gap:8px}
+.pfrow{display:flex;align-items:center;gap:16px;width:100%;padding:12px 16px 12px 12px;border-radius:var(--r-8);background:var(--white);text-align:left;cursor:pointer}
+.pfrow:active{background:var(--Surface)}
+.pfrow .thumb48{width:56px;height:56px;border-radius:var(--r-8);flex:none;overflow:hidden;display:grid;place-items:center;background:var(--Background)}
+.pfrow .thumb48 img{width:100%;height:100%;object-fit:cover}
+.pfrow__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pfrow__t b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.pfrow__t i{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.pfrow__n{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap}
+.pfgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.tab-p .pfgrid{grid-template-columns:minmax(0,1fr)}
+.pfgrid__l{display:flex;flex-direction:column;gap:8px}
+.pfgrid__l .sh__grp{padding-top:0}
+.pfdiet{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:var(--r-8);background:var(--white);text-align:left;cursor:pointer}
+.pfdiet[aria-checked="true"]{background:var(--Surface)}
+.pfdiet[aria-checked="true"] > .az-i{color:var(--Primary)}
+.pfdiet__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pfdiet__t b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.pfdiet__t > span:not(.cert1){font:var(--t-body-regular);color:var(--neutralSecondary)}
+.pfpv{gap:16px}
+.pfpv__h{display:flex;flex-direction:column;gap:6px}
+.pfpv__h b{font:500 16px/22px var(--font)}
+.cfadopt__h .cert1{margin-top:2px}
+/* the age or weight bands: a small table (Band · From · To · remove) and the inline Add button */
+.cfbt{display:flex;flex-direction:column;gap:12px;max-width:520px}
+.cfbt__t{table-layout:fixed;border:1px solid rgba(31,81,91,.12);border-radius:var(--r-12);border-collapse:separate;border-spacing:0;overflow:hidden}
+.cfbt__t th{background:#E8F0ED}
+.cfbt__t td{padding:8px 10px}
+.cfbt__t .c-no{width:64px}
+.cfbt__t .c-x{width:52px}
+.amt--l{max-width:none;width:100%;text-align:left;height:44px}
+/* amount headings may take two lines ("Unknown Sex") rather than cut off */
+.cft th.c-amt{white-space:normal;line-height:16px;vertical-align:bottom}
+.daytg__d{display:grid;place-items:center;text-align:center;padding:0}
+.cft th{vertical-align:bottom}
+/* the age / weight bands, three versions (S.bv) */
+.bv{display:flex;flex-direction:column;gap:12px;max-width:520px}
+.bv__h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
+.bvunit{width:200px}
+.bvunit button{flex:1;text-align:center}
+.qin.bvin{height:44px;background:var(--Surface);padding:0 12px}
+.qin.bvin input{text-align:left;font:var(--t-body-medium)}
+.qin.bvin span{flex:none}
+/* A · compact table */
+.bvt{table-layout:fixed;border:1px solid rgba(31,81,91,.12);border-radius:var(--r-12);border-collapse:separate;border-spacing:0;overflow:hidden}
+.bvt th{background:#E8F0ED}
+.bvt td{padding:6px 8px}
+.bvt .c-no{width:64px}
+.bvt .c-x{width:52px}
+.bvt__add td{padding:4px 8px 6px!important;border-top:1px solid rgba(31,81,91,.08)!important}
+
+/* ================= Add a Species: three layouts (owner, 2 Dec 2026: "need improvement for this") ================= */
+.asx .cfcard__h small{font:var(--t-body-regular);color:var(--neutralSecondary);margin-left:6px}
+.asx--a{align-items:center}
+.asx--a > *{width:100%;max-width:880px}
+.asx__pick{display:flex;flex-direction:column;overflow:hidden}
+.asx__tools{padding:16px var(--pad) 8px;display:flex;flex-direction:column;gap:12px}
+.asx__tools > .az-search{flex:none;height:48px;background:var(--Background)}
+.asx__tools .chiprow{margin:0 calc(var(--pad) * -1);padding:0 var(--pad)}
+/* pick rows: checkbox, photo, names, how many diets; a picked row is Field green, no heavy fill or side bar */
+.aspick{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px var(--pad);background:var(--white);text-align:left;cursor:pointer;border-top:1px solid rgba(31,81,91,.06)}
+.aspick[aria-checked="true"]{background:var(--Surface)}
+.aspick > .az-i:first-child{color:var(--Outline)}
+.aspick[aria-checked="true"] > .az-i:first-child{color:var(--Primary)}
+.aspick .thumb48{width:44px;height:44px;border-radius:var(--r-8);overflow:hidden;flex:none}
+.aspick .thumb48 img{width:100%;height:100%;object-fit:cover}
+.aspick__t{flex:1;min-width:0;display:flex;flex-direction:column}
+.aspick__t b{font:500 15px/20px var(--font);color:var(--OnSurfaceVariant)}
+.aspick__t i{font:var(--t-body-regular);font-size:13px;color:var(--neutralSecondary)}
+.aspick__n{font:var(--t-body-regular);font-size:13px;color:var(--neutralSecondary);white-space:nowrap}
+/* the diet the species join */
+.asdiet{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--card-r);background:var(--white);flex:none}
+.asdiet__t{flex:1;min-width:0;display:flex;flex-direction:column}
+.asdiet__t b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.asdiet__t span{font:var(--t-body-regular);color:var(--neutralSecondary)}
+/* live's amber notice with Overwrite All | Keep All */
+.asnote{flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--r-8);background:rgba(255,232,110,.32);color:#7A5F00}
+.asnote__t{flex:1;min-width:220px;font:var(--t-body-medium)}
+.asnote__seg{width:260px;background:var(--white);flex:none}
+.asnote__seg button,.asw button{flex:1;text-align:center}
+/* one picked species per line */
+.asgrp__b{padding:0 20px 8px}
+.assel{display:flex;align-items:center;gap:12px;flex-wrap:wrap;row-gap:8px;padding:10px 0;border-top:1px solid rgba(31,81,91,.08)}
+.asgrp__b > .assel:first-child{border-top:0}
+.assel .thumb48{width:40px;height:40px;border-radius:var(--r-8);overflow:hidden;flex:none}
+.assel .thumb48 img{width:100%;height:100%;object-fit:cover}
+.assel__t{flex:1;min-width:160px;display:flex;flex-direction:column}
+.assel__t b{font:500 15px/20px var(--font);color:var(--OnSurfaceVariant)}
+.assel__t span{font:var(--t-body-regular);font-size:13px;color:var(--neutralSecondary)}
+.assel--off .assel__t{opacity:.65}
+.asw{width:200px;flex:none}
+.asw button:disabled{opacity:.45;cursor:default}
+.assite{width:180px;height:44px!important;min-height:44px}
+.asnote__seg{width:auto!important}
+.asnote__seg button{white-space:nowrap;padding:8px 14px}
+
+/* ================= the species page: one floating New Plan button; Site / Section lists in three versions (owner, 2 Dec 2026) ================= */
+.spfab{z-index:4;gap:6px;font:500 16px/1 var(--font)}
+.spfab .az-i{font-size:20px}
+.sppage--fab .sppage__list{padding-bottom:96px}
+.sppage__list:has(.pcard){gap:12px}
+/* A · a card per place: name, path, diet count; its diets inside on the page colour */
+.sppage__list .pcard{background:var(--white);border-radius:var(--card-r);border-top:0;overflow:hidden;flex:none}
+.pcard .place__h{padding:14px 16px;cursor:default}
+.pcard__n{margin-left:auto;font:var(--t-body-regular);font-size:13px;color:var(--neutralSecondary);white-space:nowrap}
+.pcard .plans{padding:0 12px 12px;gap:8px}
+.pcard .dcard{background:var(--Background);box-shadow:none}
+.pcard--none .place__h{padding:10px 16px}
+.pcard--none .place__ic{background:var(--Background);color:var(--neutralSecondary)}
+.place--on.pcard{box-shadow:inset 0 0 0 2px var(--Primary)}
+.az-option > .place__ic{flex:none}
+/* adding foods: a tick list, items two per line (design system Checkbox, tablet), Add N Items in the sheet's one-button footer */
+.sh__body .optgrid.optgrid--2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.itopt{justify-content:flex-start;gap:12px}
+.itopt > .az-i:first-child{color:var(--Outline)}
+.itopt[aria-checked="true"] > .az-i:first-child{color:var(--Primary)}
+.itopt .az-pickrow__t{flex:1;min-width:0}
+/* the details screen: Feeding Days inside the food's card; Alternatives and the Note added on demand */
+.cfsec__t--sub{margin-top:4px}
+.cfmore{display:flex;gap:8px;flex-wrap:wrap;margin:-6px -10px}
+/* Version History: the filters sit on the white band under the tabs, as the Diets tab's scope chips */
+.shhist__f{display:flex;flex-direction:column;gap:12px}
+.shhist__f .filterline{display:flex;flex-wrap:wrap;gap:12px}
+.sppage__list > .tbl-wrap{background:var(--white);border-radius:var(--card-r);overflow:hidden}
+/* Adopt Existing: the Copy Another Diet picker on the page — the species (ranked) as rows, then its diets beside the chosen table */
+.adtools{padding:16px var(--pad);display:flex;flex-direction:column;gap:12px}
+.adtools > .az-search{flex:none;height:48px;background:var(--Background)}
+.adtools .chiprow{margin:0 calc(var(--pad) * -1);padding:0 var(--pad)}
+.adlist{flex:none}
+.adlist .pgrp{padding:8px 4px 0}
+.adhead{flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--card-r);background:var(--white)}
+.adhead .linkbtn{padding:0 8px 0 0;margin-right:4px;border-right:1px solid rgba(31,81,91,.12)}
+.adhead .thumb48{width:44px;height:44px;border-radius:var(--r-8);overflow:hidden;flex:none}
+.adhead .thumb48 img{width:100%;height:100%;object-fit:cover}
+.adhead__t{display:flex;flex-direction:column;min-width:0}
+.adhead__t b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.adhead__t i{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.adgrid{flex:none}
+.adgrid .pfpv{background:var(--white)}
+/* (owner, 2 Dec 2026: "see the padding on left") a place card's diets sit 16 in from its edges, in line with its heading (a stronger
+   .sppage .place .plans rule had set the left to 0) */
+.sppage .pcard .plans{padding:0 16px 16px}
+/* the place icon in Choose a Section keeps its 36 px (the option row's flex:1 for its first span had stretched it) */
+.az-option > .place__ic:first-child:not(.davatar){flex:none}
+
+/* ===================== Owner's review, 2 Dec 2026 (night): eleven points + Copy / Paste Diet ===================== */
+
+/* 1 · a picked species card has the design system's picked outline (Animal card "Picked": 1.5 Antz green, no shadow) on white;
+   a species without a photo shows the Antz logo on the Secondary tint (Animal card "No photo") */
+.row.spcard{position:relative}
+.row.spcard[aria-current="true"]{background:var(--white);box-shadow:none}
+.row.spcard[aria-current="true"]::after{content:'';display:block;position:absolute;inset:0;width:auto;height:auto;background:none;border:1.5px solid var(--Primary);border-radius:inherit;pointer-events:none;z-index:1}
+.thumb48.thumb--logo{background:var(--SecondaryContainer)}
+.thumb48.thumb--logo > img{width:46%;height:46%;object-fit:contain;opacity:.55}
+
+/* 3 · tab rows: a soft shadow under the row instead of the line */
+.rec__tabs{border-bottom:0;box-shadow:0 6px 12px -8px rgba(31,65,91,.30);z-index:3}
+
+/* 2 · Old Diet PDFs: the list left, the preview right */
+.sh__body:has(> .pdfsplit){overflow:hidden}
+.pdfsplit{flex:1;min-height:0;display:grid;grid-template-columns:320px 1fr;gap:16px}
+.pdfsplit__l{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0}
+.pdfrow{position:relative;display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-radius:var(--r-12);background:var(--white);text-align:left;cursor:pointer;font:inherit;color:var(--OnSurfaceVariant)}
+.pdfrow.is-picked::after,.shc.is-picked::after{content:'';position:absolute;inset:0;border:1.5px solid var(--Primary);border-radius:inherit;pointer-events:none}
+.pdfrow__ic{display:grid;color:var(--Outline)}
+.pdfrow__t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pdfrow__t b{font:var(--t-body-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdfrow__t span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pdfsplit__r{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+.pdfmeta{display:flex;flex-direction:column;gap:4px}
+.pdfmeta b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+.pdfmeta span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pdfpage{flex:1;min-height:0;aspect-ratio:1/1.414;align-self:center;max-width:100%;background:var(--white);border-radius:var(--r-4);box-shadow:0 2px 12px rgba(31,65,91,.12);padding:32px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.pdfpage__h{display:flex;align-items:center;gap:8px;color:var(--OnPrimaryContainer)}
+.pdfpage__h b{font:var(--t-minor-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdfpage > small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pdfpage__l{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pdfpage__l i{display:block;height:8px;border-radius:var(--r-4);background:var(--neutral05)}
+.pdfpage__tb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-top:8px}
+.pdfpage__tb i{display:block;height:20px;border-radius:var(--r-4);background:var(--neutral05)}
+.tab-p .pdfsplit{grid-template-columns:260px 1fr}
+
+/* 4 · the design system's Animal card: two across in the animals sheet */
+.acgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-items:start}
+.acgrid .az-ac:focus-visible{outline:2px solid var(--Primary);outline-offset:2px}
+
+/* 5 · Applied To: the toolbar on a white band, the species as cards on the page colour */
+.shband{flex:none;background:var(--white);padding:12px var(--pad)}
+.shband .shbar{margin:0}
+.shcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:var(--gap-item)}
+.shcs--list{grid-template-columns:1fr}
+.shc{position:relative;display:flex;align-items:center;gap:12px;min-height:84px;padding:0 8px 0 0;border-radius:var(--r-12);background:var(--white);overflow:hidden;cursor:pointer}
+.shc .shc__ph{width:84px;height:auto;min-height:84px;align-self:stretch;border-radius:0}
+.shc__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:12px 0}
+.shc__t b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shc__t i{font:italic 400 14px/1.2 var(--font);color:var(--neutralSecondary)}
+.shc__t span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.shc__end{flex:none;display:flex;align-items:center;gap:4px}
+.shc__ck{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--Outline);cursor:pointer}
+.shc__ck[aria-checked="true"]{color:var(--Primary)}
+
+/* 7 · 10 · the diet picker: species left (search row, class chips, species cards), the chosen diet right */
+.dsp{flex:1;min-height:0;display:grid;grid-template-columns:360px 1fr;background:var(--Background)}
+.dsp__l{display:flex;flex-direction:column;min-height:0;box-shadow:1px 0 0 rgba(31,81,91,.10);z-index:1}
+.dsp__tools{flex:none;background:var(--white)}
+.dsp__tools .az-searchrow{padding:12px var(--pad) 12px}
+.dsp__tools .chiprow{padding:0 var(--pad) 12px}
+.dsp__list{flex:1;min-height:0;overflow:auto;padding:12px 0 16px}
+.dsp__list .row.spcard{margin:0 var(--pad) var(--gap-item);width:calc(100% - var(--pad) * 2);text-align:left;border:0;font:inherit}
+.dsp__r{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto}
+.dsp__r--none{display:grid;place-items:center}
+.dsp__head{flex:none;display:flex;align-items:center;gap:12px;padding:16px var(--pad) 12px;background:var(--white)}
+.dsp__head .thumb48{width:48px;height:48px;border-radius:var(--r-8)}
+.dsp__head .row__t b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+.dsp__head .row__t i{font:italic 400 14px/1.2 var(--font);color:var(--neutralSecondary)}
+.dsp__diets{flex:none;padding:0 var(--pad) 12px;background:var(--white);flex-wrap:wrap}
+.dsp__body{display:flex;flex-direction:column;gap:var(--gap-item);padding:16px var(--pad) 24px}
+.dsp__card{display:flex;align-items:flex-start;gap:12px;padding:16px;border-radius:var(--r-12);background:var(--white)}
+.dsp__t{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dsp__t b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+.dsp__t > span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.sh__body:has(> .dsp){padding:0;overflow:hidden}
+.flow__body:has(> .pkwrap){padding:0;overflow:hidden}
+.pkwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+.pkhint{flex:none;display:flex;align-items:center;gap:8px;padding:12px var(--pad);background:var(--white);box-shadow:0 1px 0 rgba(31,81,91,.10);font:var(--t-body-medium);color:var(--OnSurfaceVariant);z-index:2}
+.pkhint .az-i{color:var(--OnPrimaryContainer)}
+.ferr--note{color:var(--neutralSecondary);font:var(--t-body-regular)}
+.cfcard--split{padding:0;overflow:hidden;height:600px;display:flex}
+.tab-p .dsp{grid-template-columns:300px 1fr}
+
+/* 8 · the confirm popup, as the owner's reference: Close top right, the icon, the question, the action full width, Cancel as text */
+.az-confirm.cfm{position:relative;width:358px;border-radius:var(--r-24);padding:24px 16px 16px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.cfm__x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:var(--r-full);background:var(--neutral05);display:grid;place-items:center;color:var(--OnSurfaceVariant);cursor:pointer}
+.cfm .az-confirm__icon{margin-top:12px}
+.cfm .az-confirm__title{font:600 20px/28px var(--font);margin:16px 24px 8px}
+.cfm .az-confirm__body{margin:0 16px}
+.cfm__acts{display:flex;flex-direction:column;gap:4px;padding:24px 0 0}
+.cfm__acts .az-btn{width:100%;height:48px;margin:0;flex:none}
+.cfm__acts .az-btn--text.cfm__cancel{color:var(--OnSurfaceVariant);font:var(--t-minor-medium);margin:0}
+
+/* 6 · A · Details before adding: one short form per ticked food */
+.itds{display:flex;flex-direction:column;gap:var(--gap-item)}
+.itd{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r-12);background:var(--white)}
+.itd__h{display:flex;align-items:center;gap:8px;min-width:0}
+.itd__h b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant);white-space:nowrap}
+.itd__h small{font:var(--t-subtext-regular);color:var(--neutralSecondary);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itd__h .az-iconbtn{margin:-8px -8px -8px 0}
+.itd__f{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;align-items:end}
+.itd__f--mix{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.itd__days{grid-column:1/-1;gap:8px}
+.itd .az-field{margin:0;min-width:0}
+.tab-p .itd__f{grid-template-columns:1fr 1fr}
+
+/* 11 · History as a timeline: a saved version shows its number (the newest in Teal ink) where other events show their dot */
+.hver{flex:none;width:36px;height:24px;margin:6px 0;border-radius:var(--r-full);background:var(--neutral05);font:600 12px/24px var(--font);color:var(--OnSurfaceVariant);text-align:center}
+.hver--now{background:var(--OnPrimaryContainer);color:var(--white)}
+.hist__it--ver:not(:last-child)::after{top:34px}
+.hist--tl .hist__t{padding-top:8px}
+.hist--tl .hist__t b{font:var(--t-body-medium);line-height:20px}
+.hist__on{margin:0;font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary)}
+.hist__on a{color:var(--OnPrimaryContainer);font-weight:500;text-decoration:none}
+.shtl .hist{background:var(--white);border-radius:var(--r-12);padding:16px}
+
+/* Copy / Paste Diet: the design system's success toast (Navy pill, 48 tall, corners 24), centred, 16 above the bottom or the action bar */
+.pastebar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px;height:48px;width:max-content;max-width:min(480px,calc(100% - 32px));padding:0 4px 0 16px;border-radius:var(--r-24);background:#1F415B;color:var(--white);box-shadow:0 4px 2px rgba(0,0,0,.15)}
+.pastebar > .az-i{color:var(--Primary)}
+.pastebar__t{flex:1;min-width:0;font:var(--t-body-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pastebar__t b{font-weight:600}
+.pastebar__go{flex:none;height:40px;padding:0 8px;border:0;background:none;color:var(--Primary);font:600 14px/1 var(--font);white-space:nowrap;cursor:pointer}
+.pastebar__x{flex:none;width:40px;height:40px;border:0;border-radius:var(--r-full);background:none;color:var(--white);display:grid;place-items:center;cursor:pointer}
+.col--main:has(> .col__foot) > .pastebar{bottom:92px}
+.col--main:has(> .pastebar) > .spfab{bottom:88px}
+.col--main:has(> .pastebar) > .col__body{padding-bottom:72px}
+.dsp .chiprow{margin:0}
+.dsp__tools .chiprow{padding:0 var(--pad) 12px}
+.dsp .chiprow.dsp__diets{padding:0 var(--pad) 12px;flex-wrap:wrap;overflow:visible}
+.itd__h .grow{flex:1}
+.itd__f{align-items:start}
+.tab-p .dsp__list .spcard .spcard__ph{width:60px}
+.tab-p .dsp__list .spcard__n{width:52px;min-height:48px}
+.tab-p .dsp__list .row.spcard{gap:10px;min-height:72px}
+
+/* the Overview (owner, 3 Dec 2026): the site filter as chips across the top; a › beside every figure that opens the species list (A) */
+.ovchips{flex:none}
+/* Diet pages: the page's name, not a menu (owner, 3 Dec 2026); the Dashboard's Quick Options button (design system Add button, tablet
+   pill) opens the Antz Menu above it; the page keeps room under its last row for it */
+.pgsw--static{margin:0;cursor:default;font:inherit}
+.pgsw--static:active{background:none}
+.ov{padding-bottom:96px}
+.ovfab__dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--Tertiary);box-shadow:0 0 0 2px var(--white)}
+/* Quick Options (owner, 3 Dec 2026, picked A · Popup): the page dims, a card of tiles grows out of the button, the button turns into
+   Close; closing folds everything back into the button */
+.qo-src{visibility:hidden}
+.qo-scrim{position:absolute;inset:0;z-index:55;background:var(--scrim);animation:fadeIn .2s ease}
+.qo{position:absolute;z-index:56}
+.qo__btn{z-index:57}
+.qo__btn .az-i{animation:qoSpin .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes qoSpin{from{transform:rotate(-90deg) scale(.6);opacity:0}}
+.qo__ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--white);color:var(--OnPrimaryContainer)}
+.qo__n{min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--Tertiary);color:var(--white);font:600 13px/24px var(--font);text-align:center}
+/* A · Popup: a white card (corner 24, padding 12) holding page-colour tiles (corner 12), two by two */
+.qo--card{width:400px;max-width:calc(100% - 48px);background:var(--white);border-radius:24px;padding:12px;box-shadow:0 20px 56px rgba(31,65,91,.28);
+  transform-origin:100% 100%;animation:qoIn .32s cubic-bezier(.2,.9,.3,1.05)}
+@keyframes qoIn{from{opacity:0;transform:translateY(24px) scale(.5)}}
+.qo__t{font:500 20px/28px var(--font);color:var(--OnSurfaceVariant);padding:8px 8px 12px}
+.qo__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qo__tile{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:112px;padding:14px;border-radius:12px;background:var(--Background);
+  animation:rise .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(80ms + var(--i) * 35ms);transition:transform .12s ease}
+.qo__tile:active{transform:scale(.97)}
+.qo__tile b{font:var(--t-minor-medium);line-height:20px;color:var(--OnSurfaceVariant)}
+.qo__tile .qo__n{position:absolute;top:14px;right:14px}
+#pop.qo-out .qo-scrim{animation:fadeOut .17s ease forwards}
+#pop.qo-out .qo--card{animation:qoOut .17s ease-in forwards}
+#pop.qo-out .qo__btn .az-i{animation:none}
+@keyframes qoOut{to{opacity:0;transform:translateY(24px) scale(.5)}}
+/* ================= the Diet Dashboard, versions A and B (owner, 3 Dec 2026: "still not good looking visually"): the design system's
+   Stat tile, Insight list, Share of a whole, Bar list and the Dashboard card's dark feature, on white panels (corners 24 = the
+   8-corner icon tiles + 16 padding) with no grey boxes inside them ================= */
+.ov--a{gap:16px}
+.dbp{padding:16px;gap:16px}
+.dbp .ovp__h{padding:0;min-height:28px}
+.dbp__b{flex:1;display:flex;flex-direction:column;gap:20px;min-height:0}
+.dbrow{align-items:stretch}
+/* A · Stat tiles: white, the tone's icon box, tablet number 28; each opens the species list (›) */
+.dbstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dbstat{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;padding:16px 16px 16px 20px;border-radius:24px;background:var(--white);transition:transform .12s ease}
+.dbstat:active{transform:scale(.98)}
+.dbstat .az-stat__txt{gap:4px}
+.dbstat .az-stat__value{font:600 32px/40px var(--font);color:var(--neutralPrimary)}
+.dbstat .az-stat__label{display:inline-flex;align-items:center;gap:2px;font:var(--t-body-medium);color:var(--OnSurfaceVariant);white-space:nowrap}
+.dbstat .az-stat__label .az-i{color:var(--neutralSecondary)}
+.dbstat .az-stat__icon{border-radius:var(--r-8)}
+.tab-p .dbstat{padding:14px 12px 14px 16px}
+.tab-p .dbstat .az-stat__icon{width:36px;height:36px}
+.tab-p .dbstat .az-stat__value{font-size:28px;line-height:36px}
+/* the certification progress: track 8 tall on the page colour, Antz green fill */
+.dbprog{display:flex;flex-direction:column;gap:8px}
+.dbprog__l{display:flex;justify-content:space-between;align-items:baseline;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.dbprog__l b{font:600 16px/20px var(--font);color:var(--OnSurfaceVariant)}
+.dbprog__tr{height:8px;border-radius:4px;background:var(--Background);overflow:hidden}
+.dbprog__tr i{display:block;height:100%;border-radius:4px;background:var(--Primary)}
+/* Insight list: a 40 tile (corners 8) tinted per row, 16 medium title, 14 grey sub, 34 semibold count; rows spread over the panel */
+.dbbars__l > .az-i{color:var(--neutralSecondary);flex:none}
+/* Share of a whole (By Class): icon, name with "x of y certified", the three-part bar, the percent */
+.dblg .ovlg{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.dblg .lg{margin-right:0}
+/* Bar list (By Site): name and count over an 8-tall track (black at 5%), the site blue fill; two columns when there are more than six */
+.dbbars{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.dbbars--2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.dbbars__r{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-width:0;transition:transform .12s ease}
+.dbbars__r:active{transform:scale(.98)}
+.dbbars__l{display:flex;align-items:center;gap:8px;min-width:0}
+.dbbars__l > span{flex:1;min-width:0;font:var(--t-body-regular);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbbars__l > b{font:600 14px/20px var(--font);color:#1F415B}
+.dbbars__tr{height:8px;border-radius:4px;background:rgba(0,0,0,.05);overflow:hidden}
+.dbbars__tr i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0090B3,#4FCBEA)}
+/* B · the Dashboard card's dark feature: OnPrimaryContainer, white title and figures; the bar and the three figures open the list */
+/* Recent Changes: a photo with a white background takes the page colour, so every photo reads as the same framed square */
+
+/* the Dashboard's spacing (owner, 3 Dec 2026: "Dashboard needs improvements like spacing, show me properly"):
+   one gutter of 16 between every card, across and down (chips, tiles, panels, sections); inside every panel 16 padding, 16 under the
+   title, rows 48 tall 12 apart; the two panels side by side open with a top line of the same height (the legend | the progress), so their
+   rows line up and neither leaves a gap under its last row; table text starts 16 in, as the rest of the panel's content */
+.ov--a{gap:16px}
+.dbstats{gap:16px}
+.dbstat{padding:16px;border-radius:24px;align-items:center}
+.dbstat .az-stat__txt{gap:4px}
+.dbstat .az-stat__value{font:600 28px/36px var(--font)}
+.dbstat .az-stat__icon{width:44px;height:44px}
+.tab-p .dbstat{padding:16px 12px 16px 16px}
+.tab-p .dbstat .az-stat__value{font-size:28px;line-height:36px}
+.tab-p .dbstat .az-stat__icon{width:40px;height:40px}
+.dbp{padding:16px;gap:16px}
+.dbp .ovp__h{padding:0;min-height:28px;gap:8px}
+.dbp .ovp__h > .ovlink{margin:-8px -8px -8px auto}
+.dbp__b{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:flex-start}
+.dbtop{height:36px;flex:none}
+.dbtop.dblg{display:flex;align-items:center;gap:16px}
+.dbtop.dbprog{justify-content:center;gap:8px}
+.dbbars{gap:16px}
+.dbbars--2{gap:16px 32px}
+/* ---------- the Dashboard's sections, versions (owner, 3 Dec 2026: "these sections need improvement") ----------
+   one figure size on both panels (24), a line and its sub-line 4 apart, rows 56 tall and 8 apart so the two panels' rows line up */
+.dbrs{display:flex;flex-direction:column;gap:8px}
+.dbr{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:56px;min-width:0;transition:transform .12s ease}
+.dbr:active{transform:scale(.98)}
+.dbr__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dbr__t b{font:var(--t-minor-medium);line-height:22px;color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbr__t > span{font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbr__t .bar{height:6px;margin:0}
+.dbr > strong{min-width:48px;text-align:right;font:600 24px/32px var(--font);color:var(--OnSurfaceVariant)}
+.dbr > .az-i{flex:none;color:var(--neutralSecondary)}
+/* B · plain rows: no icon boxes; a hairline between rows; By Class's bar runs the row's full width under it */
+.dbrs{gap:0}
+.dbr--plain{flex-wrap:wrap;row-gap:8px;padding:10px 0;min-height:64px;border-top:1px solid rgba(31,81,91,.08)}
+.dbrs > .dbr--plain:first-child{border-top:0}
+.dbr__bar{flex:0 0 100%}
+.dbr__bar .bar{height:6px;margin:0}
+/* Recent Changes A · Change column: the species with its diet under it; what changed gets its own column, up to two lines */
+/* Recent Changes B · List: what changed leads (16 medium, up to two lines), the diet · species under it; status over the time at the right */
+.dbfeed{display:flex;flex-direction:column}
+.dbfeed__r{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 0;min-width:0;border-top:1px solid rgba(31,81,91,.08)}
+.dbfeed__r:first-child{border-top:0;padding-top:4px}
+.dbfeed__r:active{background:rgba(31,81,91,.03)}
+.dbfeed__r .thumb48{width:48px;height:48px;background:var(--Background)}
+.dbfeed__r .thumb48 img{mix-blend-mode:multiply}
+.dbfeed__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dbfeed__t b{font:var(--t-minor-medium);line-height:22px;color:var(--OnSurfaceVariant);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dbfeed__t > span{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbfeed__m{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dbfeed__m time{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap}
+.dbfeed__m .az-pill{font:var(--t-body-medium);white-space:nowrap}
+.dbfeed__r > .az-i{flex:none;color:var(--neutralSecondary)}
+/* Current table: the diet and its change 4 apart (they touched) */
+/* rows the same height on both panels, so they line up: A 60 (By Class: title, bar, sub-line), B 76 (the bar under the row) */
+.dbrs .dbr--plain{min-height:76px;padding:8px 0}
+/* the band's note: its own line under the band header, a tap edits it (owner, 3 Dec 2026) */
+.bandnote{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:8px;width:100%;padding:10px 12px;background:#FFFBE6;border-bottom:1px solid rgba(31,81,91,.08);font:var(--t-body-regular);color:var(--OnSurfaceVariant);cursor:pointer}
+.bandnote > span{flex:1;min-width:0;white-space:pre-wrap}
+.bandnote > .az-i{flex:none;color:var(--moderateSecondary)}
+.bandnote > .az-i:last-child{color:var(--neutralSecondary)}
+.bandnote--ro{cursor:default}
+/* a copied band flashes once as it comes in */
+.cfband--new{animation:lnin 1.4s ease}
+/* Add Item A: each food's alternatives and note under its fields */
+.itd__alts{display:flex;flex-direction:column;gap:12px}
+.itd__alt{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:var(--r-8);background:var(--Background)}
+.itd__alth{display:flex;align-items:center;gap:8px}
+.itd__alth b{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.itd__alth .grow{flex:1}
+.itd__alth .az-iconbtn{margin:-8px -8px -8px 0}
+.itd__af{display:grid;grid-template-columns:1.4fr 1.1fr 1fr 1fr;gap:16px;align-items:start}
+.tab-p .itd__af{grid-template-columns:1fr 1fr}
+.itd__alt .ddf,.itd__alt .cfqty{background:var(--white)}
+.itd__more{margin:0}
+/* Add Items, simplified (owner, 3 Dec 2026: "too much scroll"): one row of fields per food (Daily Amount · Prep · Cut · Feeding Days;
+   a mix or recipe: Daily Amount · Feeding Days); + Alternative and + Note in the food's title line; an alternative is one row with its × */
+.itd{gap:12px;padding:12px 16px 16px}
+.itd__h{min-height:40px}
+.itd__acts{display:flex;align-items:center;gap:16px;margin-right:4px}
+.itd__acts .linkbtn{display:inline-flex;align-items:center;gap:2px;padding:0;white-space:nowrap}
+.itd__f,.tab-p .itd__f{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.itd__f--mix,.tab-p .itd__f--mix{grid-template-columns:repeat(2,minmax(0,1fr))}
+.itd .az-field{gap:6px}
+.ddf--bad{box-shadow:inset 0 0 0 1px var(--Error)}
+.itd__alt{padding:12px;gap:8px}
+.itd__af,.tab-p .itd__af{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px;gap:12px;align-items:end}
+.itd__af > [data-altx]{align-self:end;margin-bottom:4px}
+.itd__alt:has(.itd__af > :nth-child(3):last-child) .itd__af{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px}
+/* Add Items as an accordion (owner, 3 Dec 2026): one food open, the rest one line each; everything chosen in place (no step over the
+   form): the unit by the amount, Prep and Cut as chips, Feeding Days as the web's Weekly | Every few days | Monthly */
+.itd--closed{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r-12);background:var(--white);transition:transform .12s ease}
+.itd--closed:active{transform:scale(.99)}
+.itd--closed > .az-i{flex:none;color:var(--neutralSecondary)}
+.itd__st{flex:none;color:var(--Primary);display:grid;place-items:center}
+.itd__st--bad{color:var(--Error)}
+.itd__sum{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.itd__sum > b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+.itd__sum > span{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itd__sum > span.itd__bad{color:var(--Error)}
+.itd__sum .tag{margin-left:6px}
+.itd--open{box-shadow:0 0 0 2px var(--Primary)}
+.itd__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px 24px;align-items:start}
+.tab-p .itd__grid{grid-template-columns:minmax(0,1fr)}
+.itd__col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.itd__amt{display:flex;align-items:center;gap:12px}
+.itd__amt .cfqty{width:140px;flex:none}
+.itd__unit{width:auto!important;flex:none}
+.itd__unit button{min-width:52px}
+.itd__u{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.itd__chips{gap:8px}
+.itd__chips .az-chip{height:36px}
+.itd__days{gap:10px}
+.itd__cad{width:100%}
+.itd__now{font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.itd__pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:start}
+.itd__pair .cfqty{width:100%}
+.itd__days .nextline{font:var(--t-body-regular);color:var(--neutralSecondary)}
+.itd__foot{display:flex;justify-content:flex-end;padding-top:4px}
+.itd__foot .az-btn{width:auto;gap:6px}
+.itd__af,.tab-p .itd__af{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px}
+.itd__altpc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px}
+.tab-p .itd__altpc{grid-template-columns:minmax(0,1fr)}
+.itds{gap:8px}
+
+/* Add Items: Daily Amount · Prep · Cut on one line (dropdowns whose list opens at the field), Feeding Days under them (owner, 3 Dec 2026) */
+.itd__f,.tab-p .itd__f{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.itd__f--mix,.tab-p .itd__f--mix{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.itd .cfqty{width:100%}
+.itd__af,.tab-p .itd__af{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)) 40px}
+.itd__alt:has(.itd__af > :nth-child(3):last-child) .itd__af{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px}
+/* the dropdown list at the field: the Antz Menu look, scrolls when long, the picked option ticked */
+.menu--sel{overflow-y:auto;padding:4px 0}
+.menu--sel a{justify-content:space-between;gap:12px;min-height:44px}
+.menu--sel a[aria-selected="true"]{font-weight:600;color:var(--OnSurface)}
+.menu--sel a .az-i{color:var(--Primary);flex:none}
+
+/* ---------- Feeding Days (owner, 3 Dec 2026: mockup B, "give some background colour"; Every day / Weekdays / Weekend removed) ----------
+   one page-colour panel: "Feeding Days" and the switch on one line, then the week as seven white tiles (teal when fed).
+   Corners concentric: the panel's 20 = the tiles' and the track's 8 + its 12 padding. No outline on the tiles (choice tiles). */
+.fdays{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:20px;background:var(--Background)}
+.fdays__h{display:flex;align-items:center;gap:12px;min-width:0}
+.fdays__t{flex:none;padding-left:4px;font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+/* the design system's Segmented control on a white track: 45 tall, padding 4, corners 8, segments 5, chosen Antz green + white semibold */
+.fdays__seg.az-segment{flex:0 1 420px;margin-left:auto;box-sizing:border-box;height:45px;padding:4px;gap:4px;border-radius:var(--r-8);background:var(--white)}
+.fdays__seg.az-segment button{display:grid;place-items:center;padding:0 10px;border-radius:5px;font:var(--t-body-medium)}
+.fdays__seg.az-segment button[aria-selected="true"]{color:var(--white);font:var(--t-body-title)}
+.fdays__seg.az-segment .hl{border-radius:5px}
+.fdays__d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.fdays__day{all:unset;box-sizing:border-box;cursor:pointer;height:44px;border-radius:var(--r-8);background:var(--white);display:grid;place-items:center;text-align:center;font:var(--t-body-medium);color:var(--OnSurfaceVariant);transition:background .15s,color .15s}
+.fdays__day[aria-pressed="true"]{background:var(--OnPrimaryContainer);color:var(--white);font:var(--t-body-title)}
+.fdays__day:focus-visible{outline:2px solid var(--Primary);outline-offset:2px}
+.fdays__last{flex:none;height:var(--field-h);padding:0 16px}
+.fdays .az-field{margin:0;gap:6px}
+.fdays .cfqty,.fdays .ddf{background:var(--white)}
+.fdays .itd__pair{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.fdays .itd__amt .cfqty{width:120px}
+/* the food's type and group sit under its name (owner, 3 Dec 2026: "Show under Papaya") */
+.itd__name{display:flex;flex-direction:column;gap:4px;min-width:0}
+.itd__nm{display:flex;align-items:center;gap:6px;min-width:0}
+.itd__h .itd__name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- letters cut off (owner, 3 Dec 2026: "some fonts has cutting") ----------
+   The design system's type tokens set line-height 1, so one-line text that hides its overflow (for the "…") clipped the tails of
+   g, y, p ("No amount yet · Every day", "Vegetables", "Chopped"). Room above and below inside (padding), the same taken back
+   outside (margin): nothing moves, nothing is cut. */
+:is(.az-topbar__title,.az-reqhead__title,.az-toast__msg,.az-animal__d > span,.col__title,.row__t b,.row__t span,.mini span,.az-topswitch span:not(.az-i),.pgsw__t,.backlbl span,.ddf span,.pkrow small,.frow__v,.esum__t span,.ddf--compact span,.pdfrow__t b,.pdfpage__h b,.shc__t b,.itd__h small,.pastebar__t,.dbbars__l > span,.dbfeed__t > span,.itd__sum > span){padding-block:.2em;margin-block:-.2em}
