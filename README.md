@@ -1,5 +1,15 @@
 # Antz Diet Module
 
+This repo holds two Antz prototypes, one per branch:
+
+| Branch | Holds | Live |
+|---|---|---|
+| [`main`](https://github.com/naveen-lset/Diet_Module/tree/main) | **Diet Request & View**: viewing diets (Diet module) and raising and approving diet requests (Help Desk), phone and iPad, as released | https://antz-diet-module.pages.dev |
+| [`Diet_Request_View`](https://github.com/naveen-lset/Diet_Module/tree/Diet_Request_View) | Diet Request & View: the next work, merged into `main` when a release is approved | |
+| [`Diet_creations`](https://github.com/naveen-lset/Diet_Module/tree/Diet_creations/diet-module-v2) | **Diet v2 iPad**: creating and managing diets, and the Kitchen module, in the folder `diet-module-v2/` | https://antz-diet-v2-ipad.pages.dev |
+
+The rest of this README is about Diet Request & View. Diet v2 has its own README in `diet-module-v2/` on `Diet_creations`.
+
 Phone and iPad prototype of the Antz **Diet** module and the **Help Desk** diet requests, opened from the Antz Home (Modules › Diet, Modules › Help Desk).
 
 **Live:** https://antz-diet-module.pages.dev
@@ -143,18 +153,19 @@ The controls above the device frame (Frame · Viewing as · Home · Reset demo d
 
 | Branch | Holds |
 |---|---|
-| `main` | Stable code: what is live on Cloudflare. Only merged into, never committed to directly. |
-| `develop` | Ongoing work. Feature branches start here and merge back here. |
-| `feature/<short-name>` | One change each, e.g. `feature/diet-filters`. Fixes use `fix/<short-name>`. |
+| `main` | Diet Request & View, stable: what is live on Cloudflare. Only merged into, never committed to directly. |
+| `Diet_Request_View` | Diet Request & View, ongoing work. Feature branches start here and merge back here. |
+| `Diet_creations` | The Diet v2 iPad prototype (Diet creation + Kitchen) in `diet-module-v2/`, built on `main`. |
+| `feature/<short-name>` | One change each, e.g. `feature/diet-filters`; fixes use `fix/<short-name>`. Deleted once merged. |
 
 ```bash
-git checkout develop && git pull
+git checkout Diet_Request_View && git pull
 git checkout -b feature/diet-filters
 # ...work and commit...
 git push -u origin feature/diet-filters
 ```
 
-Open a pull request from `feature/diet-filters` into `develop`. When a round is approved, open a pull request from `develop` into `main`, merge it, and deploy from `main`.
+Open a pull request from `feature/diet-filters` into `Diet_Request_View`. When a round is approved, open a pull request from `Diet_Request_View` into `main`, merge it, and deploy from `main`.
 
 ## Deploy
 
