@@ -3,7 +3,6 @@
 // the request page follows the Figma Request Module (25 Sep 2025).
 
 /* ---------- the diet parts ---------- */
-const reqLowStock = r => r.approver === S.user && isOpen(r) ? shortOf(r).map(x => `<div class="az-warnline">${I('warning', 18)}<span class="grow"><b>${esc(x.item.name)} is low.</b> ${x.have <= 0 ? 'None' : 'Only ' + stockText(x.item)} in stock; the kitchen needs ${x.need} a day.</span><button class="lnk" onclick="delaySheet('${r.id}')">Delay</button></div>`).join('') : '';
 /* what a diet request changes, as the Kitchen table: [title, html] (a food change shows as Food | Was | Now in its row instead) */
 function reqLines(r) {
   const many = r.kind === 'items' && r.base === 'many', fresh = r.kind === 'new' ? { meals: applyChanges(r.base && diet(r.base) ? diet(r.base).meals : [], r.changes || []) } : null;
@@ -23,4 +22,4 @@ function reqDietNow(r, bare = false) {
   return bare ? links : `<div class="rsec"><div class="rsec__r">${I('restaurant')}<span class="t"><span>${now.length > 1 ? 'Diets Now' : 'Diet Now'}</span>${links}</span></div></div>`;
 }
 /* attachments as tiles with a tinted preview (Hub Help Desk) */
-const fileTiles = fs => `<div class="ftiles">${fs.map(f => `<button class="ftile ftile--${f.kind}" onclick="toast('Opens ${esc(f.name)}')"><span class="ftile__p">${I(f.kind === 'image' ? 'image' : f.kind === 'audio' ? 'graphic_eq' : f.kind === 'pdf' ? 'picture_as_pdf' : 'description', 32)}</span><b>${esc(f.name)}</b><small>${esc(f.size || '')}</small></button>`).join('')}</div>`;
+const fileTiles = fs => `<div class="ftiles">${fs.map(f => `<button class="ftile ftile--${f.kind}" onclick="toast('Opens ${esc(f.name)}')"><span class="ftile__p">${fileIc(f.kind, 32)}</span><b>${esc(f.name)}</b><small>${esc(f.size || '')}</small></button>`).join('')}</div>`;

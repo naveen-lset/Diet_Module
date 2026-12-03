@@ -65,6 +65,28 @@ function approvalsRow() {
    - updated: a request approved in the last week changed this diet; the lines it changed are marked in the table;
    - on the way: a request waiting for the Dietician, an approved change that starts later, or an approved request in words for the kitchen. */
 const CHANGE_DAYS = 7;
+/* (owner, 1 Dec 2026: "request approved, acknowledged, all done: in that entity it has to show Diet Changed") while an updated request runs:
+   reqMade — the time-bound diet the request made; reqOver — the usual diet it stands in for at that place; reqStop — a usual diet whose food
+   a Stop Food request stops on some coming days */
+const reqMade = a => { if (!a || !a.req || ended(a)) return null; const r = by('requests', a.req); return r && isDiet(r) && r.state === 'updated' ? r : null; };
+const reqOver = a => { if (!a || a.req || ended(a)) return null; const m = D.assigns.find(x => x.req && !ended(x) && x.sp === a.sp && within(a, x) && (r => !!r && r.state === 'updated' && r.base === a.diet)(by('requests', x.req))); return m ? { r: by('requests', m.req), m } : null; };
+const reqStop = a => !a || ended(a) ? null : D.requests.find(r => isDiet(r) && r.state === 'updated' && r.kind === 'skip' && r.base === a.diet && targetsOf(r).some(t => within(a, t)) && reqDates(r).some(x => x >= TODAY)) || null;
+/* the lines a request changed, marked in the table for as long as its diet runs (not only the first week) */
+const reqMarks = a => { const r = reqMade(a), h = r && D.history.find(x => x.req === r.id && x.diet === a.diet && (x.lines || []).length); return h ? { h, r } : null; };
+/* the Diet Changed strip on top of Overview: what changed, from which request, for which days, and what comes after; fromReq: opened from that
+   request (no link back to it) */
+function dietChangedStrip(a, fromReq = null) {
+  const r = reqMade(a), o = r ? null : reqOver(a), st = r || o ? null : reqStop(a), x = r || (o && o.r) || st;
+  if (!x) return '';
+  const up = lastEv(x, 'updated'), who = `Approved by ${youName(x.approver)} and ${youName(x.approver2)}${up ? ` · updated by ${youName(up.by)}` : ''}`;
+  const link = x.id === fromReq || !visibleTo(x, me()) ? `<span class="dcs__id">${esc(x.id)}</span>` : `<a class="lnk" href="#/requests/${x.id}">${esc(x.id)}${I('chevron_right', 18)}</a>`;
+  const base = x.base && diet(x.base) ? diet(x.base).name : 'the usual diet';
+  const [title, what, when] = r ? ['Diet Changed', esc(x.title), `${fmtDay(a.start)} – ${fmtDayY(a.end)} · then ${esc(base)} again`]
+    : o ? [`Diet Changed For ${esc(targetName(o.m))}`, `${esc(diet(o.m.diet).name)} instead of this diet`, `${fmtDay(o.m.start)} – ${fmtDayY(o.m.end)} · then this diet again`]
+    : ['Food Stopped', `${x.feeds === 'all' ? 'All feeds' : `The ${x.feeds.map(f => bandText(feed(f))).join(', ')} feed`} · ${esc(targetName(targetsOf(x)[0]))}`, `${esc(cap(datesText(reqDates(x).filter(d => d >= TODAY))))} · then as usual`];
+  const open = o ? `<a class="lnk dcs__open" href="#/diets/${o.m.sp}/${o.m.id}">Open ${esc(diet(o.m.diet).name)}${I('chevron_right', 18)}</a>` : '';
+  return `<section class="dcs">${I(st ? 'block' : 'published_with_changes', 22)}<div class="dcs__b"><div class="dcs__h"><b>${title}</b>${link}</div><p class="dcs__w">${what}</p><p class="dcs__d">${I('date_range', 16)}<span>${when}</span></p><p class="dcs__by">${esc(who)}</p>${open}</div></section>`;
+}
 function dietChanged(d) {
   const h = changesIn({ dietId: d.id }).find(x => x.req && (x.lines || x.follows || x.created || x.skip));
   const r = h && by('requests', h.req), done = r && lastEv(r, 'approved');
@@ -102,7 +124,7 @@ const openReqs = () => D.requests.filter(r => isDiet(r) && visibleTo(r, me()) &&
 const isKitchen = () => onTeam({ dept: 'diet' }, me());
 const kitTodoN = () => D.requests.filter(r => kitchenTodo(r) && visibleTo(r, me())).length;
 const recentlyChanged = id => D.history.some(h => h.diet === id && h.at.slice(0, 10) >= addDays(TODAY, -7) && (h.lines || []).length);
-const dietTabs = cur => `<div class="az-tabs" role="tablist">${thumb(true)}${(isKitchen() ? [['requests', 'To Update'], ['diets', 'Diets']] : [['species', 'Species Wise'], ['diets', 'Diet Wise'], ['requests', 'Requests']]).map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${cur === k}" onclick="homeTab('${k}')">${l}${k === 'requests' && (isKitchen() ? kitTodoN() : openReqs()) ? `<span class="tabn">${isKitchen() ? kitTodoN() : openReqs()}</span>` : ''}</button>`).join('')}</div>`;
+const dietTabs = cur => `<div class="az-tabs" role="tablist">${thumb(true)}${(isKitchen() ? [['requests', 'Kitchen Requests'], ['diets', 'Diets']] : [['species', 'Species Wise'], ['diets', 'Diet Wise'], ['requests', 'Requests']]).map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${cur === k}" onclick="homeTab('${k}')">${l}${k === 'requests' && (isKitchen() ? kitTodoN() : openReqs()) ? `<span class="tabn">${isKitchen() ? kitTodoN() : openReqs()}</span>` : ''}</button>`).join('')}</div>`;
 /* switching tabs keeps them pinned if they were, and shows the new list from its start */
 function homeTab(k) {
   if (k === 'requests') { S.land = 'requests'; go('#/requests'); swapFx('.pane--home .list'); return; }
@@ -164,11 +186,11 @@ const lvlOf = sp => { const l = S.lvl[sp] || 'species'; return levelsOf(sp).incl
 /* the species header as the Antz app's species page (owner, 18 Nov): dark, "Species", the name and the scientific name,
    then Population · Sites · Sections · Enclosures big in one box (counted for the site picked). The phone's sheet closes with ×.
    No "Who eats what" line under it (owner, 18 Nov: removed); the level chips follow straight after */
-function spHead(sp, close = '') {
+function spHead(sp, close = '', side = '') {
   const as = spAnimals(sp.id, S.site), n = k => new Set(as.map(a => pathOfAnimal(a)[k])).size;
   const stats = [[as.length, 'Population'], [n('site'), n('site') === 1 ? 'Site' : 'Sites'], [n('section'), n('section') === 1 ? 'Section' : 'Sections'], [n('enclosure'), n('enclosure') === 1 ? 'Enclosure' : 'Enclosures']];
   /* on Version History the stats step aside, so the versions have the room (owner, 26 Nov 2026) */
-  return `<div class="sphd${S.spView === 'hist' ? ' sphd--min' : ''}">${close ? `<div class="sphd__bar"><button class="az-iconbtn" onclick="${close}" aria-label="Close">${I('close')}</button></div>` : ''}<span class="sphd__k">Species</span><b class="sphd__n">${esc(sp.name)}</b><i class="sphd__s">${esc(sp.sci)}</i>
+  return `<div class="sphd${S.spView === 'hist' ? ' sphd--min' : ''}">${close || side ? `<div class="sphd__bar">${side}${close ? `<button class="az-iconbtn" onclick="${close}" aria-label="Close">${I('close')}</button>` : ''}</div>` : ''}<span class="sphd__k">Species</span><b class="sphd__n">${esc(sp.name)}</b><i class="sphd__s">${esc(sp.sci)}</i>
     <div class="sphd__stats">${stats.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div></div>`;
 }
 /* a species has two tabs (owner, 26 Nov 2026): its Diets, and its Version History (js/versions.js) */
@@ -179,7 +201,7 @@ function speciesParts(spId, cur) {
 }
 function speciesParts0(spId, cur) {
   const l = lvlOf(spId);
-  if (!slotsOf(spId).length) return { chips: '', body: `<div class="empty1"><div>No diet added for ${esc(species(spId).name)}${canRaise(me()) ? `<button class="az-btn empty1__btn" onclick="go('#/new?dept=diet&sp=${spId}&kind=new')">${I('add_circle')}Request A Diet</button>` : ''}</div></div>` };
+  if (!slotsOf(spId).length) return { chips: '', body: `<div class="empty1"><div>No diet added for ${esc(species(spId).name)}</div></div>` };
   /* one line that scrolls sideways (owner, 19 Nov 2026: "make it horizontal scroll") */
   const chips = `<div class="az-chips az-chips--lvl" role="tablist" aria-label="Level">${levelsOf(spId).map(k => `<button class="az-chip" role="tab" aria-selected="${l === k}" onclick="pickLevel(${spId},'${k}')">${LEVEL[k]} - ${dietCount(spId, k, S.site)}</button>`).join('')}</div>`;
   let body;
@@ -207,7 +229,7 @@ function speciesParts0(spId, cur) {
 /* the iPad's species column */
 function paneSpecies(spId, { cls = '', cur = null } = {}) {
   const sp = species(spId), p = speciesParts(spId, cur);
-  return pane(cls + (spFab(spId) ? ' has-fab' : ''), spHead(sp) + p.chips, `<div class="body">${p.body}</div>`, '', `sp-${spId}`).replace(/<\/section>$/, `${spFab(spId)}</section>`);
+  return pane(cls + (spFab(spId) ? ' has-fab' : ''), spHead(sp, '', sideBtn()) + p.chips, `<div class="body">${p.body}</div>`, '', `sp-${spId}`).replace(/<\/section>$/, `${spFab(spId)}</section>`);
 }
 /* Raise request from a species: the request starts with it, whole species (a species without a diet has its own button) */
 const spFab = spId => canRaise(me()) && !isDietitian() && slotsOf(spId).length && S.spView !== 'hist' ? `<button class="az-fab az-fab--pill dfab" onclick="S.draft=null;go('#/new?dept=diet&sp=${spId}')">${I('add_circle')}<span class="dfab__t">Raise Request</span></button>` : '';
@@ -230,34 +252,27 @@ function certLine(d) {
    in the comments once it is updated and applied; then she certifies it. Anyone else sees who certified it. The Dietitian sees "Certified by
    You" with Edit, which asks for changes again (it is uncertified until she certifies it again). The kitchen does not see this card */
 const isDietitian = () => isApprover(me());
+/* the last change made on the web since the diet was last certified (not by a request): what the Dietitian certifies */
+const webChange = d => D.history.filter(h => h.diet === d.id && h.type === 'edited' && !h.req && (h.lines || []).length && (!d.cert || h.at.slice(0, 10) > d.cert.at)).sort((x, y) => (x.at < y.at ? 1 : -1))[0] || null;
+/* certification as one line (owner, 1 Dec 2026: "I don't want like these. One line explanation"; "remove the Updated by web team concept"):
+   certified — who and when; not certified (the Dietitian only) — what changed on the web, or that it is new, and Certify. The change itself is
+   marked in the diet below (yellow, with what it was), as a request's change is */
 function certCard(d) {
   if (isKitchen()) return '';
   /* (owner, 27 Nov 2026) anyone else sees who certified it, and nothing while it is being certified */
   if (!isDietitian() && !d.cert) return '';
-  const rv = d.review, mine = isDietitian(), made = d.made ? `Set up on the web by ${esc(user(d.made.by).name)} · ${fmtDayY(d.made.at)}` : 'Set up on the web';
-  const cmts = rv && rv.state !== 'done' && rv.comments.length && mine ? `<div class="dcert__cmts">${rv.comments.map(c => `<div class="dcert__c">${avatar(user(c.by).name, '24')}<span class="grow"><b>${youName(c.by)}<small> · ${fmtTime(c.at)} • ${fmtDay(c.at.slice(0, 10))}</small></b><p>${esc(c.text)}</p></span></div>`).join('')}</div>` : '';
-  const btns = (cert = true) => `<div class="dcert__btns"><button class="az-btn az-btn--outline az-btn--compact" onclick="askChangesSheet('${d.id}')">Ask For Changes</button>${cert ? `<button class="az-btn az-btn--compact" onclick="certifyDiet('${d.id}')">${I('verified', 20)}Certify</button>` : ''}</div>`;
-  let ic, tone, t, sub, act = '';
-  if (d.cert) { const me_ = d.cert.by === S.user; ic = 'verified'; tone = 'ok'; t = me_ ? 'Certified by You' : `Certified by ${esc(user(d.cert.by).name)}`; sub = `${esc(user(d.cert.by).title)} · ${fmtDayY(d.cert.at)}`;
-    /* (owner, 27 Nov 2026) no Edit for the Dietitian: a certified diet just says who certified it */ }
-  else if (rv && rv.state === 'asked') { ic = 'hourglass_top'; tone = 'wait'; t = mine ? 'Changes asked · with the web team' : 'Not certified yet'; sub = mine ? 'They answer here once it is updated and applied' : 'The Dietitian certifies it'; }
-  else if (rv && rv.state === 'updated') { ic = 'mark_chat_unread'; tone = 'wait'; t = mine ? 'Updated by the web team · certify it' : 'Not certified yet'; sub = mine ? 'Check the answer below, then certify or ask again' : 'The Dietitian certifies it'; }
-  else { ic = 'gpp_maybe'; tone = 'wait'; t = mine ? 'New from the web · certify it' : 'Not certified yet'; sub = mine ? made : 'The Dietitian certifies it'; }
-  const showBtns = mine && !d.cert && !(rv && rv.state === 'asked');
-  return `<section class="dcert dcert--${tone}"><div class="dcert__h">${I(ic, 24, true)}<span class="grow"><b>${t}</b><small>${sub}</small></span>${act}</div>${cmts}${showBtns ? btns() : ''}</section>`;
+  if (d.cert) return `<section class="dcert dcert--ok dcert--one">${I('verified', 22, true)}<span class="grow"><b>${d.cert.by === S.user ? 'Certified by You' : `Certified by ${esc(user(d.cert.by).name)}`}</b><small>${esc(user(d.cert.by).title)} · ${fmtDayY(d.cert.at)}</small></span></section>`;
+  const h = webChange(d), line = h ? `${esc(changeSummary(h))}` : 'New diet';
+  const sub = h ? `Changed on the web by ${esc(user(h.by).name)} · ${fmtDay(h.at.slice(0, 10))} · marked below` : `Set up on the web by ${esc(user(d.made.by).name)} · ${fmtDay(d.made.at)}`;
+  return `<section class="dcert dcert--wait dcert--one">${I('gpp_maybe', 22, true)}<span class="grow"><b>${line}</b><small>${sub}</small></span><button class="az-btn az-btn--compact" onclick="certifyDiet('${d.id}')">${I('verified', 20)}Certify</button></section>`;
 }
-function certifyDiet(id) { const d = diet(id); d.cert = { by: S.user, at: TODAY }; if (d.review) d.review.state = 'done'; storeSave(); toast(`Certified · ${d.name}`); render(); }
-let ACH = null;
-function askChangesSheet(id) { ACH = { id, text: '' }; openSheet(() => { const d = diet(ACH.id);
-  return { title: 'Ask For Changes', sub: esc(d.name), bottom: true, form: true,
-    body: `<p class="ach__say">${d.cert ? 'The diet is uncertified until you certify it again. ' : ''}The web team sees your comment, updates the diet and answers here.</p><label class="az-field"><span class="az-label">What has to change <span class="az-req">*</span></span><span class="az-input az-input--text az-textarea"><textarea id="ach-t" rows="4" placeholder="For example, banana 300 g instead of 500 g" oninput="ACH.text=this.value;document.getElementById('ach-go').disabled=ACH.text.trim().length<3">${esc(ACH.text)}</textarea></span></label>`,
-    foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button id="ach-go" class="az-btn" disabled onclick="askChanges()">Send To Web Team</button>` }; }); setTimeout(() => { const t = $('#ach-t'); if (t) t.focus(); }, 30); }
-function askChanges() { const d = diet(ACH.id); d.cert = null; d.review = { state: 'asked', comments: [...((d.review && d.review.state !== 'done' && d.review.comments) || []), { by: S.user, at: nowStamp(), text: ACH.text.trim() }] }; storeSave(); closeAll(); toast('Sent to the web team'); render(); }
-/* the web team's answer, from the prototype controls (they work on the web) */
-function webReply() { const d = D.diets.find(x => x.review && x.review.state === 'asked'); if (!d) return toast('No diet is waiting on the web team');
-  d.review.comments.push({ by: 'u-narendra', at: nowStamp(), text: 'Updated and applied on the web. Please check and certify.' }); d.review.state = 'updated'; storeSave(); toast(`Web team answered · ${d.name}`); render(); }
+function certifyDiet(id) { const d = diet(id); d.cert = { by: S.user, at: TODAY }; storeSave(); toast(`Certified · ${d.name}`); render(); }
+/* the web change, marked in the table for the Dietitian until she certifies it */
+const webMarks = d => !d.cert && isDietitian() ? (h => h ? { h } : null)(webChange(d)) : null;
 
-/* the three notes (owner, 27 Nov 2026): a Notes icon in the Diet Details top bar opens them in a bottom sheet; nothing under the table */
+/* the three notes (owner, 27 Nov 2026): a Notes icon in the Diet Details top bar opened them in a bottom sheet.
+   (owner, 1 Dec 2026: "Kitchen, keeper and site notes have to come under Overview, after the diet plan") they sit under the table now */
+const dietNotes = d => hasNotes(d) ? `<p class="secttl">Notes</p><div class="nsheet dnotes">${NOTE_KINDS.filter(([k]) => d[k]).map(([k, l, ic]) => `<div class="nsheet__r${k === 'remark' ? ' nsheet__r--remark' : ''}">${I(ic, 20)}<span><b>${k === 'site' ? 'Site Note · For The Keepers' : l}</b><p>${esc(d[k])}</p></span></div>`).join('')}</div>` : '';
 const NOTE_KINDS = [['note', 'Kitchen Note', 'soup_kitchen'], ['site', 'Site Note', 'location_on'], ['remark', 'Remark', 'campaign']];
 const hasNotes = d => NOTE_KINDS.some(([k]) => d[k]);
 function notesSheet(id) { openSheet(() => { const d = diet(id);
@@ -336,25 +351,27 @@ function doodleSvg() {
 }
 /* Diet Details in tabs (owner, 2 Nov): what to feed; what it gives; where it is used; what happened to it */
 const DTABS = [['ov', 'Overview'], ['nu', 'Nutrition'], ['ap', 'Applied To'], ['hi', 'History']];
-function paneDiet(asgId, { cls = '', back = '', wide = isTab() } = {}) {
+function paneDiet(asgId, { cls = '', back = '', wide = isTab(), fromReq = null } = {}) {
   const a = by('assigns', asgId);
   if (!a) return pane(cls, '', empty1('Diet not found', '', 'seal'));
   const d = diet(a.diet), [tone, state] = dietStatus(a), when = !ended(a) && !a.group ? slotWhen(a) : '';
   if (S.dTabFor !== asgId) { S.dTab = 'ov'; S.dTabFor = asgId; }
   /* Back returns to the screen the diet was opened from; `back` is where to go when there is none (a link, a reload) */
   const lead = back ? `<button class="az-iconbtn" onclick="goBack('${back}')" aria-label="Back">${I('arrow_back')}</button>` : '';
-  const head = `<div class="dhead dhead--doodle">${doodleSvg()}<div class="dhead__bar">${lead}<b>Diet Details</b>${iconBtn('picture_as_pdf', 'Diet PDF', `dietPdf('${a.id}')`)}${hasNotes(d) ? iconBtn('sticky_note_2', 'Notes', `notesSheet('${d.id}')`) : ''}${iconBtn('info', 'Diet Info', `dietInfoSheet('${a.id}')`)}</div>
+  const pdfBtn = `<button class="az-iconbtn" onclick="dietPdf('${a.id}')" aria-label="Diet PDF" title="Diet PDF">${PDF_IC(22)}</button>`;
+  const head = `<div class="dhead dhead--doodle">${doodleSvg()}<div class="dhead__bar">${sideBtn()}${lead}<b>Diet Details</b>${pdfBtn}${iconBtn('info', 'Diet Info', `dietInfoSheet('${a.id}')`)}</div>
     <div class="dhead__card"><span class="davatar">${I('restaurant')}</span><span class="dhead__t"><span class="dhead__name">${esc(d.name)}</span><span class="dhead__sub">Diet type : <b>${esc(slotKind(a))}${a.group ? ` · ${esc(a.group.label)}` : ''}</b>${when ? ` · ${esc(when)}` : ''}</span>
-    ${statusPill(a) ? `<span class="dhead__tags">${statusPill(a)}</span>` : ''}</span></div></div>`;
+    ${statusPill(a) || reqMade(a) ? `<span class="dhead__tags">${statusPill(a)}${reqMade(a) ? pill('pending', 'Diet Changed') : ''}</span>` : ''}</span></div></div>`;
   const tabs = `<div class="az-tabs dtabs" role="tablist">${thumb(true)}${DTABS.map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${S.dTab === k}" onclick="S.dTab='${k}';render()">${l}</button>`).join('')}</div>`;
   /* the day switch: the design system's segmented control, right above the table it changes and pinned while the table scrolls (audit, 2 Nov) */
   const days = true ? `<div class="dayseg"><div class="az-seg" role="tablist" aria-label="Day">${thumb()}${[[null, 'Full Week'], ...DAYS.map((x, i) => [i, x[0]])].map(([i, l]) => `<span role="tab" tabindex="0" class="${i == null ? 'wide' : ''}" aria-selected="${S.day === i}" aria-label="${i == null ? 'Full Week' : DAYS[i]}" onclick="S.day=${i};render();swapFx('.dtable')" onkeydown="if(event.key==='Enter'){S.day=${i};render();swapFx('.dtable')}">${l}</span>`).join('')}</div></div>` : '';
-  const chg = ended(a) ? null : dietChanged(d), coming = ended(a) ? [] : dietComing(a);
+  const chg = ended(a) ? null : reqMarks(a) || webMarks(d) || dietChanged(d), coming = ended(a) ? [] : dietComing(a);
   const groups = chg && (chg.h.lines || []).length ? markedGroups(d, chg.h, S.day, 'itemSheet') : dietGroups(d, S.day, 'itemSheet');
   /* (owner, 27 Nov 2026) nobody sees request cards on a diet: requests live in Requests; the diet shows only its certification */
-  const cards = certCard(d);
-  const body = S.dTab === 'nu' ? nutriTab(d) : S.dTab === 'ap' ? appliedTo(a) : S.dTab === 'hi' ? historyTab(a, d) : cards + days + `<div class="dtable">${mealTable(groups, wide, S.day == null, { bands: qBands(d) })}</div>`;
-  const fab = S.dTab === 'ov' && canRaise(me()) && !isKitchen() && !isDietitian() && !ended(a) ? `<button class="az-fab az-fab--pill dfab" onclick="raisePick('${a.id}')">${I('add_circle')}<span class="dfab__t">Raise Request</span></button>` : '';
+  const cards = dietChangedStrip(a, fromReq) + certCard(d);
+  const body = S.dTab === 'nu' ? nutriTab(d) : S.dTab === 'ap' ? appliedTo(a) : S.dTab === 'hi' ? historyTab(a, d) : cards + days + `<div class="dtable">${mealTable(groups, wide, S.day == null, { bands: qBands(d) })}</div>` + dietNotes(d);
+  /* (owner, 1 Dec 2026: "the Diet opened from a request, why Raise Request again?") no Raise Request on a diet opened from a request */
+  const fab = !fromReq && S.dTab === 'ov' && canRaise(me()) && !isKitchen() && !isDietitian() && !ended(a) ? `<button class="az-fab az-fab--pill dfab" onclick="raisePick('${a.id}')">${I('add_circle')}<span class="dfab__t">Raise Request</span></button>` : '';
   return pane(cls + (fab ? ' has-fab' : ''), head + tabs, `<div class="body">${body}</div>`, '', `diet-${asgId}`).replace(/<\/section>$/, `${fab}</section>`);
 }
 /* where one diet is applied: every species, level and place it is set on, broad to narrow, each with the animals that eat it there */
@@ -480,7 +497,7 @@ function itemSheet(dietId, f, it) {
   openSheet(() => ({ title: `${esc(x.name)}${x.mix ? MIXTAG : ''}`, sub: `${I('schedule', 16)} ${bandText(feed(f))}`, body: `${qcard}
     <div class="mcard">${x.mix ? `<span class="mcard__k">Ingredients · per animal</span>${ingrChips(x, toBase(l.qty, l.unit))}`
       : `<span class="mcard__k">Preparation · Cut</span><b class="mcard__n">${esc(l.prep || 'As it comes')} · ${esc(l.cut || 'Whole')}</b>`}
-      ${l.cad ? `<span class="mcard__k">Repeats</span><b class="mcard__n">${cadText(l.cad)}</b><span class="mcard__k">Next Feeds</span><span class="nextf">${nextFeeds(l, 3).map(s => `<span>${wday(s)} ${fmtDay(s)}</span>`).join('')}</span>`
+      ${l.note ? `<span class="mcard__k">Note</span><b class="mcard__n">${esc(l.note)}</b>` : ''}${l.cad ? `<span class="mcard__k">Repeats</span><b class="mcard__n">${cadText(l.cad)}</b><span class="mcard__k">Next Feeds</span><span class="nextf">${nextFeeds(l, 3).map(s => `<span>${wday(s)} ${fmtDay(s)}</span>`).join('')}</span>`
         : `<span class="mcard__k">Days</span><b class="mcard__n">${daysText(l.days ?? EVERY_DAY)}</b>`}</div>` }));
 }
 /* ---------- Diet per device ---------- */
@@ -492,7 +509,7 @@ function vDiets(parts) {
   /* View Diet of a version: the phone's own page; on the iPad it takes the species' place on the right, with Back to it */
   if (parts[2] === 'v' && spId) {
     if (isPhone()) return paneVersion(spId, +parts[3], { cls: 'pane--fill', back: `#/diets/${spId}` });
-    return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? null : spId }) + paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` });
+    return oneFab(paneDietHome({ cls: `pane--side ${isLand() ? 'pane--w400' : 'pane--w340'}`, cur: S.land === 'diets' ? null : spId }), paneVersion(spId, +parts[3], { cls: 'pane--fill pane--dcol', back: `#/diets/${spId}` }));
   }
   if (isPhone()) {
     if (asgId) return paneDiet(asgId, { cls: 'pane--fill', back: '#/diets' });
@@ -504,12 +521,21 @@ function vDiets(parts) {
   const first = S.land === 'diets' ? (dietsFor(S.dKind)[0] || {}).sp : (speciesFor(S.spTab)[0] || {}).id, sp = spId || first || D.species[0].id;
   const a = asgId ? by('assigns', asgId) : null;
   if (a && a.sp === sp) S.lvl[sp] = a.level === 'species' || ended(a) ? 'species' : a.level;
+  /* the side toggle (owner, 1 Dec 2026: "collapse and open animation not at all good"): the list stays in the page and slides shut (render
+     puts .side-off on #main; the CSS animates it) */
+  const side = h => h.replace('class="pane ', 'class="pane pane--side ');
   if (S.land === 'diets' && (!spId || a)) {
     const pickd = a || dietsFor(S.dKind)[0] || null;
-    return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null }) + (pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
+    return oneFab(side(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: pickd ? pickd.id : null })), pickd ? paneDiet(pickd.id, { cls: 'pane--fill pane--dcol', wide: isLand() }) : pane('pane--fill', '', empty1('No diet here', '', S.dKind !== 'all' ? 'seal' : 'meerkat'), '', 'dcol-none'));
   }
-  return paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? (a ? a.id : null) : sp })
-    + (a ? paneDiet(a.id, { cls: 'pane--fill pane--dcol', wide: isLand(), back: `#/diets/${sp}` }) : paneSpecies(sp, { cls: 'pane--fill' }));
+  return oneFab(side(paneDietHome({ cls: isLand() ? 'pane--w400' : 'pane--w340', cur: S.land === 'diets' ? (a ? a.id : null) : sp })),
+    a ? paneDiet(a.id, { cls: 'pane--fill pane--dcol', wide: isLand(), back: `#/diets/${sp}` }) : paneSpecies(sp, { cls: 'pane--fill' }));
+}
+/* iPad split (owner, 28 Nov 2026: "why two Raise Request options"): when the right side has its own Raise Request (the species or diet
+   picked, so it comes filled in), the list's New Request goes; where the right side has none, New Request stays */
+function oneFab(home, detail) {
+  if (!/class="az-fab[^"]*\bdfab\b/.test(detail)) return home + detail;
+  return home.replace(/<a class="az-fab az-fab--pill dfab[^"]*" href="#\/new\?dept=diet">[\s\S]*?<\/a><\/section>$/, '</section>').replace(/^<section class="pane has-fab /, '<section class="pane ') + detail;
 }
 /* a change has its own page on the phone (from a diet's history on the iPad it opens in a side sheet) */
 function vHistory(parts) {

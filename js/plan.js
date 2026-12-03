@@ -143,7 +143,13 @@ function plan0(r) {
   const block = m => { if (m && !P.block) P.block = m; };
   if (r.kind === 'new' || r.kind === 'diet') {
     const key = r.kind === 'new' ? '__new0' : r.diet, op = { type: r.kind === 'new' ? 'new' : 'share', diet: key, from: r.kind === 'new' ? r.base || null : null, changes: r.kind === 'new' ? r.changes || [] : [], slots: [], stops: [] };
-    if (key) ts.forEach(t => {
+    /* Suggest New Diet (owner, 1 Dec 2026): like a food change, the plan goes where their diet is set, so the animals that eat it get the new one */
+    const placeOf = t => { if (r.dtype !== 'sugdiet' || !r.base) return t;
+      const e = eatNow([t], TODAY, own).list.find(x => x.diet.id === r.base); if (!e) return t;
+      const S = by('assigns', [...e.slots.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+      return within(S, t) ? t : { sp: S.sp, level: S.level, ref: S.ref ?? null, group: S.group || null }; };
+    if (key) ts.map(placeOf).forEach(t => {
+      if (op.slots.some(x => samePlace(x, t))) return;
       const s = slotAt(t, key, t.group, 0), old = r.how === 'always' ? baseAt(t, t.group) : null;
       if (old && old.diet === key) return block(`${tPlace(t)} already eat ${diet(key).name}`);
       if (old) op.stops.push(old.id); else block(rules(s));
@@ -224,7 +230,7 @@ function applyChanges(meals, cs) {
     const line = { item: c.to, qty: c.qty, unit: c.unit, prep: c.prep || '', cut: c.cut || '', days: c.days ?? EVERY_DAY, cad: c.cad || null };
     if (c.op === 'add') m.items.push(line);
     else if (c.op === 'remove') m.items = m.items.filter(i => i.item !== c.item);
-    else m.items = m.items.map(i => i.item === c.item ? { ...line, ...(i.bq ? { bq: scaleBq(i, line) } : {}) } : i);
+    else m.items = m.items.map(i => i.item === c.item ? { ...line, ...(i.note && c.to === c.item ? { note: i.note } : {}), ...(i.bq ? { bq: scaleBq(i, line) } : {}) } : i);
   });
   return out.filter(m => m.items.length);
 }
@@ -233,7 +239,9 @@ const histLines = (X, cs) => cs.map(c => ({ op: c.op, feed: c.feed, was: c.op ==
 function applyApproval(r, at, doneBy = null) {
   const p = planOf(r), on = at.slice(0, 10), H = { at, by: r.by, approvedBy: r.approver, doneBy, reason: r.reason, remarks: r.text, req: r.id }, tSp = new Set(targetsOf(r).map(t => t.sp)), pre = !!r.applied;
   r.outcome = { lines: p.lines.map(l => ({ ...l, view: '' })), get: p.get.map(a => a.id) };
-  const signs = { cert: { by: r.by, at: on }, kcert: { by: r.approver, at: on } };
+  /* (spec of 30 Nov 2026) a request's diet is certified by the Dietitian who approved it, and by the kitchen person who updated it (not by
+     the requester); older requests kept their old signs */
+  const signs = r.approver2 ? { cert: { by: r.approver, at: on }, kcert: doneBy ? { by: doneBy, at: on } : null } : { cert: { by: r.by, at: on }, kcert: { by: r.approver, at: on } };
   p.ops.forEach(o => {
     if (o.type === 'edit') {
       let X = diet(o.diet); const lines = histLines(X, o.changes);
@@ -245,7 +253,7 @@ function applyApproval(r, at, doneBy = null) {
     if (o.type === 'new' || o.type === 'share') {
       let id = o.diet;
       if (o.type === 'new') { const B = o.from ? diet(o.from) : null; id = 'D-' + (++D.dseq);
-        D.diets.push({ id, name: o.name, sp: o.slots[0].sp, type: o.dtype, made: { by: r.by, at: on }, ...signs, note: r.note || '', site: '', remark: '', reason: r.reason, remarks: r.text, shared: [], meals: applyChanges(B ? B.meals : [], o.changes) }); }
+        D.diets.push({ id, name: o.name, sp: o.slots[0].sp, type: o.dtype, made: { by: r.by, at: on }, ...signs, note: (B && B.note) || r.note || '', site: (B && B.site) || '', remark: (B && B.remark) || '',   /* the notes carry forward, as Kitchen & Diet carries them on edits */ reason: r.reason, remarks: r.text, shared: [], meals: applyChanges(B ? B.meals : [], o.changes) }); }
       o.stops.forEach(sid => { const a = by('assigns', sid); a.stop = addDays(p.day, -1); addHistory({ ...H, type: 'lifecycle', diet: a.diet, sp: a.sp, level: a.level, ref: a.ref, ended: `Replaced by ${diet(id).name}` }); });
       o.slots.forEach(s => {
         if (!pre) D.assigns.push({ ...s, id: 'AS-' + (D.assigns.length + 1), diet: id, req: r.id });

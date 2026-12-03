@@ -18,6 +18,30 @@ function kDelayHtml() {
     foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button class="az-btn"${KD.reason ? '' : ' disabled'} onclick="doAct(KD.id,'kdelay',{until:addDays(TODAY,KD.days),reason:KD.reason,note:KD.note})">Delay</button>` };
 }
 
+/* ---------- Confirm Start Date (spec of 30 Nov 2026; owner, 30 Nov: "Kitchen has to confirm those dates") ----------
+   The requested day is filled in. A later day needs a reason (Sourav's list) and is told to the requester and both approvers; the original
+   diet runs till then and the end date does not move. No new approval is needed.
+   (owner, 30 Nov 2026) no subtitle (request ID, title, species) and no "Ends … · n days" line under Starts On: "Not Required" */
+let KS = null;
+function kSchedSheet(id) { const r = by('requests', id); KS = { id, when: 'asked', date: addDays(kFirstDay(r), 1), reason: null, note: '' }; openSheet(kSchedHtml); }
+function kSchedHtml() {
+  const r = by('requests', KS.id), asked = reqStartAsked(r), end = reqEnd(r), first = kFirstDay(r), gone = first > asked, later = KS.when === 'later', canLater = first < end;
+  /* (30 Nov 2026, proposed) every asked day has gone before the kitchen got it: nothing to confirm */
+  if (end < TODAY) return { title: 'Confirm Start Date', bottom: true,
+    body: empty1('The dates have passed', `Asked for ${fmtDay(asked)} – ${fmtDayY(end)}. The usual diet stays.`),
+    foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button>` };
+  const opt = (v, t, sub) => `<button class="az-option" role="radio" aria-checked="${KS.when === v}" onclick="KS.when='${v}';redrawSheet()"><span>${t}<small>${sub}</small></span>${I(KS.when === v ? 'radio_button_checked' : 'radio_button_unchecked', 24, KS.when === v)}</button>`;
+  /* approved after the asked day: the first choice is today, and it says why by itself */
+  const pick = `<div class="az-field"><span class="az-label">Start Date <span class="az-req">*</span></span>${gone ? opt('asked', 'From Today', `${wday(first)} ${fmtDayY(first)} · asked for ${fmtDay(asked)}, approved after it`) : opt('asked', 'As Requested', `${wday(asked)} ${fmtDayY(asked)}`)}${canLater ? opt('later', 'A Later Date', 'Say which day and why') : ''}</div>`;
+  const day = later ? `<div class="az-field"><span class="az-label">Starts On</span><label class="az-input az-input--select az-date"><span class="grow">${wday(KS.date)} ${fmtDayY(KS.date)}</span>${I('calendar_month', 24)}<input type="date" value="${KS.date}" min="${addDays(first, 1)}" max="${end}" onclick="try{this.showPicker()}catch(e){}" onchange="if(this.value){KS.date=this.value;redrawSheet()}" aria-label="Starts on"></label></div>` : '';
+  const why = later ? `<div class="az-field"><span class="az-label">Why Later <span class="az-req">*</span></span><div class="sg-list">${KDELAY_REASONS.map(([t, ic]) => pkRow(`KS.reason='${t}';redrawSheet()`, pkIc(ic), t, '', undefined, KS.reason === t)).join('')}</div></div>
+    <label class="az-field"><span class="az-label">Note (optional)</span><span class="az-input az-input--text az-textarea"><textarea id="ks-note" rows="2" placeholder="For example, apples come from the Fruit Store on the 3rd" oninput="KS.note=this.value">${esc(KS.note)}</textarea></span></label>` : '';
+  const ok = !later || (KS.reason && KS.date > first && KS.date <= end), date = later ? KS.date : first;
+  return { title: 'Confirm Start Date', bottom: true, form: true, tall: later,
+    body: pick + day + why,
+    foot: `<button class="az-btn az-btn--outline" onclick="closeSheet()">Back</button><button class="az-btn"${ok ? '' : ' disabled'} onclick="doAct(KS.id,'schedule',{date:'${date}',reason:KS.reason,note:KS.note})">${I('event_available')}Confirm ${fmtDay(date)}</button>` };
+}
+
 /* ---------- the bell: what is new for this person ---------- */
 /* the kitchen: diets changed (approved), substitutes OK'd or not; the Dietitian: requests and substitutes waiting for her; the requester:
    what happened to their requests. New since the bell was last opened shows as a count */
@@ -25,6 +49,17 @@ function notesFor(uid) {
   const u = user(uid), out = [], add = (r, at, icon, t, sub) => out.push({ id: r.id, at, icon, t, sub });
   D.requests.filter(r => isDiet(r) && visibleTo(r, u)).forEach(r => r.events.forEach(e => {
     const by_ = youName(e.by), nm = esc(r.title);
+    /* (spec of 30 Nov 2026) the kitchen hears of a request once both approved; the Head Nutritionist once the Dietitian approved; the
+       requester and the approvers of each step after theirs */
+    if (r.approver2) {
+      if (onTeam(r, u) && e.kind === 'approved2') add(r, e.at, 'restaurant', `Approved: ${nm}`, `By ${by_} · acknowledge it`);
+      if (r.approver2 === uid && e.kind === 'approved') add(r, e.at, 'how_to_reg', `To approve: ${nm}`, `Approved by ${by_} (Dietitian)`);
+      if (r.approver === uid && e.by !== uid && e.kind === 'raised') add(r, e.at, 'add_circle', `New request: ${nm}`, `From ${by_}`);
+      if ((r.approver === uid || r.approver2 === uid || ownsReq(r, uid)) && e.by !== uid && ['approved2', 'rejected', 'acked', 'scheduled', 'updated', 'resumed'].includes(e.kind) && !(r.approver2 === uid && e.kind === 'approved2'))
+        add(r, e.at, EVT[e.kind][1], e.kind === 'scheduled' ? `Starts ${fmtDay(e.date)}${e.req && e.req !== e.date ? ` (asked ${fmtDay(e.req)})` : ''}: ${nm}` : e.kind === 'resumed' ? `Usual diet back: ${nm}` : `${EVT[e.kind][0]}: ${nm}`, e.kind === 'resumed' ? 'The end date passed' : e.kind === 'scheduled' && e.reason ? `${esc(e.reason)} · ${by_}` : `By ${by_}`);
+      if (ownsReq(r, uid) && e.by !== uid && e.kind === 'approved') add(r, e.at, 'check', `Approved by the Dietitian: ${nm}`, `By ${by_} · now with ${esc(user(r.approver2).name)}`);
+      return;
+    }
     if (onTeam(r, u)) {
       if (e.kind === 'approved') add(r, e.at, 'restaurant', `Diet changed: ${nm}`, `Approved by ${by_} · update the items`);
       if (e.kind === 'subok') add(r, e.at, 'swap_horiz', `Substitute approved: ${esc(item(e.to).name)}`, `${nm} · update the items`);
@@ -39,6 +74,9 @@ function notesFor(uid) {
     if (ownsReq(r, uid) && e.by !== uid && ['approved', 'rejected', 'completed', 'nostock', 'kdelay'].includes(e.kind))
       add(r, e.at, EVT[e.kind][1], `${e.kind === 'completed' ? 'Updated in the kitchen' : e.kind === 'kdelay' ? `Delayed till ${fmtDay(e.until)}` : e.kind === 'nostock' ? 'Item not in stock' : EVT[e.kind][0]}: ${nm}`, e.kind === 'kdelay' ? `${esc(e.reason)} · ${by_}` : `By ${by_}`);
   }));
+  /* (owner, 1 Dec 2026: "one line explanation, when I click it has to open that Diet Details page") the Dietitian: each diet to certify */
+  if (u.role === 'dietician' && uid === dept('diet').head) D.diets.filter(d => !d.cert).forEach(d => { const a = D.assigns.find(x => x.diet === d.id && !ended(x)); if (!a) return;
+    const h = webChange(d); out.push({ href: `#/diets/${a.sp}/${a.id}`, at: h ? h.at : `${d.made.at}T09:00`, icon: 'gpp_maybe', t: `To certify: ${esc(d.name)}`, sub: h ? `${changeSummary(h)} · ${user(h.by).name}` : 'New diet from the web' }); });
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 const seenKey = () => `seen-${S.user}`;
@@ -48,18 +86,22 @@ function bellSheet() {
   const seen = (S.seen || {})[S.user] || '', list = notesFor(S.user).slice(0, 40);
   S.seen = { ...(S.seen || {}), [S.user]: nowStamp() }; storeSave(); render();
   openSheet(() => ({ title: 'Notifications', bottom: true, tall: true,
-    body: list.length ? `<div class="sg-list">${list.map(n => pkRow(`closeAll();go('#/requests/${n.id}')`, pkIc(n.icon), `${n.at > seen ? '<span class="bell__dot" aria-label="New"></span>' : ''}${n.t}`, `${esc(n.sub)} · ${fmtTime(n.at)} • ${fmtDay(n.at.slice(0, 10))}`, I('chevron_right', 20))).join('')}</div>` : empty1('Nothing new') }));
+    body: list.length ? `<div class="sg-list">${list.map(n => pkRow(`closeAll();go('${n.href || `#/requests/${n.id}`}')`, pkIc(n.icon), `${n.at > seen ? '<span class="bell__dot" aria-label="New"></span>' : ''}${n.t}`, `${esc(n.sub)} · ${fmtTime(n.at)} • ${fmtDay(n.at.slice(0, 10))}`, I('chevron_right', 20))).join('')}</div>` : empty1('Nothing new') }));
 }
 
-/* ---------- the kitchen's To Update tab ---------- */
-/* To Update: approved changes still to make; Delayed: the kitchen put them off till a day (Overdue past it); Done: updated in the kitchen */
+/* the kitchen's requests in a tab (New · Scheduled · Done), most urgent first; the iPad opens the first on the right */
+const K_ST = { todo: ['approved', 'acked', 'subcheck'], late: ['scheduled', 'waitstock'], done: ['updated', 'completed'] };
+const kitchenList = (k = S.kTab || 'todo') => D.requests.filter(r => isDiet(r) && visibleTo(r, me()) && K_ST[k].includes(r.state)).sort((a, b) => (PRIO_RANK[a.prio] - PRIO_RANK[b.prio]) || (lastAt(a) < lastAt(b) ? 1 : -1));
+/* ---------- the kitchen's Kitchen Requests tab ---------- */
+/* (spec of 30 Nov 2026) New: approved, to acknowledge and give a start date; Scheduled: the start date is set, to mark Updated; Done: updated
+   (and completed once the end date passed) */
 function kitchenParts(cur = null) {
   const u = me(), q = S.rQ.trim().toLowerCase(), k = S.kTab || 'todo';
   const mine = r => isDiet(r) && visibleTo(r, u) && (!q || [r.id, r.title, r.text, species(r.sp)?.name].some(x => (x || '').toLowerCase().includes(q)));
-  const todo = D.requests.filter(r => mine(r) && ['approved', 'subcheck'].includes(r.state)), late = D.requests.filter(r => mine(r) && r.state === 'waitstock'), done = D.requests.filter(r => mine(r) && r.state === 'completed');
+  const todo = D.requests.filter(r => mine(r) && ['approved', 'acked', 'subcheck'].includes(r.state)), late = D.requests.filter(r => mine(r) && ['scheduled', 'waitstock'].includes(r.state)), done = D.requests.filter(r => mine(r) && ['updated', 'completed'].includes(r.state));
   const list = (k === 'todo' ? todo : k === 'late' ? late : done).sort((a, b) => (PRIO_RANK[a.prio] - PRIO_RANK[b.prio]) || (lastAt(a) < lastAt(b) ? 1 : -1));
   const search = `<div class="az-searchrow"><label class="az-search">${I('search', 20)}<input id="hd-q" placeholder="Search request, diet or ID" value="${esc(S.rQ)}" oninput="S.rQ=this.value;render()" aria-label="Search requests"></label></div>`;
-  const seg = `<div class="ltoggle"><div class="az-segment az-segment--sm" role="tablist" aria-label="Kitchen">${thumb()}${[['todo', `To Update - ${todo.length}`], ['late', `Delayed - ${late.length}`], ['done', `Done - ${done.length}`]].map(([v, l]) => `<button role="tab" aria-selected="${k === v}" onclick="S.kTab='${v}';render();swapFx('.pane .list')">${l}</button>`).join('')}</div></div>`;
-  const body = `<div class="body">${seg}<p class="az-countline lcount">${countText(list.length, 'request')}</p>${list.length ? `<div class="list list--16 hdlist">${list.map(r => hdCard(r, cur === r.id)).join('')}</div>` : empty1(k === 'todo' ? 'Nothing to update in the kitchen' : k === 'late' ? 'Nothing delayed' : 'Nothing updated yet')}</div>`;
+  const seg = `<div class="ltoggle"><div class="az-segment az-segment--sm" role="tablist" aria-label="Kitchen">${thumb()}${[['todo', `New - ${todo.length}`], ['late', `Scheduled - ${late.length}`], ['done', `Done - ${done.length}`]].map(([v, l]) => `<button role="tab" aria-selected="${k === v}" onclick="S.kTab='${v}';render();swapFx('.pane .list')">${l}</button>`).join('')}</div></div>`;
+  const body = `<div class="body">${seg}<p class="az-countline lcount">${countText(list.length, 'request')}</p>${list.length ? `<div class="list list--16 hdlist">${list.map(r => hdCard(r, cur === r.id)).join('')}</div>` : empty1(k === 'todo' ? 'No new approved requests' : k === 'late' ? 'Nothing scheduled' : 'Nothing updated yet')}</div>`;
   return { search, body };
 }

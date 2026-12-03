@@ -11,7 +11,8 @@ function applyPick(cb, cur = null, lv = null) {
   APK = { cb, sp: null, site: null, sec: null, enc: null, an: null, open: null, q: '', sq: '' };
   if (cur) { APK.sp = cur.sp; if (cur.level !== 'species') { const p = pathOf(cur); APK.site = p.site ?? null; APK.sec = cur.level === 'site' ? null : p.section ?? null; APK.enc = ['enclosure', 'animal'].includes(cur.level) ? p.enclosure ?? null : null; APK.an = cur.level === 'animal' ? cur.ref : null; } }
   /* the levels this request type asks for (owner, 27 Nov 2026): species then enclosure for Skip and Additional Feed, the species for Diet Change */
-  APK.lv = lv || APK_LV.map(x => x[0]); APK_LV.forEach(([k]) => { if (!APK.lv.includes(k)) APK[k] = null; });
+  /* 'any' (owner, 30 Nov 2026): every level, and Done works at whichever level the requester stops */
+  APK.any = lv === 'any'; APK.lv = Array.isArray(lv) ? lv : APK_LV.map(x => x[0]); APK_LV.forEach(([k]) => { if (!APK.lv.includes(k)) APK[k] = null; });
   Object.assign(APK, was || { back: location.hash, pushed: true }); closeAll(); go('#/applyto');
 }
 /* the animals under what is picked so far */
@@ -42,7 +43,7 @@ function apTarget() {
 /* Done puts the pick on the form's draft now, then returns the way it came: history.back() drops the #/applyto entry, so the phone's
    Back afterwards does not reopen this page (reached any other way, as a reload, it replaces itself with the form) */
 function apLeave() { const back = (APK && APK.back) || '#/new?dept=diet'; if (APK && APK.pushed && history.length > 1) history.back(); else location.replace(back); }
-const apReady = () => !!APK && APK[APK.lv[APK.lv.length - 1]] != null;
+const apReady = () => !!APK && (APK.any ? APK.sp != null : APK[APK.lv[APK.lv.length - 1]] != null);
 function apDone() { const t = apTarget(); if (!t || !apReady()) return; window[APK.cb](t.sp, t.level, t.ref); apLeave(); }
 function apBack() { apLeave(); }
 /* the design system's parts (owner, 27 Nov 2026: animal-card, site-card, bottom-sheet pages of the Antz Library):

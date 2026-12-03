@@ -1,6 +1,14 @@
 # Antz Diet Module
 
-> **Branch `Diet_creations`:** this branch adds the **Diet v2 iPad prototype** (creating and managing diets, plus the Kitchen module) in [`diet-module-v2/`](diet-module-v2/README.md), live at https://antz-diet-v2-ipad.pages.dev. Its guides are in [`diet-module-v2/docs/`](diet-module-v2/docs) and its releases in [`diet-module-v2/CHANGELOG.md`](diet-module-v2/CHANGELOG.md). Everything outside that folder is the Diet Request module, as on `main`.
+This repo holds two Antz prototypes, one per branch:
+
+| Branch | Holds | Live |
+|---|---|---|
+| [`main`](https://github.com/naveen-lset/Diet_Module/tree/main) | **Diet Request & View**: viewing diets (Diet module) and raising and approving diet requests (Help Desk), phone and iPad, as released | https://antz-diet-module.pages.dev |
+| [`Diet_Request_View`](https://github.com/naveen-lset/Diet_Module/tree/Diet_Request_View) | Diet Request & View: the next work, merged into `main` when a release is approved | |
+| [`Diet_creations`](https://github.com/naveen-lset/Diet_Module/tree/Diet_creations/diet-module-v2) | **Diet v2 iPad**: creating and managing diets, and the Kitchen module, in the folder `diet-module-v2/` | https://antz-diet-v2-ipad.pages.dev |
+
+The rest of this README is about Diet Request & View. Diet v2 has its own README in `diet-module-v2/` on `Diet_creations`.
 
 Phone and iPad prototype of the Antz **Diet** module and the **Help Desk** diet requests, opened from the Antz Home (Modules › Diet, Modules › Help Desk).
 
@@ -9,10 +17,12 @@ Phone and iPad prototype of the Antz **Diet** module and the **Help Desk** diet 
 - **Diet:** browse diets by species (first) or by diet. Nothing sits above the Species wise | Diet wise tabs; requests live in Help Desk. A species opens with a dark header as the Antz app's species page (name, scientific name, Population · Sites · Sections · Enclosures). Cards show no animal count. Diet Details has a **PDF** icon that opens the diet as Kitchen & Diet's diet PDF, full screen (tap the page to zoom). Diet Details › Applied to lists the species (photo, name, scientific name) with the places under each; History also shows every request raised on the diet (open ones as steps to come).
 - **Diet (more):** A species shows its diets at every level (species, site, section, enclosure, animal). A diet shows its details, certifications, notes, nutrition and its own change history. The app only views diets; editing stays on the web.
 - **Help Desk:** list, raise and approve requests. The list has four tabs that fit the width: **Pending · Approved · Closed · All** (Closed = Rejected, Canceled, Deleted, as chips under it).
-- **Diet requests, two kinds** (New Request › Requesting to Diet › Request):
-  - **Diet request**, in words for the kitchen: Skip a feed · Extra feed · Medicine with food · Food quality · Something else. Each asks only the day and feed, then the request's own words.
-  - **Diet change**, the diet's configuration: Change item values (Food | Was | Now) · Another diet · New diet (start from a diet and set its foods, or ask the dietician to build one) · End a diet early.
-  - **Anybody** can raise either. The **Dietician** approves. **Approving applies it**: a Diet change (and a skipped feed) goes into the diet at once and writes the diet history; the kitchen works from the diet as it now is. There is no separate kitchen step.
+- **Diet requests** (functional spec of 30 Nov 2026): a temporary change to an existing diet, for set dates; the original diet is never edited and comes back on its own after the end date.
+  - Two categories: **Food Quantity Change** (Increase Food · Decrease Food: the new amount per food; Stop Food: the whole diet, some foods or a feeding time) and **Diet Change** (Replace An Item · Suggest A New Item).
+  - Any level (species, site, section, enclosure or animal); a species or diet page fills in what it already knows. A start date, an end date and a reason are required; **Review Request** shows the request as the approvers will see it before it is sent.
+  - **Dietitian** (first) then **Head Nutritionist** (final): approve or reject only, no edits. Approving changes no diet.
+  - **Kitchen** (Kitchen Requests: New · Scheduled · Done): **Acknowledge** → **Confirm Start Date** (as requested, or later with a reason; the end date stays) → **Updated**, which puts in a time-bound diet (or the stopped feeds) from the confirmed day to the end date. After the end date the request is **Completed** by itself.
+  - Statuses: Pending Dietitian Approval · Pending Head Nutritionist Approval · Approved · Acknowledged · Scheduled · Updated · Completed · Rejected · Canceled.
 - **For** (who it is for) follows Kitchen & Diet's species and scope pickers: search a species, then Species-wide · Site-wide · Section-wide · Enclosure-wide · Animal-wide, each with how many diets are set there.
 - **After approval, other departments** (as the Antz app's Help Desk): the department's team moves a request to **In progress**, can set a **Job in charge**, then moves it to **Completed** with completion notes, team size, people involved and attachments. A completed request can be moved back to In progress, with a reason. The Approved tab has the chips All · Approved · In progress · Completed.
 - **The diet shows its requests:** Diet Details › Overview shows a request on the way (Requested; an approved change that starts later; an approved request in words for the kitchen). Once approved, an **Updated** card says what changed and who approved it, and the changed lines stay marked for 7 days. The request links to the diet as it is now.
@@ -47,10 +57,12 @@ The controls above the device frame (Frame · Viewing as · Home · Reset demo d
 
 | Person | Role | Diet | Help Desk |
 |---|---|---|---|
-| Kiran Rao (`kiran`) | Biologist | View; **Suggest a change** on a species or a diet | Raises Diet requests and Diet changes |
-| Hydar Ali (`hydar`) | Dietician | View | Approves (which applies it), delays or rejects Diet requests; chooses **Save it as** (only those animals, or everyone on that diet). His own requests go to Amruth Reddy |
-| Suresh Gowda (`suresh`) | Kitchen Head | View | Raises Diet requests too; sees approved ones as the kitchen |
-| Manoj Kumar (`manoj`) | Kitchen Operator | View | Raises Diet requests too (e.g. a food quality issue); sees approved ones as the kitchen; own Maintenance request |
+| Kiran Rao (`kiran`) | Biologist | View; **Raise Request** on a species or a diet | Raises diet requests and follows them |
+| Ravi Shankar (`ravi`) | Site Manager | View | Raises diet requests |
+| Aparna (`hydar`) | Dietitian | View; certifies diets | First approval: approves or rejects |
+| Nisha Menon (`nisha`) | Head Nutritionist | View | Final approval: approves or rejects what the Dietitian approved |
+| Suresh Gowda (`suresh`) | Kitchen Head | View | Kitchen Requests: Acknowledge, Confirm Start Date, Updated |
+| Manoj Kumar (`manoj`) | Kitchen Operator | View | Works with the Kitchen Head on approved requests |
 
 ## Project structure
 
@@ -116,12 +128,17 @@ The controls above the device frame (Frame · Viewing as · Home · Reset demo d
   - `tcase()` in `js/ui.js` turns a label into Title Case where it is shown.
 - **Animals** go by their AID ("AID 215920"), as in every Antz module.
 - **The diet request form** is the Figma Help Desk form (Request Module, 15 Jul 2025), in sections:
-  - Request Details: Requesting To, plus Request Type, which opens Select Request Type;
+  - Request Details: Requesting To, Request Type (opens Select Request Type) and the Requester, a card that opens its people (the requester can be someone else; `raisedBy` keeps who raised it);
   - For: the Figma Animal Card For Selection;
   - the type's own sections: When, or What Changes · How Long · Why;
   - Describe Your Request, for Diet Requests only (a Diet Change says why under Why, and its title is made for it);
   - Attachments If Any;
-  - Approval: the Requester and the Approver. Each is a card that opens its people; the requester can be someone else (`raisedBy` keeps who raised it).
+  - Approval: who approves. The 30 Nov 2026 types show the Dietitian (First Approval) and the Head Nutritionist (Final Approval); older types keep the Approver card.
+- **Diet requests of the 30 Nov 2026 spec (rev 40–42):** What Changes / What Stops opens with the diet card (kind and animals; Change › when the place eats more than one diet). Dates open Select Dates: One Day · Several Days (each day tapped) · A Week · Date Range (`calOpen` modes `'run'`); separate days go through as `r.dates`, one time-bound diet per stretch of days (`runsOf`). The food sheet (`lsHtml`) is the Stepper row: Daily Amount · Per Animal on the left, − amount + on the right, Today → new, % chips; Increase / Decrease can't go the wrong way, the step follows the amount (`stepFor`). Review Request: Request Type, Requested By, For · What Changes, Dates, Reason · Approval. The kitchen's Confirm Start Date offers From Today when the approvals came after the asked day (`kFirstDay`).
+- **Suggest New Diet (rev 46):** replaces Suggest A New Item in Diet Change (`sugdiet`, kind `diet`). No foods to add: Instead Of (what they eat now), Change To (a search sheet of the species' other diet plans, `dfSugSheet`) and a text box (`sugDietSec`). Approved and updated, the chosen plan runs time-bound where their diet is set (plan.js `placeOf`) for the dates, then the usual diet again. The request page shows New Diet Plan with View Diet (Open Diet once updated).
+- **Approvers see no stock (rev 46):** the Dietitian and Head Nutritionist get no low-stock banner, Delay, Low Stock tag or stock lines in Approve (they only approve or reject).
+- **Certification (rev 45):** one line (`certCard`): who certified it, or, for the Dietitian, what changed on the web since it was last certified (`webChange`) or "New diet", with Certify; the change is marked in the same diet table until she certifies (`webMarks`). Her bell lists each diet to certify and opens its Diet Details. No web-team comments.
+- **iPad (rev 43):** the right pane's top bar has a side toggle (`sideBtn`, `S.sideOff`) that hides the list. Open Diet in a request opens `#/requests/<id>/diet` (`reqDietAsg`): the diet in the request's place, Back to it, no Raise Request. While an updated request runs, its diet shows the Diet Changed strip (`dietChangedStrip`: made / over / stop) with the changed lines marked (`reqMarks`), and the place rows say "Diet Changed · REQ…". The Kitchen Note, Site Note (for the keepers) and Remark sit under the diet plan in Overview (`dietNotes`). Diet items carry notes (`ITEM_NOTES`, Kitchen & Diet's DietPlanItem.notes), shown under the item in the table, the item sheet and the PDF. The PDF icon is `assets/ds/pdf.svg` (`PDF_IC`, `fileIc`).
 - **Priority** sits on the form's header, as the Figma's Priority Selection (Request Module, 12 Aug 2025). The round icon opens Set Priority (`prioBtn` / `prioMenu` in `js/ui.js`). Every department's form has it.
 - **What Changes** edits the diet in the form itself (`foodEditor` in `js/form.js`): meal cards by feed time, one row per food. A tap opens the food's sheet (`lsHtml`), after the Figma's Quantity sheet: a big amount with − and +, ±25 / 50 %, then Food, Preparation, Cut Size and Days rows.
 - **How Long** is a segment (From Now On · For Some Days · Every Year), then the start, the days or the season, and the dates drawn as a line (`howBlock`). **Why** is reason chips, More Reasons (a search sheet) and a text box (`whySec2`).
@@ -136,18 +153,19 @@ The controls above the device frame (Frame · Viewing as · Home · Reset demo d
 
 | Branch | Holds |
 |---|---|
-| `main` | Stable code: what is live on Cloudflare. Only merged into, never committed to directly. |
-| `develop` | Ongoing work. Feature branches start here and merge back here. |
-| `feature/<short-name>` | One change each, e.g. `feature/diet-filters`. Fixes use `fix/<short-name>`. |
+| `main` | Diet Request & View, stable: what is live on Cloudflare. Only merged into, never committed to directly. |
+| `Diet_Request_View` | Diet Request & View, ongoing work. Feature branches start here and merge back here. |
+| `Diet_creations` | The Diet v2 iPad prototype (Diet creation + Kitchen) in `diet-module-v2/`, built on `main`. |
+| `feature/<short-name>` | One change each, e.g. `feature/diet-filters`; fixes use `fix/<short-name>`. Deleted once merged. |
 
 ```bash
-git checkout develop && git pull
+git checkout Diet_Request_View && git pull
 git checkout -b feature/diet-filters
 # ...work and commit...
 git push -u origin feature/diet-filters
 ```
 
-Open a pull request from `feature/diet-filters` into `develop`. When a round is approved, open a pull request from `develop` into `main`, merge it, and deploy from `main`.
+Open a pull request from `feature/diet-filters` into `Diet_Request_View`. When a round is approved, open a pull request from `Diet_Request_View` into `main`, merge it, and deploy from `main`.
 
 ## Deploy
 

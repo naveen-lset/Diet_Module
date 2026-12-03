@@ -329,7 +329,9 @@ body.fill .device{position:fixed;top:env(safe-area-inset-top,0px);right:env(safe
 
 /* form */
 .az-section{gap:16px}
-.az-section__title{justify-content:space-between}
+/* (owner, 30 Nov 2026: "spacing was too much here") the title is an h2: drop the browser's 0.83em margins, so the section keeps the design
+   system's 12 px padding above the title and its 16 px gap below it (they had made 25 px and 29 px) */
+.az-section__title{justify-content:space-between;margin:0}
 .az-section__title small{font:var(--t-body-regular);color:var(--neutralSecondary)}
 .az-input{width:100%;text-align:left;cursor:pointer}
 .az-input input,.az-input textarea{flex:1;min-width:0;border:0;background:none;outline:none;font:var(--t-minor-regular);color:var(--OnSurfaceVariant);height:100%}
@@ -1970,7 +1972,7 @@ button.step{cursor:pointer}
 .why-c{height:auto;min-height:40px;padding:8px 14px;gap:6px;border-radius:var(--r-full);font:var(--t-body-medium);transition:background-color .2s,color .2s,transform .14s var(--ease-sheet)}
 .why-c:active{transform:scale(.96)}
 .why-more{background:transparent;color:var(--OnPrimaryContainer);padding-left:8px}
-.why-t{margin-top:4px}
+.why-t{margin-top:0}
 
 /* ---- the Request page as the Hub's Incident record ---- */
 .req-b .rhd{background:var(--OnPrimaryContainer);color:var(--white);padding:4px 16px 16px;display:flex;flex-direction:column;gap:8px}
@@ -2541,7 +2543,6 @@ button.step{cursor:pointer}
 .rq2-user > span:not(.az-avatar){margin-right:4px}
 .rq2-act{display:grid;place-items:center;width:28px;height:28px;margin-left:4px;border-radius:50%;background:rgba(0,0,0,.2);color:var(--white);cursor:pointer}
 .rq2{display:flex;flex-direction:column;background:var(--Background)}
-.rq2-low{padding:12px 16px 0}
 .rq2-row{display:flex;gap:12px;align-items:flex-start;padding:16px;border-top:1px solid var(--neutral05);background:var(--Background)}
 .rq2-row > .az-i{flex:none;color:var(--neutralPrimary)}
 .rq2-row__b{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -2800,3 +2801,163 @@ body,.pane,.spsheet__body,.tab .main,.tab .main[class],.spsheet__body:has(.vlist
 .az-sheet .sg-list{gap:8px;background:none;border-radius:0;overflow:visible}
 /* Delay Till chips sit in the field, not in a white bar */
 .ns-days{padding:0;background:none;box-shadow:none;gap:8px}
+
+/* ---------- Diet Request flow of 30 Nov 2026: two approvals, the kitchen's three steps, Review Request ---------- */
+/* Review Request (owner, 30 Nov 2026: "proper UI"): the Request Details rows in white cards on the page colour, no outlines */
+.rvw{flex:none;border-radius:var(--r-12);overflow:hidden;background:var(--white)}
+.rvw .rq2-row:first-child{border-top:0}
+.rvw .rq2-row__v > b{display:block;font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw .rq2-row__v > .sub{display:block;margin-top:2px;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+/* (owner, 30 Nov 2026: "Relook into the Review Request, see icons and all")
+   - icons and labels in the form's section-title colour, not #000;
+   - the 34 px priority flag no longer makes its header taller than the icon (it sat 7 px above its label);
+   - the note in 14/20 (the subtext token's line-height is 1, so its lines touched);
+   - people as in the form's Approval: 36 px Secondary avatars, name and role centred on them */
+.rvw .rq2-row > .az-i,.rvw .rq2-row__h > b{color:var(--OnSurfaceVariant)}
+.rvw .rq2-row__h .az-flag{margin:-7px -16px -7px 0}
+.rvw .rq2-row__v > p.sub{display:block;margin-top:4px;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw-type{display:flex;align-items:center;gap:12px}
+.rvw-type .az-i{margin:0}
+.rvw-type .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rvw-type b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw-type .sub{font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw-what{display:flex;flex-direction:column;gap:12px}
+.rvw-what .fe-diet .az-i{margin:0}
+.rvw-what .dpick__i{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.rvw-stop b{display:block;font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw-stop .sub{display:block;margin-top:2px;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw .rq2-row__v .rperson{align-items:center;gap:12px}
+.rvw .rq2-row__v .rperson .az-avatar{width:36px;height:36px;flex:none;font:500 14px/1 var(--font);background:var(--Secondary);color:var(--white)}
+.rvw .rq2-row__v .rperson b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+.rvw .rq2-row__v .rperson .grow > span{font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.rvw-diet{display:flex;align-items:center;gap:12px}
+.rvw-diet .davatar{width:40px;height:40px}
+.rvw-diet .grow{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.rvw-diet b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
+/* the two approvals on the request page */
+.apv{display:flex;flex-direction:column;gap:12px}
+/* the system's entry in Activity (the original diet came back on its own) */
+.act__sys{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--neutral05);color:var(--neutralSecondary);flex:none}
+/* Suggest A New Item: the diet's foods are shown, not tapped */
+.fe-r--ro{cursor:default}
+.fe-r[role="checkbox"] > .az-i{color:var(--Primary, #006D35)}
+.fe-r[role="checkbox"][aria-checked="false"] > .az-i{color:var(--Outline)}
+/* Start Date and End Date side by side, a little gap under the segment of Stop Food */
+.dfdates{gap:12px}
+#f-stop .az-segment{margin-bottom:12px}
+@media (max-width: 380px){.dfdates{grid-template-columns:1fr}}
+
+/* (owner, 30 Nov 2026) Diet and What Changes in one section: the diet card says its kind and animals; a tap changes the diet when there are several */
+.dpick{width:100%;text-align:left}
+#f-stop [data-fx]{display:flex;flex-direction:column;gap:16px}
+.dpick--btn{cursor:pointer;transition:transform .14s var(--ease-sheet)}
+.dpick--btn:active{transform:scale(.985)}
+.dpick .dpick__i{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+/* Suggest New Diet's plan card on the request page: the kind tag, then Instead Of on its own line when it doesn't fit (1 Dec 2026) */
+.rq2-row__v .fe-diet .dpick__i{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:2px}
+.dpick .lnk{flex:none;gap:0}
+.dpick .lnk .az-i{color:var(--OnPrimaryContainer)}
+.fe-cap{display:flex;align-items:center;gap:8px;margin:0 2px 4px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.fe-cap .lnk{flex:none}
+/* (owner, 30 Nov 2026, option B) the Requests chip row: whose requests as a dropdown chip, a divider, then the status chips */
+.hdrow__tabs{display:flex;gap:12px;flex:none}
+.az-chip.az-chip--drop{background:var(--white);color:var(--OnPrimaryContainer);box-shadow:inset 0 0 0 1px var(--OutlineVariant);font:var(--t-body-medium);gap:2px;padding:6px 4px 6px 10px}
+.az-chip--drop .az-i{font-size:20px;margin:0}
+.az-chips__div{flex:none;width:1px;align-self:stretch;margin:4px 0;background:var(--OutlineVariant)}
+.menu-scrim .az-menu--left{transform-origin:top left}
+
+/* (owner, 30 Nov 2026: "this page needs more improvement, do all places") the food sheet: the food field first (Replace, Add); the amount
+   centred between − and + (the unit hangs to the right, so the number itself sits in the middle); was → now with the change in % */
+.qfood{margin-bottom:4px}
+.qbig{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:12px;width:100%;max-width:320px;margin:0 auto}
+.qbig__b[disabled]{opacity:.38;cursor:default;transform:none}
+.qbig__v{display:flex;justify-content:center;min-width:0}
+.qbig__n{position:relative;display:inline-flex;align-items:baseline}
+.qbig__n{display:inline-grid}
+.qbig__m,.qbig__n input{grid-area:1/1;font:600 40px/48px var(--font)}
+.qbig__m{visibility:hidden;white-space:pre;padding:0 2px}
+.qbig__v .qbig__n input{width:0;min-width:100%;text-align:center}
+.qbig__n .qbig__u{position:absolute;left:100%;bottom:6px;margin-left:4px;white-space:nowrap}
+.qwas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.qwas s{color:var(--neutralSecondary)}
+.qwas > .az-i{color:var(--Outline)}
+.qwas b{color:var(--OnSurfaceVariant)}
+.qwas__p{font:var(--t-body-medium);color:var(--OnPrimaryContainer)}
+.qwas--bad{color:var(--Error)}
+.qpct .az-chip[aria-pressed="true"]{background:var(--Primary, #006D35);color:#fff}
+/* (owner, 30 Nov 2026: food sheet variation A, "Stepper row") the amount as a plain row: label left, − amount + right (44 px square buttons);
+   today under it; the quick changes as chips, the picked one in the design system's dark selected state */
+.qamt{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+.qamt__row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qamt__l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.qamt__l b{font:500 16px/22px var(--font);color:var(--OnSurfaceVariant)}
+.qamt__l small{font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.qstep{display:inline-flex;align-items:center;gap:8px;flex:none}
+.qstep__b{width:44px;height:44px;border:0;border-radius:var(--r-8);background:var(--Background);color:var(--OnPrimaryContainer);display:grid;place-items:center;padding:0;cursor:pointer;transition:background-color .16s,transform .12s}
+.qstep__b .az-i{margin:0}
+.qstep__b:active{transform:scale(.94);background:var(--displaybgSecondary)}
+.qstep__b[disabled]{opacity:.38;cursor:default;transform:none}
+.qstep__v{display:inline-flex;align-items:baseline;justify-content:center;gap:4px;min-width:76px}
+.qstep__v input{border:0;outline:0;background:none;padding:0;text-align:right;font:600 20px/28px var(--font);font-variant-numeric:tabular-nums;color:var(--OnSurfaceVariant);-moz-appearance:textfield}
+.qstep__v input::-webkit-inner-spin-button,.qstep__v input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qstep__u{display:inline-flex;align-items:center;border:0;background:none;padding:0;font:600 20px/28px var(--font);color:var(--OnSurfaceVariant);cursor:pointer}
+.qstep__u[disabled]{cursor:default;opacity:1}
+.qstep__u .az-i{margin:0;color:var(--neutralSecondary)}
+/* the no-zoom rule (16 px on touch screens) must not shrink the amount: 20 px does not zoom either */
+@media (pointer:coarse){.qstep__v input{font-size:20px!important}}
+.qamt__line{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
+.qamt__line b{font-weight:500;color:var(--OnSurfaceVariant)}
+.qamt__line s{color:var(--neutralSecondary)}
+.qamt__line .az-i{margin:0;color:var(--Outline)}
+.qamt__line.qwas--bad{color:var(--Error)}
+.qamt__chips{display:flex;gap:8px;flex-wrap:wrap}
+.qamt__chips .az-chip[aria-pressed="true"]{background:var(--OnPrimaryContainer);color:var(--white);font:var(--t-body-medium)}
+
+/* (owner, 1 Dec 2026) iPad improvements: the PDF icon, item notes, notes under the diet plan, the Diet Changed strip, the side toggle */
+.pdfic{display:block;flex:none;object-fit:contain}
+.ftile__p .pdfic{margin:auto}
+.az-iconbtn .pdfic{margin:auto}
+.az-chip .pdfic,.file .pdfic,.rv-ro__f .pdfic{display:inline-block;vertical-align:middle}
+.mtab__note{display:flex;align-items:flex-start;gap:4px;margin-top:4px;font:var(--t-subtext-regular);color:var(--OnTertiaryContainer, #6B4E00)}
+.mtab__note > .az-i{flex:none;margin-top:1px;color:var(--moderateSecondary, #A16207)}
+.pdfp__note{display:block;margin-top:2px;font-size:11px;color:#6B4E00}
+.dnotes{margin-top:8px}
+.dcs{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--status-pending-bg);margin-bottom:12px}
+.dcs > .az-i{flex:none;color:var(--moderateSecondary, #A16207);margin-top:1px}
+.dcs__b{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.dcs__h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dcs__h b{font:var(--t-body-title);color:var(--OnTertiaryContainer, #5C4300)}
+.dcs__id{font:var(--t-body-medium);color:var(--neutralSecondary)}
+.dcs__w{margin:0;font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.dcs__d{display:flex;align-items:center;gap:6px;margin:0;font:var(--t-body-regular);color:var(--OnSurfaceVariant)}
+.dcs__d > .az-i{color:var(--neutralSecondary)}
+.dcs__by{margin:0;font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.dcs__open{align-self:flex-start;margin-top:4px}
+.dchg-tag{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font:var(--t-subtext-regular);color:var(--OnTertiaryContainer, #6B4E00)}
+.dchg-tag > .az-i{color:var(--moderateSecondary, #A16207)}
+.dhead__bar .sidebtn{margin-right:-4px}
+.sphd__bar{display:flex;align-items:center;justify-content:space-between}
+
+/* (owner, 1 Dec 2026: "collapse and open animation not at all good") the iPad's list closes as one slide: its width and the gap after it ease to
+   nothing while the screen beside it grows; the list's content keeps its width and slides out to the left (it never squashes); it opens the
+   same way back. Hidden, it takes no taps and no focus */
+:root{--ease-side:cubic-bezier(.4,0,.2,1)}
+.tab .pane--side{transition:flex-basis .34s var(--ease-side), margin-right .34s var(--ease-side), opacity .28s ease, box-shadow .34s ease, visibility 0s linear 0s;align-items:flex-end}
+.tab .pane--w400.pane--side > :not(.az-fab){min-width:400px;width:400px}
+.tab .pane--w340.pane--side > :not(.az-fab){min-width:340px;width:340px}
+.tab .main.side-off > .pane--side{flex-basis:0;margin-right:-10px;opacity:0;box-shadow:none;pointer-events:none;visibility:hidden;
+  transition:flex-basis .34s var(--ease-side), margin-right .34s var(--ease-side), opacity .3s ease .06s, box-shadow .2s ease, visibility 0s linear .34s}
+.tab .main.side-off > .pane--side > :not(.az-fab){transform:translateX(-24px)}
+.tab .pane--side > :not(.az-fab){transition:transform .34s var(--ease-side)}
+.sidebtn .az-i{transition:transform .34s var(--ease-side)}
+@media (prefers-reduced-motion: reduce){.tab .pane--side,.tab .main.side-off > .pane--side,.tab .pane--side > *{transition:none}}
+
+/* (owner, 1 Dec 2026) certification in one line: icon, what it is, and Certify on the right */
+.dcert--one{display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 14px;text-align:left}
+.dcert--one > .az-i{flex:none}
+.dcert--ok.dcert--one > .az-i{color:var(--Primary)}
+.dcert--wait.dcert--one > .az-i{color:var(--moderateSecondary)}
+.dcert--one .grow{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.dcert--one b{font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.dcert--one small{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.dcert--one .az-btn{flex:none}

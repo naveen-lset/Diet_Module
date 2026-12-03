@@ -28,7 +28,8 @@ const pill = (tone, text) => `<span class="az-pill az-pill--${tone}">${esc(text)
 const avatar = (name, sz = '') => `<span class="az-avatar${sz ? ' az-avatar--' + sz : ''}" aria-hidden="true">${initials(name)}</span>`;
 function toast(msg) { const t = $('#toast'); t.innerHTML = `${I('check_circle', 24, true)}<span class="az-toast__msg">${esc(msg)}</span>`; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
 const siteName = () => S.site === 'all' ? 'All Sites' : by('sites', S.site).name;
-const youName = id => `${esc(user(id).name)}${id === S.user ? ' (You)' : ''}`;
+/* 'system' is the app itself (the original diet coming back after a request's end date) */
+const youName = id => id === 'system' ? 'System' : `${esc(user(id).name)}${id === S.user ? ' (You)' : ''}`;
 
 /* ---------- top bar: back, close or none · title (and a line) · actions · the site switch ---------- */
 function topbar({ back = '', close = '', lead = '', title = '', sub = '', actions = '', site = false, end = '' }) {
@@ -37,6 +38,11 @@ function topbar({ back = '', close = '', lead = '', title = '', sub = '', action
   return `<header class="az-topbar${sub ? ' az-topbar--two' : ''}">${l}<h1 class="az-topbar__title">${title}${sub ? `<small>${sub}</small>` : ''}</h1>${actions}${site ? `<button class="az-topswitch" onclick="siteSheet()" aria-haspopup="dialog" aria-label="Site: ${esc(siteName())}">${esc(siteName())}${I('keyboard_arrow_down', 20)}</button>` : ''}${end}</header>`;
 }
 const iconBtn = (icon, label, js) => `<button class="az-iconbtn" onclick="${js}" aria-label="${label}" title="${label}">${I(icon)}</button>`;
+/* (owner, 1 Dec 2026: "I have added a PDF icon, replace that for PDF") the owner's red file icon, wherever a PDF shows */
+const PDF_IC = (size = 24) => `<img class="pdfic" src="assets/ds/pdf.svg" width="${Math.round(size * 0.75)}" height="${size}" alt="" aria-hidden="true">`;
+const fileIc = (kind, size, other = 'description') => kind === 'pdf' ? PDF_IC(size) : I(kind === 'image' ? 'image' : kind === 'audio' ? 'graphic_eq' : other, size);
+/* (owner, 1 Dec 2026: "I want to close the side panel") on the iPad the list on the left hides and comes back; the screen on the right takes the width */
+const sideBtn = () => isPhone() ? '' : `<button class="az-iconbtn sidebtn" onclick="S.sideOff=!S.sideOff;render()" aria-label="${S.sideOff ? 'Show the list' : 'Hide the list'}" title="${S.sideOff ? 'Show the list' : 'Hide the list'}">${I(S.sideOff ? 'left_panel_open' : 'left_panel_close')}</button>`;
 const pane = (cls, top, body, foot = '', key = '') => `<section class="pane ${cls}"${key ? ` data-k="${key}"` : ''}>${top}<div class="pane__body">${body}</div>${foot ? `<div class="pane__foot">${foot}</div>` : ''}</section>`;
 
 /* update a container to new HTML by changing only what differs: nothing flashes, photos and blurs stay, scroll and focus are kept.
@@ -195,11 +201,11 @@ function lineRow(l, c = null) {
 }
 function lineRow0(l, c = null) {
   const nm = id => esc(item(id).name);
-  if (!c) return { cls: '', name: nm(l.item), gar: esc(garText(l)), day: lineDays(l), mask: l.days ?? EVERY_DAY, cad: l.cad || null, amt: qtyText(l.qty, l.unit), amts: l.bq ? l.bq.map(q => qtyText(q, l.unit)) : null, line: l };
+  if (!c) return { cls: '', note: l.note || '', name: nm(l.item), gar: esc(garText(l)), day: lineDays(l), mask: l.days ?? EVERY_DAY, cad: l.cad || null, amt: qtyText(l.qty, l.unit), amts: l.bq ? l.bq.map(q => qtyText(q, l.unit)) : null, line: l };
   if (c.op === 'add') return { cls: 'chg', name: nm(c.to) + NEW, gar: esc(garText(c)), day: lineDays(c), mask: c.days ?? EVERY_DAY, cad: c.cad || null, amt: qtyText(c.qty, c.unit), line: { ...c, item: c.to } };
-  if (c.op === 'remove') return { cls: 'stop', name: `<span class="gone">${nm(l.item)}</span>${STOPPED}`, gar: `<span class="gone">${esc(garText(l))}</span>`, day: lineDays(l), mask: l.days ?? EVERY_DAY, cad: l.cad || null, amt: `<span class="gone">${qtyText(l.qty, l.unit)}</span>`, line: l };
+  if (c.op === 'remove') return { cls: 'stop', note: l.note || '', name: `<span class="gone">${nm(l.item)}</span>${STOPPED}`, gar: `<span class="gone">${esc(garText(l))}</span>`, day: lineDays(l), mask: l.days ?? EVERY_DAY, cad: l.cad || null, amt: `<span class="gone">${qtyText(l.qty, l.unit)}</span>`, line: l };
   const x = lineDiff(l, c), bw = l.bq && x.amount ? l.bq : null, bn = c.bq || (l.bq && scaleBq(l, c));
-  return { cls: 'chg', amts: bn ? bn.map((q, i) => qtyText(q, c.unit) + (bw ? wasM(qtyText(bw[i], l.unit)) : '')) : null, name: nm(c.to), nameWas: x.item ? wasM(nm(l.item)) : '', gar: esc(garText(c)), garWas: x.prep || x.cut ? wasM(esc(garText(l)) || 'plain') : '',
+  return { cls: 'chg', note: !x.item && l.note ? l.note : c.note || '', amts: bn ? bn.map((q, i) => qtyText(q, c.unit) + (bw ? wasM(qtyText(bw[i], l.unit)) : '')) : null, name: nm(c.to), nameWas: x.item ? wasM(nm(l.item)) : '', gar: esc(garText(c)), garWas: x.prep || x.cut ? wasM(esc(garText(l)) || 'plain') : '',
     day: lineDays(c) + (x.days ? wasM(lineDays(l)) : ''), mask: c.days ?? EVERY_DAY, cad: c.cad || null, amt: qtyText(c.qty, c.unit) + (x.amount ? wasM(qtyText(l.qty, l.unit)) : ''), line: { ...c, item: c.to } };
 }
 /* a history line { op, was, now } as a request-style change */
@@ -227,7 +233,7 @@ function mealTable(groups, wide = false, showDays = true, { act = false, add = n
   const nb = bands ? bands.list.length : 1, cols = (wide ? 1 : 0) + (showDays ? 1 : 0) + 1 + nb + (act ? 1 : 0), still = ' onclick="event.stopPropagation()"';
   const amtCells = r => bands ? (r.amts && r.amts.length === nb ? r.amts.map(t => `<td class="mtab__q mtab__q--b">${t}</td>`).join('') : `<td class="mtab__q mtab__q--b" colspan="${nb}">${r.amt}</td>`) : `<td class="mtab__q">${r.amt}</td>`;
   const itemCell = r => { const x = item(r.line.item);
-    return `<b>${r.name}</b>${dayIn ? `<span class="mtab__dd">${r.day}</span>` : ''}${x && x.mix ? `<span class="mtab__s">· ${plural(x.mix.length, 'item')}</span>${ingrChips(x)}` : r.gar ? `<span class="mtab__s mtab__s--i">(${r.gar})</span>` : ''}${r.nameWas || ''}${r.garWas || ''}`; };
+    return `<b>${r.name}</b>${dayIn ? `<span class="mtab__dd">${r.day}</span>` : ''}${x && x.mix ? `<span class="mtab__s">· ${plural(x.mix.length, 'item')}</span>${ingrChips(x)}` : r.gar ? `<span class="mtab__s mtab__s--i">(${r.gar})</span>` : ''}${r.nameWas || ''}${r.garWas || ''}${r.note ? `<span class="mtab__note">${I('sticky_note_2', 14)}<span>${esc(r.note)}</span></span>` : ''}`; };
   const body = groups.map(g => {
     const rows = g.rows.map((r, i) => {
       let run = 1;
@@ -291,12 +297,12 @@ function dietStatus(a) {
 /* a diet in a species' list: the Diet wise row (avatar, name, kind and when) with its state and its animals (audit, 2 Nov: one diet card) */
 function dietCard(a, { current = false } = {}) {
   const d = diet(a.diet), [tone, label] = dietStatus(a);
-  return `<a class="sprow dietrow pick${ended(a) ? ' dietrow--ended' : ''}" href="#/diets/${a.sp}/${a.id}"${current ? ' aria-current="true"' : ''}><span class="davatar">${I('restaurant')}</span><span class="sprow__t"><b>${esc(d.name)}</b>${kindLine(a)}<span class="dfoot"><span class="dfoot__tags">${statusPill(a)}${!d.cert ? pill('negative', 'Not Certified') : ''}</span></span></span></a>`;
+  return `<a class="sprow dietrow pick${ended(a) ? ' dietrow--ended' : ''}" href="#/diets/${a.sp}/${a.id}"${current ? ' aria-current="true"' : ''}><span class="davatar">${I('restaurant')}</span><span class="sprow__t"><b>${esc(d.name)}</b>${kindLine(a)}<span class="dfoot"><span class="dfoot__tags">${statusPill(a)}${reqMade(a) ? pill('pending', 'Diet Changed') : ''}${!d.cert ? pill('negative', 'Not Certified') : ''}</span></span></span></a>`;
 }
 /* one diet set at a place, as a row of its card */
 function placeDietRow(a, current) {
   const d = diet(a.diet);
-  return `<a class="place__d pick" href="#/diets/${a.sp}/${a.id}"${current ? ' aria-current="true"' : ''}><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="t"><b>${esc(d.name)}</b><span class="sub">${esc(slotText(a))} · ${esc(dietStatus(a)[1])}</span></span>${I('chevron_right', 20)}</a>`;
+  return `<a class="place__d pick" href="#/diets/${a.sp}/${a.id}"${current ? ' aria-current="true"' : ''}><span class="davatar davatar--s">${I('restaurant', 20)}</span><span class="t"><b>${esc(d.name)}</b><span class="sub">${esc(slotText(a))} · ${esc(dietStatus(a)[1])}</span>${reqMade(a) ? `<span class="dchg-tag">${I('published_with_changes', 16)}Diet Changed · ${esc(reqMade(a).id)}</span>` : ''}</span>${I('chevron_right', 20)}</a>`;
 }
 const PLACE_ICON = { site: 'location_on', section: 'domain', enclosure: 'fence' };
 function placeCard(p, cur) {

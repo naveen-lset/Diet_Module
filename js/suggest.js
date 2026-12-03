@@ -135,10 +135,10 @@ function sgAsk() {
   const ap = user(SG.approver || dietApprover()), FI = { image: 'image', pdf: 'picture_as_pdf', audio: 'mic' }, has = k => SG.files.some(f => f.kind === k);
   const sec = (icon, title, body, req = false, id = '') => `<section class="az-section"${id ? ` id="${id}"` : ''}><h2 class="az-section__title">${I(icon, 20)}<span class="grow">${title}${req ? '<span class="az-req">*</span>' : ''}</span></h2>${body}</section>`;
   const how = sec('date_range', 'How Long', howBlock(SG, 'sg'), true, 'sg-how');
-  const why = sec('label', 'Why', `<button class="az-input az-input--select${SG.reason ? '' : ' az-input--placeholder'}" id="sg-why" onclick="textPickSheet({title:'Why',items:REASONS.items,cur:SG.reason,cb:'sgSetWhy'})"><span class="grow">${esc(SG.reason || 'Choose a reason')}</span>${I('keyboard_arrow_down')}</button>`, true);
+  const why = sec('label', 'Reason', `<button class="az-input az-input--select${SG.reason ? '' : ' az-input--placeholder'}" id="sg-why" onclick="textPickSheet({title:'Reason',items:REASONS.items,cur:SG.reason,cb:'sgSetWhy'})"><span class="grow">${esc(SG.reason || 'Choose a reason')}</span>${I('keyboard_arrow_down')}</button>`, true);
   const appr = sec('how_to_reg', 'Approver', `<button class="az-picked dfappr" onclick="personSheet('Approver',DIET_APPROVERS.filter(id=>id!==S.user),SG.approver,'sgSetAppr')" aria-label="Approver: ${esc(ap.name)}. Change">${avatar(ap.name)}<span class="grow"><span class="az-who__name">${esc(ap.name)}</span><span class="az-who__sub">${esc(ap.title)}</span></span><span class="dfappr__c">Change</span></button>`, true);
-  const files = SG.files.length ? `<div class="files rv-files">${SG.files.map(f => `<span class="file">${I(FI[f.kind] || 'attach_file', 20)}<span class="grow">${esc(f.name)}<small>${esc(f.size || '')}</small></span><button class="az-iconbtn" style="width:28px;height:28px" onclick="sgFile('${f.kind}')" aria-label="Remove ${esc(f.name)}">${I('close', 18)}</button></span>`).join('')}</div>` : '';
-  const adds = [['image', 'add_photo_alternate', 'Photo'], ['pdf', 'picture_as_pdf', 'PDF'], ['audio', 'mic', 'Voice Note']].filter(([k]) => !has(k)).map(([k, ic, l]) => `<button class="az-chip" onclick="sgFile('${k}')">${I(ic, 18)}${l}</button>`).join('') + (SG.note ? '' : `<button class="az-chip" onclick="SG.note=true;render();setTimeout(()=>{const t=document.getElementById('sg-text');if(t)t.focus()},40)">${I('notes', 18)}Note</button>`);
+  const files = SG.files.length ? `<div class="files rv-files">${SG.files.map(f => `<span class="file">${f.kind === 'pdf' ? PDF_IC(20) : I(FI[f.kind] || 'attach_file', 20)}<span class="grow">${esc(f.name)}<small>${esc(f.size || '')}</small></span><button class="az-iconbtn" style="width:28px;height:28px" onclick="sgFile('${f.kind}')" aria-label="Remove ${esc(f.name)}">${I('close', 18)}</button></span>`).join('')}</div>` : '';
+  const adds = [['image', 'add_photo_alternate', 'Photo'], ['pdf', 'picture_as_pdf', 'PDF'], ['audio', 'mic', 'Voice Note']].filter(([k]) => !has(k)).map(([k, ic, l]) => `<button class="az-chip" onclick="sgFile('${k}')">${k === 'pdf' ? PDF_IC(18) : I(ic, 18)}${l}</button>`).join('') + (SG.note ? '' : `<button class="az-chip" onclick="SG.note=true;render();setTimeout(()=>{const t=document.getElementById('sg-text');if(t)t.focus()},40)">${I('notes', 18)}Note</button>`);
   const note = SG.note ? `<label class="az-input az-input--text az-textarea rv-tx"><textarea id="sg-text" rows="2" placeholder="What the dietician should know" oninput="SG.text=this.value" aria-label="Note">${esc(SG.text)}</textarea></label>` : '';
   const attach = sec('attach_file', 'Attachments If Any', `<div class="sg-att">${files}${note}${adds ? `<div class="rv-add">${adds}</div>` : ''}</div>`);
   const prio = sec('flag', 'Priority', `<div class="sg-prio" role="radiogroup" aria-label="Priority">${Object.entries(PRIO).map(([k, [, l]]) => `<button class="az-chip" role="radio" aria-checked="${SG.prio === k}" aria-selected="${SG.prio === k}" onclick="SG.prio='${k}';render()">${prioIc(k, 18)}${l}</button>`).join('')}</div><p class="sg-prio__t">${esc(PRI_TEXT[SG.prio] || '')}</p>`);
@@ -239,13 +239,13 @@ function sgErr() {
   if (!SG.t) return 'Choose who it is for';
   if (!SG.skip && !SG.changes.length) return 'Change a food first';
   if (!SG.skip && !SG.how) return 'Choose how long';
-  if (!SG.reason) return 'Choose why';
+  if (!SG.reason) return 'Choose a reason';
   if (!SG.skip) { const p = planOf(sgReq()); if (p.block) return p.block; }
   return '';
 }
 function sgReview() { if (!sgCount()) { toast('Change a food first'); return; }
   /* the answers are on the page: a missing one is pointed at there, not in the review */
-  const e = sgErr(), at = { 'Choose how long': '#sg-how', 'Choose why': '#sg-why' }[e];
+  const e = sgErr(), at = { 'Choose how long': '#sg-how', 'Choose a reason': '#sg-why' }[e];
   if (e && at) { toast(e); const el = $(at); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); playFx(el.closest('.az-section') || el, 'shake'); } return; } SG.apOpen = false; openSheet(sgReviewHtml); }
 /* the changes as a table, as the Hub's Item requests review (a tinted head row; Food | Was | Now): the review sheet and the request page's B and C */
 function diffLine(c, d) {
@@ -283,9 +283,9 @@ function sgReviewHtml() {
   const FI = { image: 'image', pdf: 'picture_as_pdf', audio: 'mic' };
   const howT = r.kind === 'skip' ? '' : SG.how === 'yearly' ? `Every ${SG.season.toLowerCase()}` : SG.how === 'once' ? `${fmtDayY(r.start)} to ${fmtDayY(r.end)}` : SG.how ? `From ${fmtDayY(r.start)}, until changed` : '';
   const ro = (label, v, ph = false) => `<div class="rv-ro"><span>${label}</span><b${ph ? ' class="ph"' : ''}>${v}</b></div>`;
-  const rows = `<div class="rv-ros">${r.kind === 'skip' ? '' : ro('How long', howT ? esc(howT) : 'Not chosen', !howT)}${ro('Why', SG.reason ? esc(SG.reason) : 'Not chosen', !SG.reason)}
+  const rows = `<div class="rv-ros">${r.kind === 'skip' ? '' : ro('How long', howT ? esc(howT) : 'Not chosen', !howT)}${ro('Reason', SG.reason ? esc(SG.reason) : 'Not chosen', !SG.reason)}
     ${ro('Approver', `${esc(ap.name)}<small>${esc(ap.title)}</small>`)}
-    ${ro('Attachments', SG.files.length || SG.note ? SG.files.map(f => `<span class="rv-ro__f">${I(FI[f.kind] || 'attach_file', 18)}${esc(f.name)}</span>`).join('') + (SG.note && SG.text.trim() ? `<span class="rv-ro__f">${I('notes', 18)}${esc(SG.text.trim())}</span>` : '') : 'None')}
+    ${ro('Attachments', SG.files.length || SG.note ? SG.files.map(f => `<span class="rv-ro__f">${f.kind === 'pdf' ? PDF_IC(18) : I(FI[f.kind] || 'attach_file', 18)}${esc(f.name)}</span>`).join('') + (SG.note && SG.text.trim() ? `<span class="rv-ro__f">${I('notes', 18)}${esc(SG.text.trim())}</span>` : '') : 'None')}
     ${ro('Priority', `<span class="rv-ro__f">${prioIc(SG.prio, 18)}${esc(PRIO[SG.prio][1])}</span>`)}</div>`;
   const day = x => relDay(x).replace(/^(Today|Tomorrow)$/, w => w.toLowerCase());
   const next = r.kind === 'skip' ? `Once ${first(ap.name)} approves it, the kitchen skips the feed` : SG.how === 'yearly' ? `Once ${first(ap.name)} approves it, the diet changes every ${SG.season.toLowerCase()}`

@@ -239,6 +239,12 @@ const onDay = s => { const t = dayText(s); return t === 'today' || t === 'tomorr
 /* a request's days (owner, 20 Nov 2026: "one day, a particular week or different dates"): r.dates, or the one r.date of older requests */
 const reqDates = r => (r.dates && r.dates.length ? [...r.dates] : r.date ? [r.date] : []).sort();
 const runOf = ds => ds.length > 1 && ds.every((x, i) => !i || daysBetween(ds[i - 1], x) === 1);
+/* (owner, 30 Nov 2026: "Several Days is not working properly") a request of the new types runs every day from its start to its end, or only on
+   the days picked one by one (r.dates, Several Days); the runs are the unbroken stretches of those days */
+const dayRun = (a, b) => { const out = []; for (let x = a; x && b && x <= b; x = addDays(x, 1)) out.push(x); return out; };
+const runsOf = ds => [...ds].sort().reduce((o, x) => { const l = o[o.length - 1]; if (l && daysBetween(l[l.length - 1], x) === 1) l.push(x); else o.push([x]); return o; }, []);
+const runDays = r => (r.dates && r.dates.length) || r.kind === 'skip' ? reqDates(r) : dayRun(r.start, r.end);
+const gapDays = ds => ds.length > 1 && !runOf([...ds].sort());
 /* days in words: one day ("tomorrow", "Mon 23 Nov"), a run ("Mon 23 – Sun 29 Nov"), or a list ("21, 23 and 25 Nov") */
 function datesText(ds) {
   ds = [...ds].sort(); if (!ds.length) return ''; if (ds.length === 1) return dayText(ds[0]);
@@ -281,16 +287,22 @@ function approvedWhen(r) {
 /* the status in the Help Desk's words, and its tone */
 function stateOf(r) {
   switch (r.state) {
-    case 'pending': return { label: 'Awaiting Approval', tone: 'awaiting', icon: 'pace' };
+    /* the Diet Request spec (30 Nov 2026): Dietitian, then Head Nutritionist; the kitchen acknowledges, confirms the start date and updates;
+       after the end date the original diet is back (Completed) */
+    case 'pending': return isDiet(r) ? { label: 'Pending Dietitian Approval', tone: 'awaiting', icon: 'pace' } : { label: 'Awaiting Approval', tone: 'awaiting', icon: 'pace' };
+    case 'pending_hn': return { label: 'Pending Head Nutritionist Approval', tone: 'awaiting', icon: 'pace' };
+    case 'acked': return { label: 'Acknowledged', tone: 'positive', icon: 'thumb_up' };
+    case 'scheduled': return { label: `Scheduled · Starts ${fmtDay(r.start)}`, tone: 'positive', icon: 'event_available' };
+    case 'updated': return { label: 'Updated', tone: 'positive', icon: 'task_alt' };
     case 'delayed': return { label: `Delayed Until ${fmtDay(r.delay.until)}`, tone: 'awaiting', icon: 'timer' };
-    case 'approved': return { label: isDiet(r) ? 'Approved · With Kitchen' : 'Approved', tone: 'positive', icon: 'check_circle' };
+    case 'approved': return { label: 'Approved', tone: 'positive', icon: 'check_circle' };
     /* the kitchen's side of an approved diet request (owner, 28 Nov 2026: "no substitute; Updated, Delay, that's all"): the kitchen delays
        till a day, for a reason from a list (Sourav's Diet Tab); the old diet runs till then. Past that day it shows Overdue (Sourav) */
     case 'subcheck': return { label: 'Substitute To Approve', tone: 'awaiting', icon: 'swap_horiz' };   /* older demo data only */
     case 'waitstock': return kOverdue(r) ? { label: `Overdue · Delayed Till ${fmtDay(r.wait.until)}`, tone: 'negative', icon: 'error' } : { label: `Delayed Till ${fmtDay(r.wait.until)}`, tone: 'awaiting', icon: 'schedule' };
     /* the work after approval, as the Help Desk app: the department moves it to In progress, then to Completed. Positive like Approved (the design system's Positive is "active, approved, done"); the label and icon tell them apart */
     case 'in_progress': return { label: 'In Progress', tone: 'positive', icon: 'progress_activity' };
-    case 'completed': return { label: changesDiet(r) ? 'Diet Updated' : 'Completed', tone: 'positive', icon: 'task_alt' };
+    case 'completed': return { label: 'Completed', tone: 'positive', icon: isDiet(r) ? 'restart_alt' : 'task_alt' };
     case 'rejected': return { label: 'Rejected', tone: 'negative', icon: 'cancel' };
     case 'cancelled': return { label: 'Canceled', tone: 'neutral', icon: 'do_not_disturb_on' };
     case 'deleted': return { label: 'Deleted', tone: 'neutral', icon: 'delete' };
@@ -299,14 +311,24 @@ function stateOf(r) {
 /* Help Desk tabs (owner, 19 Nov 2026: "Pending Approval has no space"): four that fit the width. Pending holds the delayed ones too;
    Approved holds In progress and Completed; Closed holds Rejected, Canceled and Deleted. Each of the last two has chips under it */
 const HDTABS = [['pending', 'Pending'], ['approved', 'Approved'], ['closed', 'Closed'], ['all', 'All']];
-const HDSUBS = { approved: [['all', 'All'], ['approved', 'With Kitchen'], ['waitstock', 'Delayed'], ['completed', 'Diet Updated']], closed: [['all', 'All'], ['rejected', 'Rejected'], ['cancelled', 'Canceled'], ['deleted', 'Deleted']] };
-const wasApproved = r => ['approved', 'in_progress', 'completed', 'subcheck', 'waitstock'].includes(r.state);
-/* what the kitchen still has to do: approved diet requests not yet updated in the kitchen */
-const kitchenTodo = r => isDiet(r) && ['approved', 'waitstock'].includes(r.state);
+/* (spec of 30 Nov 2026) Pending = waiting for either approval; Approved = with the kitchen, through to Updated; Closed = Completed, Rejected, Canceled */
+const HDSUBS = { pending: [['all', 'All'], ['pending', 'Dietitian'], ['pending_hn', 'Head Nutritionist']], approved: [['all', 'All'], ['approved', 'Approved'], ['acked', 'Acknowledged'], ['scheduled', 'Scheduled'], ['updated', 'Updated']], closed: [['all', 'All'], ['completed', 'Completed'], ['rejected', 'Rejected'], ['cancelled', 'Canceled']] };
+/* both approvals done (and anything after) */
+const wasApproved = r => ['approved', 'acked', 'scheduled', 'updated', 'in_progress', 'completed', 'subcheck', 'waitstock'].includes(r.state);
+/* what the kitchen still has to do: acknowledge, confirm the start date, update */
+const kitchenTodo = r => isDiet(r) && ['approved', 'acked', 'scheduled'].includes(r.state);
+/* the request reached the Head Nutritionist (the Dietitian approved it) */
+const reachedHN = r => isDiet(r) && r.events.some(e => e.kind === 'approved');
+/* the last day of a diet request, and the day it was asked to start */
+const reqEnd = r => r.kind === 'skip' ? (reqDates(r).slice(-1)[0] || r.date) : r.end;
+const reqStartAsked = r => r.reqStart || r.start || (r.kind === 'skip' ? reqDates(r)[0] : null);
+/* the first day the kitchen can start: the asked day, or today when the approvals came after it (food can't change on a day that has gone) */
+const kFirstDay = r => { const a = reqStartAsked(r); return a && a < TODAY ? TODAY : a; };
+const LATE_APPROVAL = 'Approved after the requested date';
 const kOverdue = r => r.state === 'waitstock' && !!r.wait && r.wait.until < TODAY;
 /* why the kitchen delays: chosen from a list (Sourav's Diet Tab, 30 Sep 2026) */
 const KDELAY_REASONS = [['Item Not In Stock', 'inventory_2'], ['Supplier Delay', 'local_shipping'], ['Kitchen Staff Unavailable', 'group_off'], ['Equipment Not Ready', 'build'], ['Preparation Time Needed', 'timer']];
-const tabOf = r => r.state === 'delayed' ? 'pending' : wasApproved(r) ? 'approved' : ['rejected', 'cancelled', 'deleted'].includes(r.state) ? 'closed' : r.state;
+const tabOf = r => ['delayed', 'pending_hn'].includes(r.state) ? 'pending' : ['rejected', 'cancelled', 'deleted'].includes(r.state) || (isDiet(r) && r.state === 'completed') ? 'closed' : wasApproved(r) ? 'approved' : r.state;
 /* the Antz priority flags */
 const PRIO = { normal: ['!', 'Normal'], high: ['!!!', 'High'], emergency: ['local_fire_department', 'Emergency'] };
 const PRIO_RANK = { emergency: 0, high: 1, normal: 2 };
@@ -318,7 +340,7 @@ const lastAt = r => r.events[r.events.length - 1].at;
 /* ---------- who sees what, who can do what (Kitchen & Diet roles; Help Desk: you see what you raised and what waits on you) ---------- */
 /* diet requests (owner, 19 Nov 2026: "anybody can request the diet, then it goes to the Dietician; approved, it applies to the species diet
    and the kitchen side follows, that's all"): anyone raises; the Dietician approves; approving applies it; the kitchen works from the diet as it now is */
-const isApprover = u => u.role === 'dietician';
+const isApprover = u => ['dietician', 'headnut'].includes(u.role);
 /* (owner, 27 Nov 2026) the kitchen does not raise requests: it updates the diets it is told about */
 /* (owner, 27 Nov 2026) nor does the Dietitian: she approves requests and certifies diets; the requester raises them */
 const canRaise = u => !!u && !onTeam({ dept: 'diet' }, u) && !isApprover(u);
@@ -326,18 +348,25 @@ const canRaise = u => !!u && !onTeam({ dept: 'diet' }, u) && !isApprover(u);
 const onTeam = (r, u) => { const x = dept(r.dept); return (x.team || [x.head]).includes(u.id); };
 /* the requester, or whoever raised it for them (owner, 20 Nov 2026: "Requester also I can change") */
 const ownsReq = (r, uid) => r.by === uid || r.raisedBy === uid;
-const visibleTo = (r, u) => ownsReq(r, u.id) || r.approver === u.id || (wasApproved(r) && onTeam(r, u));
+const visibleTo = (r, u) => ownsReq(r, u.id) || r.approver === u.id || (r.approver2 === u.id && reachedHN(r)) || (wasApproved(r) && onTeam(r, u));
+/* the approver whose turn it is (spec of 30 Nov 2026: the Dietitian first, then the Head Nutritionist) */
+const approverNow = r => r.state === 'pending_hn' ? r.approver2 : r.approver;
 const isOpen = r => ['pending', 'delayed'].includes(r.state);
 function actionsFor(r, u) {
   const a = [];
   if (ownsReq(r, u.id) && isOpen(r)) a.push('cancel', 'edit');
-  if (r.approver === u.id && isOpen(r)) a.push('reject', 'delay', 'approve');
+  /* (spec of 30 Nov 2026) a diet request: each approver approves or rejects, nothing else, and cannot edit it */
+  if (isDiet(r)) { if ((r.state === 'pending' && r.approver === u.id) || (r.state === 'pending_hn' && r.approver2 === u.id)) a.push('reject', 'approve'); }
+  else if (r.approver === u.id && isOpen(r)) a.push('reject', 'delay', 'approve');
   /* after approval, as the Help Desk app: Move to In progress → Move to Completed; a completed request can be moved back to In progress, with a reason */
   /* (owner, 27–28 Nov 2026) a diet request, approved, goes to the kitchen: it is told, sees what changed, and taps Updated or Delay. The kitchen
      doesn't decide and doesn't substitute; a delayed one keeps Updated to finish it */
+  /* (spec of 30 Nov 2026) the kitchen: Acknowledge, then Confirm Start Date, then Updated. It never changes what was approved */
   if (onTeam(r, u) && isDiet(r)) {
-    if (r.state === 'approved') a.push('complete', 'kdelay');
-    if (r.state === 'waitstock') a.push('complete');
+    if (r.state === 'approved') a.push('ack');
+    if (r.state === 'acked') a.push('schedule');
+    if (r.state === 'scheduled') a.push('update');
+    if (r.state === 'waitstock') a.push('complete');   /* older demo data only */
   }
   if (r.approver === u.id && r.state === 'subcheck') a.push('subok', 'subno');
   if (onTeam(r, u) && !isDiet(r)) {
@@ -390,7 +419,10 @@ REASONS.new = REASONS.diet = REASONS.end = REASONS.items;
 function addHistory(h) { D.history.push({ id: 'CH-' + String(++D.hseq).padStart(3, '0'), ...h }); }
 /* the seed requests that were approved before today changed the diets then */
 /* a diet changes when the kitchen updates it (Completed); the seed's diet for an updated request is already in the data (applied) */
-function seedApprovals() { D.requests.filter(r => isDiet(r) && (wasApproved(r) || r.applied)).forEach(r => dietApply(r, r.events.find(x => x.kind === 'approved').at)); }
+/* (spec of 30 Nov 2026) a seed request the kitchen already updated is in the diets as a time-bound diet; the rest change nothing yet */
+function seedApprovals() { D.requests.filter(r => isDiet(r) && (['updated', 'completed'].includes(r.state) || r.applied)).forEach(r => { r.applied = false; applyApproval(r, (lastEv(r, 'updated') || r.events[0]).at, (lastEv(r, 'updated') || {}).by || null); }); sweepDone(); }
+/* after its end date an updated request is Completed: the original diet is back on its own (the system does it, no one has to) */
+function sweepDone() { D.requests.forEach(r => { if (isDiet(r) && r.state === 'updated' && reqEnd(r) && reqEnd(r) < TODAY) { r.events.push({ kind: 'resumed', by: 'system', at: `${addDays(reqEnd(r), 1)}T00:00` }); r.state = 'completed'; } }); }
 /* approving a diet request: a Diet change goes into the diet (plan.js), and so does a skipped feed (the diet's history marks the day);
    a request in words keeps who it is for, for the kitchen */
 function dietApply(r, at) {
@@ -404,11 +436,47 @@ function act(r, kind, uid, x = {}) {
   if (['reject', 'cancel', 'reopen'].includes(kind) && (x.reason || '').trim().length < 3) throw new Error('Add a reason');
   if (kind === 'assign' && !(dept(r.dept).team || [dept(r.dept).head]).includes(x.to)) throw new Error('Choose someone from the team');
   if (kind === 'delay' && !(x.until > TODAY && x.reason)) throw new Error('Choose a date after today and a reason');
-  if (kind === 'approve' && isDiet(r) && planOf(r).block) throw new Error(planOf(r).block);
+  if (kind === 'approve' && isDiet(r) && r.state === 'pending_hn' && planOf(r).block) throw new Error(planOf(r).block);
   const at = nowStamp(), ev = (k, extra = {}) => r.events.push({ kind: k, by: uid, at, ...extra });
   switch (kind) {
     /* the diet as it was, kept at approval, so What Changes still shows Was → Now once the change is in the diet */
-    case 'approve': if (isDiet(r) && r.base && diet(r.base)) r.before = JSON.parse(JSON.stringify(diet(r.base).meals)); if (isDiet(r)) dietApply(r, at); ev('approved', { note: (x.note || '').trim() }); r.state = 'approved'; r.delay = null; break;
+    /* (spec of 30 Nov 2026) approving changes no diet: the Dietitian's approval sends it to the Head Nutritionist, hers to the kitchen */
+    case 'approve':
+      if (!isDiet(r)) { ev('approved', { note: (x.note || '').trim() }); r.state = 'approved'; r.delay = null; break; }
+      if (r.state === 'pending') { ev('approved', { note: (x.note || '').trim() }); r.state = 'pending_hn'; }
+      else { ev('approved2', { note: (x.note || '').trim() }); r.state = 'approved'; }
+      break;
+    /* the kitchen has the job; nothing in the food has changed yet */
+    case 'ack': ev('acked'); r.state = 'acked'; break;
+    /* the kitchen says when it starts: the requested day, or a later one with a reason (both days are kept); the end date does not move */
+    /* (30 Nov 2026, proposed) approved after the asked day: the earliest start is today, and the reason says so by itself */
+    case 'schedule': {
+      const asked = reqStartAsked(r), end = reqEnd(r), first = kFirstDay(r);
+      if (end && end < TODAY) throw new Error('The dates have passed');
+      if (!x.date || x.date < first) throw new Error(first > asked ? 'The start date can\'t be before today' : 'The start date can\'t be before the requested date');
+      if (end && x.date > end) throw new Error('The start date has to be on or before the end date');
+      const why = x.date > asked ? (x.reason || (x.date === first ? LATE_APPROVAL : '')) : '';
+      if (x.date > asked && !why) throw new Error('Say why it starts later');
+      ev('scheduled', { date: x.date, req: asked, reason: why, note: (x.note || '').trim() });
+      r.reqStart = asked; r.cstart = x.date;
+      if (r.kind === 'skip') { const ds = reqDates(r).filter(dd => dd >= x.date); r.date = ds[0]; if (ds.length > 1) r.dates = ds; else delete r.dates; }
+      /* days picked one by one: those from the confirmed day on; the change starts on the first of them */
+      if (r.kind !== 'skip' && r.dates && r.dates.length) { r.dates = reqDates(r).filter(dd => dd >= x.date); r.start = r.dates[0]; r.state = 'scheduled'; break; }
+      r.start = x.date; r.state = 'scheduled'; break;
+    }
+    /* Updated: the temporary change goes in from the confirmed day to the end date, beside the original diet (a time-bound diet, or the
+       feeds left out on those days); the original diet is not edited */
+    case 'update':
+      if (planOf(r).block) throw new Error(planOf(r).block);
+      if (r.base && diet(r.base)) r.before = JSON.parse(JSON.stringify(diet(r.base).meals));
+      /* days picked one by one: one time-bound diet, set for each unbroken stretch of the days (Kitchen & Diet plans have one start and end) */
+      if (r.kind !== 'skip' && r.dates && r.dates.length) {
+        const runs = runsOf(reqDates(r)), st = r.start, en = r.end;
+        r.start = runs[0][0]; r.end = runs[0][runs[0].length - 1]; applyApproval(r, at, uid); r.start = st; r.end = en;
+        const made = D.assigns.filter(a => a.req === r.id);
+        runs.slice(1).forEach(run => made.forEach(a => D.assigns.push({ ...a, id: 'AS-' + (D.assigns.length + 1), start: run[0], end: run[run.length - 1] })));
+      } else applyApproval(r, at, uid);
+      ev('updated'); r.state = 'updated'; break;
     case 'delay': ev('delayed', { until: x.until, reason: x.reason, note: (x.note || '').trim() }); r.state = 'delayed'; r.delay = { until: x.until, reason: x.reason, note: (x.note || '').trim() }; break;
     case 'reject': ev('rejected', { reason: x.reason.trim() }); r.state = 'rejected'; break;
     case 'cancel': ev('cancelled', { reason: x.reason.trim() }); r.state = 'cancelled'; break;
@@ -418,7 +486,7 @@ function act(r, kind, uid, x = {}) {
     case 'reopen': ev('reopened', { reason: x.reason.trim() }); r.state = 'in_progress'; break;
     case 'kdelay':
       if (!x.until || x.until <= TODAY) throw new Error('Choose a day after today');
-      if (!x.reason) throw new Error('Choose why');
+      if (!x.reason) throw new Error('Choose a reason');
       ev('kdelay', { until: x.until, reason: x.reason, note: (x.note || '').trim() }); r.wait = { until: x.until, reason: x.reason, note: (x.note || '').trim() }; r.state = 'waitstock'; break;
     case 'nostock':   /* older demo data only: the kitchen no longer reports a substitute */
       if (!x.item) throw new Error('Choose the item');
