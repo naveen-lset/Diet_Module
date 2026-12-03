@@ -2,7 +2,7 @@
 
 iPad prototype of the Antz **Diet** module (creating and managing diets) and the **Kitchen** module, opened from the Antz Home (Modules › Diet, Modules › Kitchen). It rebuilds the Diet and Kitchen pages of the Kitchen & Diet web app for the iPad, in landscape and portrait, using the Antz phone and tablet design system.
 
-**Live:** https://antz-diet-v2-ipad.pages.dev
+**Live:** https://antz-diet-creation-request.pages.dev ("Diet Creation & Request"; on the Design Hub as Diet and Kitchen › Diet Creation & Request › Tablet). Until 3 Dec 2026 it was https://antz-diet-v2-ipad.pages.dev, which still serves the build of 3 Dec morning.
 
 This is a front-end prototype. It has no backend and no login, and it runs on demo data saved in the browser.
 
@@ -126,15 +126,15 @@ The suites in `tools/` drive the prototype in a browser tab that is already open
 
 ## Deploy
 
-Cloudflare Pages project **antz-diet-v2-ipad**. Deploy a clean copy without the notes and the tools:
+Cloudflare Pages project **antz-diet-creation-request** (since 3 Dec 2026; was `antz-diet-v2-ipad`). Deploy a clean copy without the notes and the tools:
 
 ```bash
 rsync -a --delete --exclude .DS_Store --exclude README.md --exclude 'HANDOFF_*.md' --exclude CHANGELOG.md \
   --exclude docs --exclude tools --exclude .git --exclude .wrangler --exclude .gitignore ./ /tmp/deploy-v2/
-npx -y wrangler@3 pages deploy /tmp/deploy-v2 --project-name antz-diet-v2-ipad --branch main --commit-dirty=true
+npx -y wrangler@3 pages deploy /tmp/deploy-v2 --project-name antz-diet-creation-request --branch main --commit-dirty=true
 ```
 
-Raise the `?v=N` cache version first, and add the release to [CHANGELOG.md](CHANGELOG.md).
+Raise the `?v=N` cache version first, and add the release to [CHANGELOG.md](CHANGELOG.md). Then update the Design Hub entry `antz-kitchen/diet-creation-and-request/tablet` with the new deploy link.
 
 ## Credits
 

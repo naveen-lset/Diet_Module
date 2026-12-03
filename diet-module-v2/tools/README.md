@@ -27,7 +27,7 @@ node tools/qa.mjs flows      # one suite
 node tools/flows.mjs         # a single script on its own (one Allow)
 ```
 
-- `BASE=https://antz-diet-v2-ipad.pages.dev/index.html node tools/flows.mjs` runs against the live link (open it in a tab first).
+- `BASE=https://antz-diet-creation-request.pages.dev/index.html node tools/flows.mjs` runs against the live link (open it in a tab first).
 - Screenshots go to `$QA_OUT` (default `/tmp/diet-v2-qa`).
 - Run suites one at a time, or through `qa.mjs`: parallel runs can flake on motion checks.
 

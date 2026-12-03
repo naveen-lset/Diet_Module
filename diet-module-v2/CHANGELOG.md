@@ -1,6 +1,16 @@
 # Changelog
 
-Releases of the Diet v2 iPad prototype to https://antz-diet-v2-ipad.pages.dev (Cloudflare Pages project `antz-diet-v2-ipad`). Each release raises the `?v=N` cache version in `index.html`. Newest first.
+Releases of the Diet v2 iPad prototype to https://antz-diet-creation-request.pages.dev (Cloudflare Pages project `antz-diet-creation-request`, "Diet Creation & Request", since 3 Dec 2026; the releases up to `?v=52` went to https://antz-diet-v2-ipad.pages.dev). Each release raises the `?v=N` cache version in `index.html`. Newest first.
+
+## 3 Dec 2026 · `?v=53` · deploy d95716c2 · new link "Diet Creation & Request"
+
+- **New link:** https://antz-diet-creation-request.pages.dev (owner: "rename the deployment link Diet Creation & Request"), on the Design Hub as Diet and Kitchen › Diet Creation & Request › Tablet (rev 1, in review).
+- **Diet Requests as the live module:** request cards (the open one outlined green), the request page (teal head, rows, Activity, status bar with the action), Review Request before Send, Approve at once, Confirm Start Date, kitchen tabs New · Scheduled · Done.
+- **The form kept simple:** Request Type and Describe Your Request, Diet Applies To, Dates, Attachments, Approval; priority as a centred popup. No Requesting To, Requester, What Changes or Reason.
+- **Select Dates** as the live component: the switch across the sheet, the month panel, a week or range as one band.
+- **Portrait side sheet:** a notch on its edge widens it (Standard 400 · Wide 560 · Widest 720; tap or drag; kept per page; animated).
+- **Look:** white fields with the grey line everywhere; form cards and Dashboard panels and tiles 16 px; icons in option rows no longer stretch; no Antz logo in page headers; empty states centred; confirm popups without the close icon and with an outlined Cancel.
+- **Fix:** in portrait the request page did not open (the list stayed full width).
 
 ## 3 Dec 2026 · `?v=52` · deploy 25b90f6c
 

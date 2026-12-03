@@ -1,7 +1,7 @@
 // node tools/qa.mjs [all|quick|<suite name>] — runs the suites one after another in ONE Node process, through one connection to the
 // Dia that is already open, driving the prototype tab the owner has open (owner, 2 Dec 2026: never open Chrome or another Dia,
 // never a new window or tab; one "Allow debugging connection?" per run).
-// BASE=https://antz-diet-v2-ipad.pages.dev/index.html runs flows / review2 against the live link.
+// BASE=https://antz-diet-creation-request.pages.dev/index.html runs flows / review2 against the live link.
 import { hold, closeAll, disconnect } from './cdp.mjs';
 
 const ALL = [
