@@ -1,30 +1,49 @@
-# QA tools (the Dia that is already open, no dependencies; Node 22)
+# Tests and tools
 
-Serve the prototype first: `python3 tools/serve.py . 8790` (from `diet-module-v2/`; no-cache static server).
+Browser test suites for the prototype. Node 22, no dependencies. They talk to the browser over the DevTools protocol (`cdp.mjs`).
 
-**Browser rule (owner, 2 Dec 2026):** never open Chrome, never start a second Dia, never open a window or tab. `cdp.mjs` connects to the
-Dia that is already open and drives the prototype tab already open in it (`http://127.0.0.1:8790/…`, or the live link's tab with `BASE`);
-at the end it hands the tab back (emulation cleared, detached). Dia asks *Allow debugging connection?* once per connection.
-- **Once:** in Dia open `chrome://inspect/#remote-debugging` and turn on *Allow remote debugging for this browser instance*.
-  Without it the tools stop with that instruction; they never start another Dia.
-- **Run everything through one connection:** `node tools/qa.mjs` (all suites), `node tools/qa.mjs quick` (review2 in both frames),
-  or `node tools/qa.mjs flows`. Single scripts (`node tools/flows.mjs`) still work, one Allow each.
-- `BASE=https://antz-diet-v2-ipad.pages.dev/index.html` runs flows / review2 against the live link.
+## Serve the prototype
+
+```bash
+python3 tools/serve.py . 8790     # from diet-module-v2/; a static server that sends no-cache headers
+```
+
+## How the suites reach the browser
+
+The suites **never start a browser, open a window or open a tab.** `cdp.mjs` connects to a Chromium-based browser that is already running and drives the prototype tab already open in it; at the end it hands the tab back as it was (emulation cleared, detached).
+
+1. Once, in the browser: open `chrome://inspect/#remote-debugging` and turn on **Allow remote debugging for this browser instance**. (`cdp.mjs` looks for the browser's `DevToolsActivePort` file; it is set up for Dia: `~/Library/Application Support/Dia/User Data`.)
+2. Open http://127.0.0.1:8790/index.html in a tab (or the live link, with `BASE`, see below).
+3. Run a suite. The browser asks **Allow debugging connection?** once per connection; the suite waits up to two minutes.
+
+Without the setting, or without the prototype tab, the suites stop and say what to do.
+
+## Run
+
+```bash
+node tools/qa.mjs            # every suite through one connection (one Allow)
+node tools/qa.mjs quick      # review2 in both frames
+node tools/qa.mjs flows      # one suite
+node tools/flows.mjs         # a single script on its own (one Allow)
+```
+
+- `BASE=https://antz-diet-v2-ipad.pages.dev/index.html node tools/flows.mjs` runs against the live link (open it in a tab first).
 - Screenshots go to `$QA_OUT` (default `/tmp/diet-v2-qa`).
+- Run suites one at a time, or through `qa.mjs`: parallel runs can flake on motion checks.
+
+## Suites
 
 | Script | Checks |
 |---|---|
-| `node tools/flows.mjs [landscape|portrait]` | Diet flows, 77 (`PL=a|b|c` for portrait layouts) |
-| `node tools/reqflows.mjs` | Diet Requests, 27 |
-| `node tools/kflows.mjs [landscape|portrait]` | Kitchen, 54 (incl. the Filter screen) |
-| `node tools/cfgflows.mjs [landscape|portrait]` | Diet configuration against live's rules, 59 (kinds, checks, item sheet, cadence, units, scheduled edit, reason, Delete Override, Restore, prefill) |
-| `node tools/audit.mjs [frame] [as]` | type / icons / overflow / small targets / centring |
-| `node tools/corner.mjs [frame]` | concentric corners |
-| `node tools/gest.mjs` | gestures, 8 |
-| `node tools/review2.mjs [frame]` | the owner's eleven points of 2 Dec (night) + Copy / Paste Diet, 30 |
-| `node tools/qa.mjs [all\|quick\|name]` | every suite in one process, one Dia connection |
-| `node tools/spacing.mjs [frame]` | off-scale gaps, radii, type, weights; card styles |
-| `node tools/ba.mjs <name> <frame>` | screenshots of 8 key screens into `$QA_OUT/shots/<name>` |
-| `node tools/refshots.mjs '<json>'` | screenshots of other builds (Design Hub references) |
-
-Run them one at a time (or through `qa.mjs`): parallel runs can flake on motion checks.
+| `flows.mjs [landscape\|portrait]` | Diet flows end to end (`PL=a\|b\|c` for the portrait layouts) |
+| `cfgflows.mjs [landscape\|portrait]` | Diet configuration against the web app's rules: kinds, checks, the item screen, feeding days, units, scheduled edits, reasons, Delete Override, Restore, prefill |
+| `reqflows.mjs` | Diet Requests: raise, approve, kitchen steps; Quick Options |
+| `kflows.mjs [landscape\|portrait]` | Kitchen pages, including the Filter screen |
+| `review2.mjs [frame]` | Review points: Home on load, Dashboard, Quick Options, Add Items accordion and its dropdowns, Feeding Days panel, ⋮ menus |
+| `gest.mjs` | Gestures (swipes, the sliding list) |
+| `audit.mjs [frame] [as]` | Type, icons, overflow, small tap targets, centring |
+| `corner.mjs [frame]` | Concentric corners |
+| `spacing.mjs [frame]` | Off-scale gaps, radii, type sizes and weights; card styles |
+| `ba.mjs <name> <frame>` | Screenshots of eight key screens into `$QA_OUT/shots/<name>` |
+| `refshots.mjs '<json>'` | Screenshots of reference builds |
+| `qa.mjs [all\|quick\|name]` | Every suite in one process, one connection |

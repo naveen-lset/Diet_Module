@@ -1,5 +1,7 @@
 # Antz Diet Module
 
+> **Branch `Diet_creations`:** this branch adds the **Diet v2 iPad prototype** (creating and managing diets, plus the Kitchen module) in [`diet-module-v2/`](diet-module-v2/README.md), live at https://antz-diet-v2-ipad.pages.dev. Its guides are in [`diet-module-v2/docs/`](diet-module-v2/docs) and its releases in [`diet-module-v2/CHANGELOG.md`](diet-module-v2/CHANGELOG.md). Everything outside that folder is the Diet Request module, as on `main`.
+
 Phone and iPad prototype of the Antz **Diet** module and the **Help Desk** diet requests, opened from the Antz Home (Modules › Diet, Modules › Help Desk).
 
 **Live:** https://antz-diet-module.pages.dev
