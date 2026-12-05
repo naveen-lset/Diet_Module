@@ -2,6 +2,52 @@
 
 Releases of the Diet v2 iPad prototype to https://antz-diet-creation-request.pages.dev (Cloudflare Pages project `antz-diet-creation-request`, "Diet Creation & Request", since 3 Dec 2026; the releases up to `?v=52` went to https://antz-diet-v2-ipad.pages.dev). Each release raises the `?v=N` cache version in `index.html`. Newest first.
 
+## 5 Dec 2026 · `?v=63` · deploy 9bf8eb7c
+
+- **Overview · Diet Changes:** the request on the right is never taller than the screen leaves, so its status bar with the actions (the Dietitian's and Head Nutritionist's Approve / Reject, the kitchen's Acknowledge / Confirm Start Date / Updated) is always in view; it grows as the page scrolls.
+
+## 5 Dec 2026 · `?v=62` · deploy b49f3d2f
+
+- **Overview · Diet Directory:** the search fills the row, the filter button at its end.
+- **Diet Details:** the figures under the name (Feeding Time · Items · Animals Today · Species) are gone, and with them the animals sheet.
+
+## 5 Dec 2026 · `?v=61` · deploy 515980b7
+
+- **Overview tabs:** Diet Directory · **Diet Changes** (was Diet Requests) · Recent Changes. The Diet Directory tab is the species list (search, filter, class chips with counts, a card per species that opens its species page). Diet Changes shows the requests on the left and the request picked on the right (approve, acknowledge and the rest right there).
+- **New Request** button straight to the form (for the Biologist and Site Manager) in place of Quick Options; Import Diet, Remove Diet Duplicates and Diet Masters in the Overview's ⋮ menu, by role.
+- **The request form:** titled **Diet Change** (no "Raise a request on a diet"); Request Type as four chips on the form (no sheet); Diet Applies To is a dropdown with a search and the species list only.
+
+## 5 Dec 2026 · `?v=60` · deploy c63dbbd3
+
+- **Overview opens on the Diet Directory** for every role (owner: "when I click the Diet it has to enter the Diet Directory, not Requests").
+
+## 5 Dec 2026 · `?v=59` · deploy 1c9323ab
+
+- **Fix:** opening a request on the iPad (portrait) showed it on the right half with the left half empty (the hidden list kept its width). Fixed.
+- **Overview** is the new name of the Dashboard.
+- **Diet Details → Back to the request:** a request's Open Diet / View Diet now leads to Diet Details with a Back arrow to that request.
+- **Directory list** like the Diet by Species list: a white card per diet on the page colour, the open one outlined green; each card shows the name, its ID chip and its tags (no species name).
+- **Overview's diet cards and Diet Masters' cards:** no › on the right; the Overview's cards no longer repeat the species.
+- **Mixes in a diet:** no "Mix" tag when the name already says Mix, no "Mixed" preparation line.
+
+## 5 Dec 2026 · `?v=58` · deploy 19945480 · review data
+
+- **Review data:** 150 species (mammals, birds, reptiles, fish, amphibians), 871 animals, 277 diet plans of every kind (Year-Round, Seasonal, Time-Bound, Age-, Weight- and Sex-Based, Combined) at every level (species, site, enclosure, one animal), certified / kitchen-confirmed / uncertified / update pending / inactive; 20 species with no diet; 31 requests in every state; recent changes in the last 7 days. The demo data resets once (store `antz-diet-v2-10`).
+- **Dashboard:** the species page's tabs (white bar, its shadow) with a white band under them for the tab's controls (grey search, request chips, Last 7 days), kept on top; the chips no longer run off the left edge; a request opens straight on its page.
+- **Diet Masters:** the species page's tabs; search and chips in the white band (padding both ends); every item, mix and recipe a card; **Edit** in a bottom sheet (all fields, pickers as steps of the same sheet; Cancel and Save Changes).
+- **Requests:** New Request is a floating button at the foot of the list; Select Request Type is one list of four (no Food Quantity Change heading, no gap).
+- **From the owner's iPad screenshots:** the portrait list sheet no longer sticks half off the screen (only a clear sideways swipe moves it; a cancelled touch puts it back; the notch hides while it moves); Old Diet PDFs show their facts as rows; Version History's filters stay on top; the list header's line sits under the filter chips; the seam between the two containers is clearer; a change is titled by what happened ("Certified").
+- **Storage:** only today's and tomorrow's kitchen packages are saved (the past week is made again on load), so the bigger demo stays inside the iPad's storage.
+
+## 5 Dec 2026 · `?v=57` · deploy 0a470b9d
+
+- **Diet Dashboard, the same page for every role** (owner's picks): white figure tiles (Species with a Diet · Live Diets · Pending Requests, the kitchen: New Requests) with no arrows; underline tabs **Diet Directory · Diet Requests · Recent Changes** on the page colour; every diet its own card (name, ID chip, Year-Round · where · when, species), all of them by infinite scroll; the Requests page's own chips (View All opens the chip picked); request cards two a row; the request chain starts on Diet Requests, the Diet Manager and Super Admin on the Directory. Quick Options: Raise Request · Import Diet · Remove Diet Duplicates · Diet Masters, each for the roles that may.
+- **Diet Masters** (new, for the Dietitian, the Head Nutritionist and the Super Admin): Items · Mixes · Recipes, each added or edited on its own stepped page (Item: Details · Mix: Details → Items & Shares, 100% · Recipe: Details → Ingredients → Instructions), fields as the Kitchen & Diet codebase's masters; + New Category / + New Type; duplicate names refused; Create “…” from a diet's Add Item comes back ticked.
+- **Roles:** the Site Manager (Ravi Shankar) raises requests like the Biologist; Dietitian approves first, then the Head Nutritionist, then the kitchen acknowledges and confirms the day.
+- **Raise Request:** Increase · Decrease · Stop Food and one **Diet Change** (Replace An Item and Suggest New Diet joined); **no dates** (the kitchen confirms the start day: Today · Tomorrow · Another Day); a change stays until another request changes it (Updated sits in Closed); no animal counts; Diet Applies To = Whole Species · Site · Enclosure · Animal.
+- **No Section-wise diets:** the species page shows Species · Site · Enclosure · Animal; the section diets moved to their site.
+- **Reject** asks why in a centred popup; the Feeding Days panel's corners are 16.
+
 ## 3 Dec 2026 · `?v=53` · deploy d95716c2 · new link "Diet Creation & Request"
 
 - **New link:** https://antz-diet-creation-request.pages.dev (owner: "rename the deployment link Diet Creation & Request"), on the Design Hub as Diet and Kitchen › Diet Creation & Request › Tablet (rev 1, in review).

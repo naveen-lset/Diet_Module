@@ -337,7 +337,7 @@ function lineTable(f, fi, view) {
       return `<td class="c-amt"><input class="amt${miss ? ' amt--bad' : ''}" id="a${fi}-${li}-${ci}" inputmode="decimal" value="${v == null || (c.set === 'qty' && !v) ? '' : v}" placeholder="${ph ? fmtNum(ph) : '0'}" aria-label="${esc(it.name)} ${esc(c.h)}" onclick="event.stopPropagation()" oninput="this.value=num(this.value);edAmt(${fi},${li},'${c.set}',this.value)"></td>`; }).join('');
     const sub = `<span class="ln__sub ln__prep">${esc(prep)}</span><span class="ln__sub ln__days">${esc(daysText(l))}</span>${l.note ? `<span class="ln__sub ln__note">${esc(l.note)}</span>` : ''}${alts.length ? `<span class="ln__alt">${alts.map(a => `or ${esc(item(a.item) ? item(a.item).name : '')}`).join(' · ')}</span>` : ''}`;
     return `<tr class="ln${er ? ' ln--bad' : ''}${ED.fresh === `${fi}-${li}` ? ' ln--in' : ''}"${build ? ` onclick="openLine(${fi},${li})"` : ''}><td class="c-no">${m + 1}</td>
-      <td class="c-item"><b>${esc(it.name)}</b>${it.mix ? ` <span class="tag tag--mix">${it.kind === 'recipe' ? 'Recipe' : 'Mix'}</span>` : ''}${build ? sub : `<span class="ln__sub ln__prep ln__show">${esc(prep)}</span>${alts.length ? `<span class="ln__alt">${alts.map(a => `or ${esc(item(a.item).name)}`).join(' · ')}</span>` : ''}`}</td>
+      <td class="c-item"><b>${esc(it.name)}</b>${mixTag(it)}${build ? sub : `<span class="ln__sub ln__prep ln__show">${esc(prep)}</span>${alts.length ? `<span class="ln__alt">${alts.map(a => `or ${esc(item(a.item).name)}`).join(' · ')}</span>` : ''}`}</td>
       ${build ? `<td class="c-prep">${esc(prep) || '—'}</td><td class="c-days${er === 'days' ? ' bad' : ''}">${daysCell(l)}</td>` : ''}<td class="c-unit" onclick="event.stopPropagation()">${unit}</td>${amts}
       ${build ? `<td class="c-note">${esc(l.note) || '—'}</td><td class="c-x">${iconBtn('delete', `Remove ${esc(it.name)}`, `event.stopPropagation();edRemoveLine(${fi},${li})`)}</td>` : ''}</tr>`;
   }).join('');
@@ -464,9 +464,13 @@ function itemChooser() {
   const body = list.length ? `<div class="optgrid${k === 'item' ? ' optgrid--2' : ''}">${list.map(opt).join('')}</div>` : '';
   const chips = `<div class="chiprow">${[['all', k === 'item' ? 'All' : `All ${noun === 'Mix' ? 'Mixes' : 'Recipes'}`, ofKind.length], ...cats.map(c => [c, c, ofKind.filter(x => x.cat === c).length])].map(([v, l, n]) => `<button class="az-chip" aria-selected="${IT.cat === v}" onclick="IT.cat=${attr(v)};drawSheet()">${esc(l)}<small>${n}</small></button>`).join('')}</div>`;
   const n = IT.multi ? IT.sel.length : 0, plN = noun === 'Mix' ? 'Mixes' : `${noun}s`;
+  /* Diet Masters (owner, 5 Dec 2026): for the Dietitian and the Head Nutritionist, a Create row on top — Create "…" when the search finds no food by
+     that name, else New Item · Mix · Recipe; it opens the Diet Masters add page and comes back here with the food ticked (v-masters.js) */
+  const typed = IT.q.trim(), known = typed && D.items.some(x => x.name.trim().toLowerCase() === typed.toLowerCase());
+  const make = can('masters') ? `<div class="dmcreate-w"><button class="az-option dmcreate" onclick="dmFromChooser()"><span class="davatar davatar--s">${I('add', 20)}</span><span class="az-pickrow__t"><b>${typed && !known ? `Create “${esc(typed)}”` : `New ${noun}`}</b></span>${I('chevron_right', 24)}</button></div>` : '';
   return { title: IT.multi ? `Add ${noun === 'Item' ? 'Items' : plN}` : `Diet ${noun}`, fixed: true, close: IT.multi ? 'IT=null;closeSheet()' : undefined,
     top: `<div class="sh__tools">${searchBox('itemq', IT.q, k === 'item' ? 'Search or Create Item' : `Search by ${noun.toLowerCase()} name or item…`, 'IT.q=this.value;drawSheet()')}${chips}</div>`,
-    body: body || empty1(k === 'item' ? `No item matches “${esc(IT.q)}”` : `No ${noun === 'Mix' ? 'mixes' : 'recipes'} match “${esc(IT.q)}”`, '', 'seal'),
+    body: make + (body || empty1(k === 'item' ? `No item matches “${esc(IT.q)}”` : `No ${noun === 'Mix' ? 'mixes' : 'recipes'} match “${esc(IT.q)}”`, '', 'seal')),
     foot: IT.multi ? `<button class="az-btn"${n ? '' : ' disabled'} onclick="itDetails()">${!n ? `Pick ${noun === 'Item' ? 'Items' : plN}` : `Next · ${plural(n, noun, plN)}`}</button>` : undefined };
 }
 /* ---------- owner, 2 Dec 2026: "once I select, the item comes into the table; again I have to select it in the table — I don't want that,
@@ -553,7 +557,7 @@ function itDetailsView() {
   if (!IT) return null;
   const noun = NOUN[IT.kind], plN = noun === 'Mix' ? 'Mixes' : `${noun}s`, n = IT.sel.length;
   const rows = IT.sel.map((id, i) => { const it = item(id), dt = IT.det[id], k = `IT.det[${id}]`, err = itdErr(id), open = IT.open === id;
-    const title = `<b>${esc(it.name)}</b>${it.mix ? `<span class="tag tag--mix">${it.kind === 'recipe' ? 'Recipe' : 'Mix'}</span>` : ''}`;
+    const title = `<b>${esc(it.name)}</b>${mixTag(it)}`;
     if (!open) return `<button class="itd itd--closed" data-itd="${id}" onclick="itdOpen(${id})"><span class="itd__st${err ? ' itd__st--bad' : ''}">${I(err ? 'error' : 'check_circle', 22)}</span><span class="itd__sum">${title}<span class="${err ? 'itd__bad' : ''}">${esc(err || itdLine(id))}</span></span>${I('expand_more', 24)}</button>`;
     const noteOn = dt.noteOn || !!dt.note, units = it.mix ? [dt.unit] : UNIT_OPTS(it), prepOpts = it.mix ? [] : [...new Set([...(it.preps || []), ...PREPS])];
     const acts = `<span class="itd__acts"><button class="linkbtn" onclick="itdAlt(${id})">${I('add', 18)}Alternative</button>${noteOn ? '' : `<button class="linkbtn" onclick="${k}.noteOn=true;drawSheet();setTimeout(()=>{const x=document.getElementById('itdn${id}');if(x)x.focus()},60)">${I('add', 18)}Note</button>`}</span>`;

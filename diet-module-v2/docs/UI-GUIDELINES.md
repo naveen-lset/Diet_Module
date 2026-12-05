@@ -49,7 +49,7 @@ In B and C, anything started from the record keeps the record in front, and swit
 - **Edges:** content starts 20 px inside a container (16 in portrait); text inside a card or table starts 16 further in.
 - **Rhythm:** 24 between sections · 12 between items · 8 between controls · 4 between a line and its sub-line. 12 between a label and its field, 16 between paired fields.
 - **Cards:** corners 12, padding 16, 12 apart. **Notices:** corners 12, padding 12 / 16.
-- **Concentric corners:** an outer corner = the inner corner + the padding between them (the Feeding Days panel: tiles 8 + padding 12 = 20). Measure nested corners; don't eyeball them.
+- **Concentric corners:** an outer corner = the inner corner + the padding between them. Measure nested corners; don't eyeball them. Owner's exception: cards and panels stay 16 even where the sum is larger (the request form cards, 8 + 16; the Feeding Days panel, tiles 8 + padding 12, 16 since 5 Dec 2026).
 - **No outline on options:** option rows, pick rows and choice tiles have no 1 px line. White on a sheet's pale body; page colour on a white panel; the chosen one is Surface green.
 
 ## Type

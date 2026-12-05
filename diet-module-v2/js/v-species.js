@@ -27,7 +27,7 @@ function searchBox(id, val, ph, js) {
 /* ---------- Diet by Species, as the live diet module's iPad page (owner, 1 Dec 2026: "Diet by Species needs more improvement",
    with the live page as the reference): the left container lists the species under a summary card (Species · Diets · Certified ·
    Uncertified), each a card with its diet count; the right container is the species page (a teal header with Population · Sites ·
-   Sections · Enclosures, Diets | Version History, the scope chips, the diets as cards); a diet opens its Diet Details there. ---------- */
+   Enclosures (no Sections: owner, 5 Dec 2026), Diets | Version History, the scope chips, the diets as cards); a diet opens its Diet Details there. ---------- */
 function speciesListCol(cur) {
   const all = speciesFiltered({ ignoreHas: true }), list = speciesFiltered();
   const plans = all.flatMap(x => livePlansOf(x.id)), nCert = plans.filter(isCertified).length;
@@ -62,7 +62,7 @@ function speciesHead(s) {
   const old = (D.oldPdfs || []).filter(x => x.sp === s.id), stat = (n, l, js) => js ? `<button onclick="${js}"><b>${n}</b><small>${l}</small></button>` : `<span><b>${n}</b><small>${l}</small></span>`;
   return `<header class="sphead"><div class="sphead__bar">${foldBtn()}<span class="sphead__sp"></span>${old.length ? `<button class="sphead__link" onclick="oldPdfs(${s.id})">${I('picture_as_pdf', 20)}${plural(old.length, 'Old PDF')}</button>` : ''}</div>
     <div class="sphead__id">${spThumb(s.id, 'sphead__ph')}<div><small>Species</small><h2>${esc(s.name)}</h2><i>${esc(s.sci)}</i></div></div>
-    <div class="sphead__stats">${stat(speciesAnimals(s.id).length, 'Population')}${stat(placesOf(s.id, 'site').length, placesOf(s.id, 'site').length === 1 ? 'Site' : 'Sites', `sitesSheet(${s.id})`)}${stat(placesOf(s.id, 'section').length, 'Sections')}${stat(placesOf(s.id, 'enclosure').length, 'Enclosures')}</div></header>`;
+    <div class="sphead__stats">${stat(speciesAnimals(s.id).length, 'Population')}${stat(placesOf(s.id, 'site').length, placesOf(s.id, 'site').length === 1 ? 'Site' : 'Sites', `sitesSheet(${s.id})`)}${stat(placesOf(s.id, 'enclosure').length, 'Enclosures')}</div></header>`;
 }
 function speciesPage(s, scope, ref, hist) {
   const tabs = `<div class="az-tabs rec__tabs" role="tablist">${hl(true)}${[['diets', 'Diets', spHref(s.id, scope, ref)], ['history', 'Version History', `#/species/${s.id}/history`]].map(([k, l, h]) => `<button class="az-tab" role="tab" aria-selected="${(k === 'history') === hist}" onclick="go('${h}')">${l}</button>`).join('')}</div>`;
@@ -113,7 +113,7 @@ function placeGroup(spId, scope, r, ref) {
   const g = planGroup(spId, scope, r), n = plansAt(spId, scope, r).filter(isLive).length;
   return `<div class="place pcard${r === ref ? ' place--on' : ''}${g ? '' : ' pcard--none'}"><div class="place__h"><span class="place__ic">${I(LEVEL_ICON[scope], 20)}</span><div class="row__t"><b>${esc(placeName(scope, r))}</b><span>${esc(placeSub(spId, scope, r))}</span></div>${n ? '' : `<span class="pcard__n">No ${LEVEL_NAME[scope].toLowerCase()} diet</span>`}</div>${g}</div>`;
 }
-/* Site, Section and Enclosure (owner, 2 Dec 2026: "Site, Section that need improvement"; picked on 3 Dec 2026: A · Place cards):
+/* Site and Enclosure (no Section level since 5 Dec 2026) (owner, 2 Dec 2026: "Site, Section that need improvement"; picked on 3 Dec 2026: A · Place cards):
    one card per place, its name and diet count, its diets inside; a place with none is one short row */
 function placeList(spId, scope, places, ref) {
   return places.map(r => placeGroup(spId, scope, r, ref)).join('');
@@ -171,14 +171,15 @@ function photosSheet(spId) {
 }
 let OP = null;
 /* owner, 2 Dec 2026: "old diet PDF — left side the list of PDFs, right side show the preview": one sheet, the list on the left (a picked
-   row has the design system's picked outline), the chosen PDF's facts and its page on the right */
+   row has the design system's picked outline), the chosen PDF's facts and its page on the right. Owner, 5 Dec 2026 (screenshot "why like
+   this text"): the facts as rows, label and value, not a run of small text */
 function oldPdfs(spId) {
   const list = D.oldPdfs.filter(x => x.sp === spId).sort((a, b) => b.at.localeCompare(a.at)); OP = list[0].id;
   openSheet(() => { const f = D.oldPdfs.find(x => x.id === OP), s = sp(spId);
     const ln = [92, 78, 85, 64, 88, 70, 80, 58].map(w => `<i style="width:${w}%"></i>`), lines = ln.join('');
     return { title: `Old Diet PDFs · ${esc(s.name)}`, fixed: true,
       body: `<div class="pdfsplit"><div class="pdfsplit__l" role="listbox" aria-label="Old diet PDFs">${list.map(x => `<button class="pdfrow${x.id === OP ? ' is-picked' : ''}" role="option" aria-selected="${x.id === OP}" onclick="OP=${x.id};drawSheet()"><span class="pdfrow__ic">${I('picture_as_pdf')}</span><span class="pdfrow__t"><b>${esc(x.name)}</b><span>Uploaded ${fmtDate(x.at, false)}</span></span></button>`).join('')}</div>
-        <div class="pdfsplit__r"><div class="pdfmeta"><b>${esc(f.name)}</b><span>Uploaded by ${esc(user(f.by).name)} • ${fmtDate(f.at)}</span><span>Dietitian ${esc(user(f.diet).name)}${f.note ? ` · ${esc(f.note)}` : ''}</span></div>
+        <div class="pdfsplit__r"><div class="pdfmeta"><b>${esc(f.name)}</b><div class="whn pdffacts">${[['Uploaded By', user(f.by).name], ['Uploaded On', fmtDate(f.at)], ['Dietitian', user(f.diet).name], ...(f.note ? [['Note', f.note]] : [])].map(([k, v]) => `<div class="whn__r"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
           <div class="pdfpage" aria-label="Preview of ${esc(f.name)}"><div class="pdfpage__h">${I('picture_as_pdf', 20)}<b>${esc(f.name.replace(/\.pdf$/i, ''))}</b></div><small>${esc(s.name)} · <i>${esc(s.sci)}</i></small><div class="pdfpage__l">${lines}</div><div class="pdfpage__tb">${[...Array(12)].map(() => '<i></i>').join('')}</div><div class="pdfpage__l">${ln.slice(0, 4).join('')}</div></div></div></div>`,
       foot: `<button class="az-btn az-btn--outline" onclick="toast('Opened in a new tab')">${I('open_in_new', 20)}Open in New Tab</button><button class="az-btn" onclick="toast('Downloaded ${esc(f.name)}')">${I('download', 20)}Download</button>` }; });
 }

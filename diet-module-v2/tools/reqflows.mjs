@@ -18,17 +18,15 @@ await E(`location.hash='#/species/135332/species/273'`, 500); await shot('02-rai
 ok(await click('.col__foot .az-btn', 'Raise Request', 500) === 'ok', 'raise request on diet');
 ok(await E(`RQ&&RQ.plan===273&&document.querySelectorAll('.rqs').length===1`, 0), 'form prefilled with the diet; Request Details only');
 await click('.rqs .dtsel', '', 400); await click('#ovl .az-option', 'Decrease Food', 400);
-ok(await E(`[...document.querySelectorAll('.rqs__t > span:not(.az-i):not(.az-req)')].map(s=>s.textContent).join('|')==='Request Details|Diet Applies To|Dates|Attachments If Any|Approval'`, 0), 'the simple form: type + text, diet, dates, attachments, approval');
+ok(await E(`[...document.querySelectorAll('.rqs__t > span:not(.az-i):not(.az-req)')].map(s=>s.textContent).join('|')==='Request Details|Diet Applies To|Attachments If Any|Approval'`, 0), 'the simple form: type + text, diet, attachments, approval (no dates since 5 Dec 2026)');
+ok(await E(`!/animals?\b/.test(document.querySelector('.rqf .fe-diet').textContent)`, 0), 'no animal count on the diet');
 ok(await E(`!/Requesting To|Requester|What Changes|Reason/.test(document.querySelector('.rqf').textContent)`, 0), 'no Requesting To, Requester, What Changes or Reason');
 ok(await E(`(()=>{const r=document.querySelector('#flow .dtsel__ic, #flow .forcard img');return !!r})()`, 0), 'type tile shows');
-await click('.rqs .ddf--date', '', 400); await click('#ovl .az-segment button', 'Date Range', 300);
-await E(`rdTap(TODAY);rdTap(addDays(TODAY,4))`, 300); await shot('03-dates');
-await click('#ovl .sh__foot .az-btn', 'Done', 400); ok(await E(`RQ.dates.length===5&&RQ.dates[0]===TODAY`, 0), 'date range: 5 days from today');
-await setVal('rqt', 'Carrot down to 150 g in the 07:00 feed for five days while we weigh them.');
+await setVal('rqt', 'Carrot down to 150 g in the 07:00 feed while we weigh them.');
 await shot('04-form');
 const errs = await E(`rqErrors().join('|')`, 0); ok(!errs, 'form errors: ' + errs);
 ok(await click('.flow__foot .az-btn', 'Review Request', 600) === 'ok', 'review request'); await shot('05-review');
-ok(await E(`document.querySelectorAll('#ovl .rvw').length===3&&document.querySelector('#ovl').textContent.includes('Carrot down to 150 g')`, 0), 'review: three cards with the words');
+ok(await E(`document.querySelectorAll('#ovl .rvw').length===3&&document.querySelector('#ovl').textContent.includes('Carrot down to 150 g')&&!/Dates/.test(document.querySelector('#ovl').textContent)`, 0), 'review: three cards with the words, no dates');
 ok(await click('#ovl .sh__foot .az-btn', 'Send Request', 800) === 'ok', 'send');
 const nid = await E(`D.requests[D.requests.length-1].id`, 0);
 ok(await E(`D.requests.find(r=>r.id==='${nid}').state==='pending'&&location.hash.includes('${nid}')&&document.querySelector('.rq2-top h2')?.textContent==='${nid}'`, 0), 'request created and opened ' + nid);
@@ -36,6 +34,7 @@ await shot('06-sent');
 /* each type asks in its own words; the option rows' icons keep their size */
 await E(`startRequest(320)`, 400); await click('.rqs .dtsel', '', 400);
 ok(await E(`[...document.querySelectorAll('#ovl .az-option .dtsel__ic')].every(e=>e.getBoundingClientRect().width<60)`, 0), 'type icons not stretched'); await shot('07-types');
+ok(await E(`[...document.querySelectorAll('#ovl .az-option b')].map(b=>b.textContent).join('|')==='Increase Food|Decrease Food|Stop Food|Diet Change'`, 0), 'types: Increase · Decrease · Stop · Diet Change');
 await click('#ovl .az-option', 'Stop Food', 400);
 ok(await E(`document.getElementById('rqt')?.placeholder.includes('What stops')`, 0), 'stop food: the text box asks what stops');
 await E(`FLOW=null;RQ=null;drawFlow()`, 300);
@@ -46,29 +45,28 @@ ok(await E(`D.requests.find(r=>r.id==='${nid}').state==='pending_hn'`, 0), 'now 
 await as('u-nisha'); await E(`location.hash='#/requests/${nid}'`, 500);
 await click('.sbar .az-btn', 'Approve', 400);
 ok(await E(`D.requests.find(r=>r.id==='${nid}').state==='approved'`, 0), 'approved twice');
-await E(`location.hash='#/requests/REQ38-00521'`, 400); await click('.sbar .az-btn', 'Reject', 300); await setVal('rrn', 'Carrot is fine; trim the pieces smaller instead.'); await click('#ovl .sh .az-btn', 'Reject', 400);
+await E(`location.hash='#/requests/REQ38-00521'`, 400); await click('.sbar .az-btn', 'Reject', 300); await setVal('rrn', 'Carrot is fine; trim the pieces smaller instead.'); ok(await E(`!!document.querySelector('#pop .cfm #rrn')&&document.getElementById('cfm-ok').disabled===false&&!document.querySelector('#pop .cfm .az-iconbtn')`, 0), 'reject: centred popup, no close icon, Reject on with a reason'); await click('#pop .cfm .az-btn', 'Reject', 400);
 ok(await E(`D.requests.find(r=>r.id==='REQ38-00521').state==='rejected'&&!!document.querySelector('.sbar--bad')`, 0), 'rejected 00521');
 /* kitchen: New · Scheduled · Done */
 await as('u-suresh'); await E(`S.rTab=null;location.hash='#/requests'`, 500); await shot('10-kitchen-list');
 ok(await E(`S.rTab`, 0) === 'new', 'kitchen New tab');
 await E(`location.hash='#/requests/${nid}'`, 400); ok(await click('.sbar .az-btn', 'Acknowledge', 400) === 'ok', 'ack');
 ok(await click('.sbar .az-btn', 'Confirm Start Date', 400) === 'ok', 'confirm start date'); await shot('11-schedule');
+ok(await E(`[...document.querySelectorAll('#ovl .az-option b')].map(b=>b.textContent).join('|')==='Today|Tomorrow|Another Day'`, 0), 'the kitchen picks the day: Today · Tomorrow · Another Day');
 await click('#ovl .sh__foot .az-btn', 'Confirm', 400);
-ok(await E(`D.requests.find(r=>r.id==='${nid}').state==='scheduled'`, 0), 'scheduled');
+ok(await E(`(()=>{const r=D.requests.find(r=>r.id==='${nid}');return r.state==='scheduled'&&r.start===TODAY})()`, 0), 'scheduled from today');
 ok(await click('.sbar .az-btn', 'Updated', 400) === 'ok', 'updated (starts today)');
-ok(await E(`D.requests.find(r=>r.id==='${nid}').state==='updated'`, 0), 'updated'); await shot('12-updated');
+ok(await E(`D.requests.find(r=>r.id==='${nid}').state==='updated'&&rTab(D.requests.find(r=>r.id==='${nid}'))==='closed'`, 0), 'updated, and in Closed (stays until changed again)'); await shot('12-updated');
 await E(`location.hash='#/requests/REQ38-00517'`, 400); ok(await E(`document.querySelector('.sbar .az-btn')?.disabled===true`, 0), 'future start: Updated waits');
-await E(`location.hash='#/requests/REQ38-00513'`, 400); await click('.sbar .az-btn', 'Acknowledge', 300); await click('.sbar .az-btn', 'Confirm Start Date', 300);
-ok(await E(`![...document.querySelectorAll('#ovl .az-option')].some(e=>e.textContent.includes('A Later Date'))`, 0), 'one-day request: no later start'); await E(`closeSheet()`, 300);
 await E(`location.hash='#/requests/REQ38-00518'`, 400); await click('.sbar .az-btn', 'Confirm Start Date', 300);
-await click('#ovl .az-option', 'A Later Date', 300); await click('#ovl .az-option', 'Item Not In Stock', 300); await shot('13-later');
-await click('#ovl .sh__foot .az-btn', 'Confirm', 400); ok(await E(`(()=>{const r=D.requests.find(r=>r.id==='REQ38-00518');return r.state==='scheduled'&&r.start>r.reqStart})()`, 0), 'later start with reason');
+await click('#ovl .az-option', 'Another Day', 300); await setVal('ksn', 'Polecat mince comes on Tuesday.'); await shot('13-later');
+await click('#ovl .sh__foot .az-btn', 'Confirm', 400); ok(await E(`(()=>{const r=D.requests.find(r=>r.id==='REQ38-00518');return r.state==='scheduled'&&r.start===addDays(TODAY,2)})()`, 0), 'another day: the day after tomorrow');
 /* cancel as requester, from the more menu */
 await as('u-kiran'); await E(`location.hash='#/requests/REQ38-00523'`, 400); await click('.rq2-top [aria-label="More"]', '', 300); await click('#pop .az-menu a', 'Cancel Request', 300); await click('.az-confirm .az-btn', 'Cancel Request', 400);
 ok(await E(`D.requests.find(r=>r.id==='REQ38-00523').state==='cancelled'`, 0), 'cancelled');
 /* menu badges + page switcher */
 await as('u-aparna'); await E(`location.hash='#/overview'`, 400); await E(`document.querySelector('.ovfab').click()`, 500); await shot('14-menu');
-ok(await E(`(()=>{const m=document.querySelector('#pop .qo');return !!m&&!/Diet Dashboard/.test(m.textContent)&&/Diet Requests/.test(m.textContent)&&!!m.querySelector('.qo__n')})()`, 0), 'quick options: the other pages, with a badge'); await E(`closeMenu()`, 200);
+ok(await E(`(()=>{const m=document.querySelector('#pop .qo');return !!m&&[...m.querySelectorAll('.qo__tile b')].map(b=>b.textContent).join('|')==='Import Diet|Remove Diet Duplicates'})()`, 0), 'quick options: the Dietitian\'s actions (Import Diet, Remove Diet Duplicates)'); await E(`closeMenu()`, 200);
 ok(await E(`location.hash='#/species';new Promise(r=>setTimeout(()=>r(!document.querySelector('.col__top--app button.pgsw')&&!!document.querySelector('.pgsw--static')),300))`, 0), 'diet pages: the page name, no page menu');
 /* motion: drill push/pop and scroll restore */
 const was = await E(`(()=>{const c=document.querySelector('.col--list .col__body');c.scrollTop=300;return c.scrollTop})()`, 100); await E(`location.hash='#/species/135332'`, 120);

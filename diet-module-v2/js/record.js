@@ -21,25 +21,26 @@ function planLine(p) {
   return bits.join(' · ');
 }
 
+/* the line under a diet's name: Year-Round · Species-wide (or the place) · when · who for (Diet Details, the Dashboard's diet cards) */
+const dietLine = p => [KIND_LABEL[kindOf(p)] || 'Year-Round', `${LEVEL_NAME[p.scope]}${p.scope === 'species' ? '' : ` · ${placeName(p.scope, p.ref)}`}`, whenText(p), forText(p)].filter(Boolean).join(' · ');
+
 /* ---------- the record ---------- */
 function recordCol(p, { key = 'rec', back = '' } = {}) {
   if (!p) return '';
   if (S.tabFor !== p.id) { S.tabFor = p.id; S.tab = 'items'; S.shSel = []; }
-  const o = owner(p), shared = sharedCount(p), animals = eatersOf(p).length;
+  const o = owner(p), shared = sharedCount(p);
+  /* opened from a request's Open Diet: Back returns to that request */
+  const ret = S.ret && S.ret.plan === p.id ? S.ret : null;
   /* Diet Details (owner's pick, 2 Dec 2026, from the header variations: "use this and make one version"): the teal header with the way
      back, "Diet Details", Edit (only when you can), the PDF and the menu; the diet's name over one line (type · where · when · who for);
-     then a band of figures as on the species header (Feeding Times · Items · Animals Today · Species; the last two open the animals
-     sheet and Applied To). Overview sits on the page colour: the certification card, the day switch, the table, the notes. */
+     no band of figures under it (owner, 5 Dec 2026: "remove this whole container"). Overview sits on the page colour: the certification card, the day switch, the table, the notes. */
   const tabs = [['items', 'Overview'], ['nutrition', 'Nutrition'], ['shared', shared ? `Applied To ${shared}` : 'Applied To'], ['history', 'History']];
   const editBtn = canEdit(p) ? `<span class="rec__acts"><button class="az-btn az-btn--compact dhead__edit" onclick="startEdit(${p.id})">${I('edit', 20)}Edit</button></span>` : '';
-  const line = [KIND_LABEL[kindOf(p)] || 'Year-Round', `${LEVEL_NAME[p.scope]}${p.scope === 'species' ? '' : ` · ${placeName(p.scope, p.ref)}`}`, whenText(p), forText(p)].filter(Boolean).join(' · ');
-  const nf = o.feeds.length, ni = o.feeds.reduce((a, f) => a + shownLines(f, 0).length, 0), ns = shared + 1;
-  const fig = (n, l, js) => js ? `<button onclick="${js}"><b>${n}</b><small>${l}</small></button>` : `<span><b>${n}</b><small>${l}</small></span>`;
+  const line = dietLine(p);
   const head = `<header class="dhead">
-      <div class="dhead__bar">${foldBtn()}${back ? iconBtn(BACK(), 'Back', back) : ''}<span class="dhead__title">Diet Details</span><span class="dhead__sp"></span>${editBtn}${iconBtn('picture_as_pdf', 'Diet PDF', `openPdf(${p.id})`)}${iconBtn('more_vert', 'Plan Actions', `planMenu(event,${p.id})`)}</div>
+      <div class="dhead__bar">${foldBtn()}${ret ? iconBtn(BACK(), `Back to ${ret.t}`, `const h=S.ret.h;S.ret=null;go(h)`) : back ? iconBtn(BACK(), 'Back', back) : ''}<span class="dhead__title">Diet Details</span><span class="dhead__sp"></span>${editBtn}${iconBtn('picture_as_pdf', 'Diet PDF', `openPdf(${p.id})`)}${iconBtn('more_vert', 'Plan Actions', `planMenu(event,${p.id})`)}</div>
       <div class="dhead__id"><span class="davatar dhead__av${isLive(p) ? '' : ' davatar--off'}">${I('restaurant')}</span>
         <div class="dhead__t"><h2>${esc(dname(p))}</h2><span>${esc(line)}</span>${statusTag(p) || p.shareOf ? `<span class="tags">${statusTag(p)}${p.shareOf ? `<span class="tag tag--share">${I('link', 16)}Follows ${esc(sp(o.sp).name)}</span>` : ''}</span>` : ''}</div></div>
-      <div class="sphead__stats dhead__stats">${fig(nf, nf === 1 ? 'Feeding Time' : 'Feeding Times')}${fig(ni, ni === 1 ? 'Item' : 'Items')}${fig(animals, animals === 1 ? 'Animal Today' : 'Animals Today', `animalsSheet(${p.id})`)}${fig(ns, 'Species', `S.tab='shared';render()`)}</div>
     </header>
     <div class="az-tabs rec__tabs" role="tablist">${hl(true)}${tabs.map(([k, l]) => `<button class="az-tab" role="tab" aria-selected="${S.tab === k}" onclick="S.tab='${k}';render()">${l}</button>`).join('')}</div>`;
   let body = '';
@@ -81,7 +82,7 @@ function certLine(p) {
 function mainAction(p) {
   if (!isLive(p)) return can('write') && !p.active && !lockedFor(p) ? `<div class="col__foot"><button class="az-btn az-btn--outline" style="flex:none;width:auto;padding:0 24px" onclick="askReactivate(${p.id})">${I('restart_alt', 20)}Reactivate</button></div>` : '';
   const o = certOwner(p);
-  if (can('request')) { const open = (D.requests || []).filter(r => r.plan === p.id && r.by === S.user && !['rejected', 'cancelled', 'completed'].includes(r.state)).length;
+  if (can('request')) { const open = (D.requests || []).filter(r => r.plan === p.id && r.by === S.user && rOpen(r)).length;
     return `<div class="col__foot">${open ? `<a class="linkbtn" href="#/requests">${I('assignment', 18)}${plural(open, 'Open Request')}</a>` : ''}<span class="foot__sp"></span>${btn('Raise Request', `startRequest(${p.id})`, '', 'add')}</div>`; }
   if (can('dietician') && !o.dietitian) return `<div class="col__foot">${btn(`Certify as ${me().name.split(' ')[0]}`, `startCertify(${p.id})`, '', 'verified')}</div>`;
   if (can('kitchen') && !can('super') && !o.dietitian && !o.kitchenBy) return `<div class="col__foot">${btn('Confirm by Kitchen', `askKitchen(${p.id})`, '', 'soup_kitchen')}</div>`;
@@ -187,13 +188,6 @@ function planMenu(ev, id) {
   ]);
 }
 
-/* ---------- sheets the record opens ---------- */
-function animalsSheet(id) {
-  const p = plan(id);
-  openSheet(() => { const list = eatersOf(p);
-    return { title: `Animals on ${esc(dname(p))}`, fixed: list.length > 4,
-      body: list.length ? `<div class="az-ac-list acgrid">${list.map(a => animalCard(a)).join('')}</div>` : empty1('No animal eats this diet today', stateOf(p).k === 'active' ? 'A narrower diet covers every animal here.' : `This diet is ${stateOf(p).label.toLowerCase()}.`, 'seal') }; });
-}
 const SEX = { m: ['M', 'Male'], f: ['F', 'Female'], u: ['U', 'Undetermined'] };
 /* the design system's Animal card (owner, 2 Dec 2026: "use proper Animal card"; library m-animal-card, assets/animal-card.css):
    the 104 photo with the gender tag and the expand corner, AID, the name (or the common name), the scientific name, the enclosure;

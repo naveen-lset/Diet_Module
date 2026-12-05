@@ -12,46 +12,53 @@ function addDays(t, n) { const d = new Date(t + 'T12:00'); d.setDate(d.getDate()
    write = diet-plans.write · dietician = can be picked as the owner and certify · verify = diet-plans.verify · kitchen = Confirm by Kitchen ·
    super = SUPER_ADMIN (copy, unlink, transfer scope, merge) · import = Import Diet */
 const USERS = [
-  { id: 'u-aparna', name: 'Aparna', title: 'Dietitian', perms: ['write', 'dietician', 'verify', 'import', 'approve1'] },
+  { id: 'u-aparna', name: 'Aparna', title: 'Dietitian', perms: ['write', 'dietician', 'verify', 'import', 'approve1', 'masters'] },
   { id: 'u-narendra', name: 'Narendra Murthy', title: 'Diet Manager', perms: ['write', 'verify', 'import'] },
   { id: 'u-suresh', name: 'Suresh Gowda', title: 'Kitchen Operator', perms: ['kitchen'] },
-  { id: 'u-deepa', name: 'Deepa Iyer', title: 'Super Admin', perms: ['write', 'verify', 'kitchen', 'super', 'import'] },
-  { id: 'u-amruth', name: 'Amruth Reddy', title: 'Dietitian', perms: ['write', 'dietician', 'verify'] },
+  { id: 'u-deepa', name: 'Deepa Iyer', title: 'Super Admin', perms: ['write', 'verify', 'kitchen', 'super', 'import', 'masters'] },
+  { id: 'u-amruth', name: 'Amruth Reddy', title: 'Dietitian', perms: ['write', 'dietician', 'verify', 'masters'] },
   { id: 'u-manoj', name: 'Manoj Kumar', title: 'Kitchen Operator', perms: ['kitchen'] },
-  /* diet requests (spec of 30 Nov 2026): a Biologist raises; the Dietitian approves first, the Head Nutritionist last; the kitchen acts */
+  /* diet requests (spec of 30 Nov 2026; owner, 5 Dec 2026: "Biologist or Site Manager can raise the request"): a Biologist or a Site
+     Manager raises; the Dietitian approves first, the Head Nutritionist last; the kitchen acknowledges and confirms the day */
   { id: 'u-kiran', name: 'Kiran Rao', title: 'Biologist', perms: ['request'] },
-  { id: 'u-nisha', name: 'Nisha Menon', title: 'Head Nutritionist', perms: ['approve2'] },
+  { id: 'u-ravi', name: 'Ravi Shankar', title: 'Site Manager', perms: ['request'] },
+  { id: 'u-nisha', name: 'Nisha Menon', title: 'Head Nutritionist', perms: ['approve2', 'masters'] },
 ];
-const VIEWERS = ['u-aparna', 'u-narendra', 'u-suresh', 'u-deepa', 'u-kiran', 'u-nisha'];
+/* View As in the order a request moves (owner, 5 Dec 2026): who raises, who approves, the kitchen, then the diet roles */
+const VIEWERS = ['u-kiran', 'u-ravi', 'u-aparna', 'u-nisha', 'u-suresh', 'u-narendra', 'u-deepa'];
 const ROLE_DOES = {
-  'u-aparna': 'Creates and edits diets; certifies them as the dietitian',
+  'u-aparna': 'Creates, edits and certifies diets; approves diet requests first; keeps the Diet Masters',
   'u-narendra': 'Creates, edits, shares and imports diets; verifies updates',
-  'u-suresh': 'Views diets and confirms them for the kitchen',
+  'u-suresh': 'Confirms diets for the kitchen; acknowledges approved requests and confirms the day',
   'u-deepa': 'Everything, plus copy, transfer between scopes and merge',
   'u-kiran': 'Raises diet requests and follows them',
-  'u-nisha': 'Gives the final approval to diet requests',
+  'u-ravi': 'Raises diet requests for his site and follows them',
+  'u-nisha': 'Gives the final approval to diet requests; keeps the Diet Masters',
 };
 const APPROVER1 = 'u-aparna', APPROVER2 = 'u-nisha';
 /* the kitchen's reasons for a later start date */
-const KREASONS = ['Item Not In Stock', 'Supplier Delay', 'Kitchen Staff Unavailable', 'Equipment Not Ready', 'Preparation Time Needed'];
-/* the seed requests, one of each state (Suggest New Diet: changes holds { op: 'diet', to: the plan asked for }): [id, type, stopBy, species, plan, scope, ref, prio, reason, title, text, changes, start, end, state, events] */
+/* the seed requests, one of each state (a Diet Change naming another diet: changes holds { op: 'diet', to: the plan asked for }): [id, type, stopBy, species, plan, scope, ref, prio, reason, title, text, changes, start, end, state, events].
+   Owner, 5 Dec 2026: no dates on a request (start = the day the kitchen confirmed, once it has; no end), Replace An Item and Suggest New Diet
+   are one Diet Change, no Section level (the section requests are for its site), and a change stays until another request changes it. */
+/* who raised each seed request: the Biologist, or the Site Manager for three of them (owner, 5 Dec 2026: both can raise) */
+const RAISED_BY = id => ['REQ38-00516', 'REQ38-00517', 'REQ38-00520'].includes(id) ? 'u-ravi' : 'u-kiran';
 function SEED_REQUESTS(t) {
   const d = n => addDays(t, n), at = (n, hm) => `${d(n)}T${hm}`, it = n => ITEM_ID[n];
   const raised = (n, hm) => ({ kind: 'raised', by: 'u-kiran', at: at(n, hm) }), ok1 = (n, hm, note = '') => ({ kind: 'approved', by: 'u-aparna', at: at(n, hm), note }), ok2 = (n, hm) => ({ kind: 'approved2', by: 'u-nisha', at: at(n, hm) }), ack = (n, hm) => ({ kind: 'acked', by: 'u-suresh', at: at(n, hm) });
   return [
     ['REQ38-00513', 'stop', 'diet', 150254, 312, 'enclosure', 19996, 'normal', 'Health', 'Stop all food for a day · Quarantine Pen 1', 'Both birds in quarantine are on their weekly fast. No food for the day; water as usual.', [], d(1), d(1), 'approved', [raised(-1, '10:20'), ok1(-1, '15:05'), ok2(0, '08:30')]],
-    ['REQ38-00514', 'sugdiet', '', 195022, 331, 'species', null, 'normal', 'Enrichment', 'Insect Rich Meerkat Diet for the dates · Meerkat', 'More variety for the mob: the insect-rich diet for two weeks, then their usual diet.', [{ op: 'diet', to: 330 }], d(2), d(16), 'rejected', [raised(-4, '11:40'), ok1(-3, '09:15'), { kind: 'rejected', by: 'u-nisha', at: at(-2, '14:10'), note: 'The insect-rich diet is for the breeding mob only. Ask for more mealworm in the evening feed instead.' }]],
-    ['REQ38-00515', 'dec', '', 135332, 505, 'enclosure', 15229, 'normal', 'Weight Management', 'Less maize · Coypu Pond 6', 'Both coypu here are overweight. Halve the maize for two weeks, then we weigh them again.', [{ op: 'change', band: 4, item: it('Maize'), qty: 60, unit: 'g' }], d(-3), d(11), 'updated', [raised(-6, '09:30'), ok1(-6, '12:10'), ok2(-5, '10:00'), ack(-5, '15:20'), { kind: 'scheduled', by: 'u-suresh', at: at(-5, '15:22'), date: d(-3), req: d(-3) }, { kind: 'updated', by: 'u-suresh', at: at(-3, '07:30') }]],
-    ['REQ38-00516', 'stop', 'feed', 161818, 320, 'section', 904, 'normal', 'Transition', 'Stop the 07:00 feed · Primate House', 'The group moves to the new night enclosures. No morning feed so they travel on an empty stomach.', [{ op: 'stopband', band: 2 }], d(-2), d(-2), 'cancelled', [raised(-4, '12:15'), { kind: 'cancelled', by: 'u-kiran', at: at(-3, '09:30'), note: 'The transfer moved to next week.' }]],
-    ['REQ38-00517', 'inc', '', 134467, 283, 'section', 170, 'normal', 'Seasonal Change', 'More apple · Lovebird Aviary', 'Cooler nights coming. A little more apple in the morning feed for three weeks.', [{ op: 'change', band: 2, item: it('Apple'), qty: 20, unit: 'g' }], d(3), d(21), 'scheduled', [raised(-3, '15:00'), ok1(-3, '17:40'), ok2(-2, '09:10'), ack(-1, '10:05'), { kind: 'scheduled', by: 'u-suresh', at: at(-1, '10:12'), date: d(3), req: d(1), reason: 'Item Not In Stock', note: 'Apples come from the Fruit Store on the 3rd.' }]],
-    ['REQ38-00518', 'sugdiet', '', 195064, 286, 'species', null, 'normal', 'Weight Management', 'Moulting Polecat Diet for the dates · European Polecat', 'Three polecats lost weight after the moult. Back on the moulting diet for two weeks.', [{ op: 'diet', to: 509 }], d(2), d(15), 'acked', [raised(-2, '10:05'), ok1(-2, '13:30'), ok2(-1, '11:00'), ack(0, '08:00')]],
-    ['REQ38-00519', 'replace', '', 161818, 320, 'section', 178, 'normal', 'Health', 'Guava instead of grapes · Marmoset Wing', 'Grapes look linked to loose stools in the marmosets. Try guava for a month.', [{ op: 'change', band: 3, item: it('Grapes'), to: it('Guava'), qty: 20, unit: 'g' }], d(1), d(30), 'pending', [raised(-1, '17:25')]],
+    ['REQ38-00514', 'change', '', 195022, 331, 'species', null, 'normal', 'Enrichment', 'Insect Rich Meerkat Diet · Meerkat', 'More variety for the mob: the insect-rich diet for two weeks, then their usual diet.', [{ op: 'diet', to: 330 }], d(2), d(16), 'rejected', [raised(-4, '11:40'), ok1(-3, '09:15'), { kind: 'rejected', by: 'u-nisha', at: at(-2, '14:10'), note: 'The insect-rich diet is for the breeding mob only. Ask for more mealworm in the evening feed instead.' }]],
+    ['REQ38-00515', 'dec', '', 135332, 505, 'enclosure', 15229, 'normal', 'Weight Management', 'Less maize · Coypu Pond 6', 'Both coypu here are overweight. Halve the maize for two weeks, then we weigh them again.', [{ op: 'change', band: 4, item: it('Maize'), qty: 60, unit: 'g' }], d(-3), d(11), 'updated', [raised(-6, '09:30'), ok1(-6, '12:10'), ok2(-5, '10:00'), ack(-5, '15:20'), { kind: 'scheduled', by: 'u-suresh', at: at(-5, '15:22'), date: d(-3) }, { kind: 'updated', by: 'u-suresh', at: at(-3, '07:30') }]],
+    ['REQ38-00516', 'stop', 'feed', 161818, 320, 'site', 212, 'normal', 'Transition', 'Stop the 07:00 feed · Primate World', 'The group moves to the new night enclosures. No morning feed so they travel on an empty stomach.', [{ op: 'stopband', band: 2 }], d(-2), d(-2), 'cancelled', [raised(-4, '12:15'), { kind: 'cancelled', by: 'u-kiran', at: at(-3, '09:30'), note: 'The transfer moved to next week.' }]],
+    ['REQ38-00517', 'inc', '', 134467, 283, 'site', 29, 'normal', 'Seasonal Change', 'More apple · Green Valley Zoo', 'Cooler nights coming. A little more apple in the morning feed for three weeks.', [{ op: 'change', band: 2, item: it('Apple'), qty: 20, unit: 'g' }], d(3), d(21), 'scheduled', [raised(-3, '15:00'), ok1(-3, '17:40'), ok2(-2, '09:10'), ack(-1, '10:05'), { kind: 'scheduled', by: 'u-suresh', at: at(-1, '10:12'), date: d(3), note: 'Apples come from the Fruit Store on the 3rd.' }]],
+    ['REQ38-00518', 'change', '', 195064, 286, 'species', null, 'normal', 'Weight Management', 'Moulting Polecat Diet · European Polecat', 'Three polecats lost weight after the moult. Back on the moulting diet for two weeks.', [{ op: 'diet', to: 509 }], d(2), d(15), 'acked', [raised(-2, '10:05'), ok1(-2, '13:30'), ok2(-1, '11:00'), ack(0, '08:00')]],
+    ['REQ38-00519', 'change', '', 161818, 320, 'site', 214, 'normal', 'Health', 'Guava instead of grapes · Small Mammal House', 'Grapes look linked to loose stools in the marmosets. Try guava for a month.', [{ op: 'change', band: 3, item: it('Grapes'), to: it('Guava'), qty: 20, unit: 'g' }], d(1), d(30), 'pending', [raised(-1, '17:25')]],
     ['REQ38-00520', 'stop', 'diet', 360599, 266, 'enclosure', 19981, 'emergency', 'Medical', 'Stop all food today · Tortoise Yard 1', 'All the tortoises here go under light sedation for shell and beak checks this morning. No food today.', [], d(0), d(0), 'pending', [raised(0, '07:15')]],
-    ['REQ38-00521', 'replace', '', 135332, 273, 'enclosure', 15224, 'high', 'Post-op recovery', 'Sweet potato instead of carrot · Coypu Pond 1', 'Two coypu here had their molars trimmed. Steamed sweet potato instead of carrot for two weeks.', [{ op: 'change', band: 2, item: it('Carrot'), to: it('Sweet Potato'), qty: 200, unit: 'g' }], d(1), d(14), 'pending_hn', [raised(-1, '16:40'), ok1(0, '09:00', 'Fine for two weeks. Check their weight at the end.')]],
-    ['REQ38-00522', 'dec', '', 161818, 320, 'section', 178, 'normal', 'Weight Management', 'Less mealworm · Marmoset Wing', 'The marmosets put on weight in the cold weeks. Less mealworm for two weeks.', [{ op: 'change', band: 2, item: it('Mealworm'), qty: 3, unit: 'g' }], d(-20), d(-6), 'completed', [raised(-23, '10:00'), ok1(-23, '14:00'), ok2(-22, '09:30'), ack(-22, '11:00'), { kind: 'scheduled', by: 'u-suresh', at: at(-22, '11:05'), date: d(-20), req: d(-20) }, { kind: 'updated', by: 'u-suresh', at: at(-20, '07:10') }, { kind: 'resumed', by: 'system', at: at(-5, '00:00') }]],
+    ['REQ38-00521', 'change', '', 135332, 273, 'enclosure', 15224, 'high', 'Post-op recovery', 'Sweet potato instead of carrot · Coypu Pond 1', 'Two coypu here had their molars trimmed. Steamed sweet potato instead of carrot for two weeks.', [{ op: 'change', band: 2, item: it('Carrot'), to: it('Sweet Potato'), qty: 200, unit: 'g' }], d(1), d(14), 'pending_hn', [raised(-1, '16:40'), ok1(0, '09:00', 'Fine for two weeks. Check their weight at the end.')]],
+    ['REQ38-00522', 'dec', '', 161818, 320, 'site', 214, 'normal', 'Weight Management', 'Less mealworm · Small Mammal House', 'The marmosets put on weight in the cold weeks. Less mealworm for two weeks.', [{ op: 'change', band: 2, item: it('Mealworm'), qty: 3, unit: 'g' }], d(-20), d(-6), 'updated', [raised(-23, '10:00'), ok1(-23, '14:00'), ok2(-22, '09:30'), ack(-22, '11:00'), { kind: 'scheduled', by: 'u-suresh', at: at(-22, '11:05'), date: d(-20) }, { kind: 'updated', by: 'u-suresh', at: at(-20, '07:10') }]],
     ['REQ38-00523', 'stop', 'items', 150254, 313, 'enclosure', 19990, 'normal', 'Health', 'Stop banana · Paddock A', 'Loose droppings in Paddock A since the new banana batch. No banana for a week while we watch them.', [{ op: 'remove', band: 2, item: it('Banana') }], d(1), d(7), 'pending', [raised(0, '08:40')]],
-  ].map(([id, type, stopBy, sp, plan, scope, ref, prio, reason, title, text, changes, start, end, state, events]) => ({ id, type, stopBy, sp, plan, scope, ref, by: 'u-kiran', prio, reason, title, text, changes: type === 'sugdiet' ? [] : changes, diet: type === 'sugdiet' ? changes[0].to : null, files: [], start, end, state, events,
-    reqStart: (events.find(e => e.kind === 'scheduled') || {}).req || start }));
+  ].map(([id, type, stopBy, sp, plan, scope, ref, prio, reason, title, text, changes, start, end, state, events]) => ({ id, type, stopBy, sp, plan, scope, ref, by: RAISED_BY(id), prio, reason, title, text, changes: changes.some(c => c.op === 'diet') ? [] : changes, diet: (changes.find(c => c.op === 'diet') || {}).to || null, files: [],
+    start: (events.find(e => e.kind === 'scheduled') || {}).date || null, state, events: events.map(e => e.by === 'u-kiran' ? { ...e, by: RAISED_BY(id) } : e) }));
 }
 
 /* ---------- masters ---------- */
@@ -158,7 +165,7 @@ const PLANS_RAW = t => [
     { cert: ['u-amruth', -140], kcert: ['u-suresh', -138], made: -150, reason: 'Monsoon', remarks: 'Monsoon greens while they are fresh and cheap.' }],
   [317, 'Heavyweight Coypu Diet', 135332, 'species', null, { target: ['weight', 9, null, 'kg'] }, [[2, [['Spinach', 200, 'g', 'Washed', 'Shredded'], ['Cucumber', 200, 'g', 'Washed', 'Chunks 5 cm'], ['Carrot', 150, 'g', 'Washed', 'Cubes 2 cm']]], [4, [['Beans', 150, 'g', 'Fresh', 'Whole'], ['Apple', 50, 'g', 'Washed', 'Cubes 2 cm']]]],
     { cert: ['u-aparna', -16], kcert: ['u-suresh', -15], made: -30, reason: 'Weight Management', remarks: 'More greens, no maize, for coypu of 9 kg and over.', site: 'Weigh monthly; back to the base diet under 9 kg.' }],
-  [505, 'Marsh Coypu Diet', 135332, 'section', 196, {}, [[2, [['Spinach', 150, 'g', 'Washed', 'Leaves'], ['Cucumber', 150, 'g', 'Washed', 'Chunks 5 cm'], ['Carrot', 200, 'g', 'Washed', 'Cubes 2 cm']]], [4, [['Maize', 120, 'g', 'Raw', 'Whole'], ['Sweet Potato', 80, 'g', 'Boiled', 'Cubes 2 cm', WK.mwf]]]],
+  [505, 'Marsh Coypu Diet', 135332, 'site', 57, {}, [[2, [['Spinach', 150, 'g', 'Washed', 'Leaves'], ['Cucumber', 150, 'g', 'Washed', 'Chunks 5 cm'], ['Carrot', 200, 'g', 'Washed', 'Cubes 2 cm']]], [4, [['Maize', 120, 'g', 'Raw', 'Whole'], ['Sweet Potato', 80, 'g', 'Boiled', 'Cubes 2 cm', WK.mwf]]]],
     { cert: ['u-aparna', -9], made: -20, reason: 'Shared Enclosure', site: 'Feed on the dry bank, not in the water.', edits: [[-1, 'u-narendra', 'Health', [['add', 4, 'Sweet Potato', null, 80]]]] }],
   [506, 'Light Coypu Diet', 135332, 'enclosure', 15235, { from: addDays(t, -20), to: addDays(t, 40) }, [[2, [['Cucumber', 200, 'g', 'Washed', 'Chunks 5 cm'], ['Spinach', 150, 'g', 'Washed', 'Shredded']]], [4, [['Carrot', 100, 'g', 'Washed', 'Cubes 2 cm']]]],
     { cert: ['u-aparna', -20], kcert: ['u-suresh', -19], made: -21, reason: 'Weight Management', remarks: 'Six weeks of lighter food for Burrow 2.' }],
@@ -167,7 +174,7 @@ const PLANS_RAW = t => [
 
   [283, 'Year Round Lovebird Diet', 134467, 'species', null, {}, [[2, [['Sunflower Seeds', 10, 'g', 'Raw', 'Whole'], ['Apple', 15, 'g', 'Washed', 'Diced 1 cm'], ['Papaya', 10, 'g', 'Peeled', 'Diced 1 cm', WK.all, { alt: 'a1' }], ['Guava', 10, 'g', 'Washed', 'Diced 1 cm', WK.all, { alt: 'a1' }]]], [4, [['Ragi', 8, 'g', 'Soaked', 'Whole'], ['Grapes', 5, 'g', 'Washed', 'Halved', WK.monThu], ['Spinach', 5, 'g', 'Washed', 'Shredded']]]],
     { cert: ['u-amruth', -15], kcert: ['u-suresh', -14], made: -120, note: 'Seeds in a separate dish from the fruit.', site: 'Hang the fruit dish high; they do not feed on the floor.' }],
-  [284, 'Breeding Lovebird Diet', 134467, 'section', 170, { from: '02-01', to: '04-30', rec: true }, [[2, [['Sunflower Seeds', 12, 'g', 'Raw', 'Whole'], ['Ragi', 10, 'g', 'Soaked', 'Whole'], ['Pomegranate', 5, 'g', 'Fresh', 'Whole']]], [4, [['Spinach', 8, 'g', 'Washed', 'Shredded'], ['Papaya', 10, 'g', 'Peeled', 'Diced 1 cm']]]],
+  [284, 'Breeding Lovebird Diet', 134467, 'site', 29, { from: '02-01', to: '04-30', rec: true }, [[2, [['Sunflower Seeds', 12, 'g', 'Raw', 'Whole'], ['Ragi', 10, 'g', 'Soaked', 'Whole'], ['Pomegranate', 5, 'g', 'Fresh', 'Whole']]], [4, [['Spinach', 8, 'g', 'Washed', 'Shredded'], ['Papaya', 10, 'g', 'Peeled', 'Diced 1 cm']]]],
     { made: -25, reason: 'Breeding', remarks: 'More seed and ragi for the laying season.' }],
 
   [263, 'Year Round Tortoise Diet', 360599, 'species', null, {}, [[2, [['Spinach', 400, 'g', 'Washed', 'Leaves'], ['Cucumber', 300, 'g', 'Washed', 'Chunks 5 cm'], ['Papaya', 250, 'g', 'Peeled', 'Chunks 5 cm', WK.monThu], ['Carrot', 200, 'g', 'Washed', 'Cubes 2 cm'], ['Banana', 100, 'g', 'Peeled', 'Chunks 5 cm', WK.all, { every: 10, from: -3 }]]]],
@@ -203,9 +210,9 @@ const PLANS_RAW = t => [
     { cert: ['u-amruth', -12], kcert: ['u-suresh', -11], made: -40, reason: 'Juvenile', remarks: 'Chicks up to 12 months.', note: 'Dice small; chicks choke on big pieces.', site: 'Feed in the shade, away from the adults.' }],
   [313, 'Paddock Cassowary Diet', 150254, 'site', 47, {}, [[2, [['Papaya', 650, 'g', 'Peeled', 'Chunks 5 cm'], ['Banana', 500, 'g', 'Peeled', 'Whole'], ['Apple', 300, 'g', 'Washed', 'Chunks 5 cm']]], [4, [['Watermelon', 900, 'g', 'Fresh', 'Chunks 5 cm'], ['Pomegranate', 150, 'g', 'Fresh', 'Whole', WK.weekend]]]],
     { cert: ['u-amruth', -14], made: -50, reason: 'Shared Enclosure' }],
-  [311, 'Breeding Cassowary Diet', 150254, 'section', 902, {}, [[2, [['Papaya', 700, 'g', 'Peeled', 'Chunks 5 cm'], ['Banana', 600, 'g', 'Peeled', 'Whole'], ['Egg', 2, 'pcs', 'Boiled', 'Halved']]], [4, [['Watermelon', 900, 'g', 'Fresh', 'Chunks 5 cm'], ['Guava', 300, 'g', 'Washed', 'Whole'], ['Chicken', 150, 'g', 'Raw', 'Chunks 5 cm']]]],
+  [311, 'Breeding Cassowary Diet', 150254, 'site', 210, {}, [[2, [['Papaya', 700, 'g', 'Peeled', 'Chunks 5 cm'], ['Banana', 600, 'g', 'Peeled', 'Whole'], ['Egg', 2, 'pcs', 'Boiled', 'Halved']]], [4, [['Watermelon', 900, 'g', 'Fresh', 'Chunks 5 cm'], ['Guava', 300, 'g', 'Washed', 'Whole'], ['Chicken', 150, 'g', 'Raw', 'Chunks 5 cm']]]],
     { made: -2, reason: 'Breeding', site: 'Eggs go in the nest-side tray, not the main bowl.' }],
-  [312, 'Quarantine Cassowary Diet', 150254, 'section', 903, {}, [[2, [['Papaya', 500, 'g', 'Peeled', 'Chunks 5 cm'], ['Banana', 400, 'g', 'Peeled', 'Whole']]], [4, [['Guava', 300, 'g', 'Washed', 'Halved']]]],
+  [312, 'Quarantine Cassowary Diet', 150254, 'site', 211, {}, [[2, [['Papaya', 500, 'g', 'Peeled', 'Chunks 5 cm'], ['Banana', 400, 'g', 'Peeled', 'Whole']]], [4, [['Guava', 300, 'g', 'Washed', 'Halved']]]],
     { cert: ['u-amruth', -22], kcert: ['u-suresh', -21], made: -30, reason: 'Quarantine', site: 'Quarantine keeper only. Wash the bowls separately.' }],
   [314, 'Light Cassowary Diet', 150254, 'enclosure', 19993, { from: addDays(t, -5), to: addDays(t, 25) }, [[2, [['Papaya', 400, 'g', 'Peeled', 'Chunks 5 cm'], ['Apple', 300, 'g', 'Washed', 'Chunks 5 cm']]], [4, [['Watermelon', 600, 'g', 'Fresh', 'Chunks 5 cm'], ['Cucumber', 200, 'g', 'Washed', 'Chunks 5 cm']]]],
     { cert: ['u-aparna', -5], kcert: ['u-suresh', -5], made: -5, reason: 'Weight Management', remarks: 'Lighter fruit for Chick Pen 2 for a month.' }],
@@ -214,17 +221,17 @@ const PLANS_RAW = t => [
 
   [320, 'Year Round Marmoset Diet', 161818, 'species', null, {}, [[2, [['Fruit Salad', 60, 'g', 'Mixed', ''], ['Mealworm', 5, 'g', 'Raw', 'Whole', WK.mwf]]], [3, [['Grapes', 20, 'g', 'Washed', 'Halved'], ['Apple', 25, 'g', 'Washed', 'Diced 1 cm']]], [4, [['Curd', 20, 'ml', 'Fresh', ''], ['Ragi', 10, 'g', 'Cooked', '']]]],
     { cert: ['u-amruth', -40], kcert: ['u-suresh', -39], made: -180, site: 'Fruit on the high platform.', edits: [[0, 'u-aparna', 'Seasonal Change', [['change', 3, 'Grapes', 25, 20], ['change', 3, 'Apple', 20, 25]]]] }],
-  [321, 'Insect Rich Marmoset Diet', 161818, 'section', 905, {}, [[2, [['Mealworm', 10, 'g', 'Raw', 'Whole'], ['Banana', 25, 'g', 'Peeled', 'Diced 1 cm']]], [3, [['Guava', 25, 'g', 'Washed', 'Diced 1 cm'], ['Pomegranate', 15, 'g', 'Fresh', 'Whole']]], [4, [['Curd', 25, 'ml', 'Fresh', '']]]],
+  [321, 'Insect Rich Marmoset Diet', 161818, 'site', 213, {}, [[2, [['Mealworm', 10, 'g', 'Raw', 'Whole'], ['Banana', 25, 'g', 'Peeled', 'Diced 1 cm']]], [3, [['Guava', 25, 'g', 'Washed', 'Diced 1 cm'], ['Pomegranate', 15, 'g', 'Fresh', 'Whole']]], [4, [['Curd', 25, 'ml', 'Fresh', '']]]],
     { cert: ['u-amruth', -13], made: -30, reason: 'Behavioral', remarks: 'Night feeders take more insects.' }],
 
   [331, 'Year Round Meerkat Diet', 195022, 'species', null, {}, [[2, [['Chicken', 80, 'g', 'Raw', 'Chunks 5 cm'], ['Egg', 1, 'pcs', 'Boiled', 'Halved', WK.monThu]]], [4, [['Mealworm', 20, 'g', 'Raw', 'Whole'], ['Carrot', 20, 'g', 'Washed', 'Diced 1 cm']]]],
     { cert: ['u-aparna', -19], kcert: ['u-suresh', -18], made: -110, site: 'Scatter the mealworm across the sand.' }],
-  [330, 'Insect Rich Meerkat Diet', 195022, 'section', 155, {}, [[2, [['Mealworm', 40, 'g', 'Raw', 'Whole'], ['Egg', 1, 'pcs', 'Boiled', 'Halved']]], [4, [['Chicken', 60, 'g', 'Raw', 'Chunks 5 cm']]]],
+  [330, 'Insect Rich Meerkat Diet', 195022, 'site', 214, {}, [[2, [['Mealworm', 40, 'g', 'Raw', 'Whole'], ['Egg', 1, 'pcs', 'Boiled', 'Halved']]], [4, [['Chicken', 60, 'g', 'Raw', 'Chunks 5 cm']]]],
     { cert: ['u-aparna', -34], made: -60, reason: 'Trial', off: [-6, 'u-aparna', 'Trial', 'The trial ended; back to the species diet.'] }],
 
   /* the Green Iguana follows the Tortoise base diet (a sharing slot), and has its own section diet */
   [264001, '', 132735, 'species', null, {}, null, { shareOf: 263, made: -150, adopt: true }],
-  [341, 'Juvenile Iguana Diet', 132735, 'section', 164, {}, [[2, [['Greens Mix', 90, 'g', 'Mixed', ''], ['Papaya', 30, 'g', 'Peeled', 'Diced 1 cm']]], [4, [['Cucumber', 30, 'g', 'Washed', 'Diced 1 cm'], ['Guava', 20, 'g', 'Washed', 'Diced 1 cm']]]],
+  [341, 'Juvenile Iguana Diet', 132735, 'site', 215, {}, [[2, [['Greens Mix', 90, 'g', 'Mixed', ''], ['Papaya', 30, 'g', 'Peeled', 'Diced 1 cm']]], [4, [['Cucumber', 30, 'g', 'Washed', 'Diced 1 cm'], ['Guava', 20, 'g', 'Washed', 'Diced 1 cm']]]],
     { cert: ['u-amruth', -27], made: -35, reason: 'Juvenile' }],
   [340, 'Leafy Iguana Diet', 132735, 'enclosure', 15320, { from: addDays(t, -400), to: addDays(t, -18) }, [[2, [['Spinach', 120, 'g', 'Washed', 'Shredded'], ['Beans', 50, 'g', 'Fresh', 'Diced 1 cm'], ['Papaya', 40, 'g', 'Peeled', 'Diced 1 cm'], ['Cucumber', 40, 'g', 'Washed', 'Diced 1 cm']]]],
     { cert: ['u-narendra', -200], made: -401, reason: 'Trial' }],
@@ -278,7 +285,8 @@ function SEED(t) {
     }
     return l;
   };
-  const plans = PLANS_RAW(t).map(([id, name, sp, scope, ref, k, feeds, m]) => {
+  /* one plan from its row (PLANS_RAW's shape; js/demo-more.js builds its rows the same way) */
+  const mkPlan = ([id, name, sp, scope, ref, k, feeds, m]) => {
     const qm = m.qmode || null;
     const p = {
       id, lineage: id, ver: 1, name, sp, scope, ref, sex: k.sex || null,
@@ -306,17 +314,22 @@ function SEED(t) {
       });
       p.versions.push({ ver: p.ver, at: at(n - 1, '09:00'), by: p.createdBy, feeds: before });
       p.ver += 1;
-      ev({ type: 'edit', plan: id, at: at(n, '14:20'), by, reason, diff: ch.map(([op, band, item, was, now]) => ({ op, band, item: ITEM_ID[item], was, now })), ver: p.ver });
+      ev({ type: 'edit', plan: id, at: at(n, '14:20'), by, reason, diff: ch.map(([op, band, item, was, now, unit]) => ({ op, band, item: ITEM_ID[item], was, now, ...(unit ? { unit } : {}) })), ver: p.ver });
     });
     if (m.off) { p.active = false; p.offReason = m.off[2]; p.offRemarks = m.off[3]; ev({ type: 'deactivate', plan: id, at: at(m.off[0], '16:00'), by: m.off[1], reason: m.off[2], remarks: m.off[3] }); }
     return p;
-  });
+  };
+  const plans = PLANS_RAW(t).map(mkPlan);
   /* the share event on the owner, for the iguana slot */
   plans.filter(p => p.shareOf).forEach(p => ev({ type: 'shared', plan: p.shareOf, at: p.created, by: p.createdBy, sp: p.sp, scope: p.scope, slot: p.id }));
   /* two updates wait for verification (hasReviewUpdate && !isVerified) */
   [505, 320].forEach(id => { const p = plans.find(x => x.id === id); p.verified = false; p.review = true; });
-  events.sort((a, b) => a.at.localeCompare(b.at));
   const oldPdfs = OLD_PDFS.map(([sp, name, n, by, diet, note], i) => ({ id: i + 1, sp, name, at: at(n, '11:00'), by, diet, note }));
   const requests = SEED_REQUESTS(t);
-  return { users: USERS, sites, sections, enclosures, species, animals, items, plans, events, oldPdfs, requests, rseq: 523, seq: 600, evn };
+  const out = { users: USERS, sites, sections, enclosures, species, animals, items, plans, events, oldPdfs, requests, rseq: 523, seq: 600, evn };
+  /* more demo data for review at volume (js/demo-more.js): adds to the lists above, before the history is put in order */
+  if (typeof moreDemo === 'function') moreDemo(t, out, { mkPlan, ev, at });
+  events.sort((a, b) => a.at.localeCompare(b.at));
+  out.evn = evn;
+  return out;
 }

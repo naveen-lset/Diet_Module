@@ -19,7 +19,8 @@ const band = id => TIME_BANDS.find(b => b.id === id);
 const encOfAnimal = a => enc(a.enc);
 const sectionOfEnc = e => section(e.section);
 const siteOfAnimal = a => site(sectionOfEnc(encOfAnimal(a)).site);
-const LEVELS = ['species', 'site', 'section', 'enclosure', 'animal'];
+/* the levels a diet is set at (owner, 5 Dec 2026: no Section-wise diets; the sections stay in the zoo's places and paths) */
+const LEVELS = ['species', 'site', 'enclosure', 'animal'];
 const LEVEL_NAME = { species: 'Species-wide', site: 'Site-wide', section: 'Section-wide', enclosure: 'Enclosure-wide', animal: 'Animal-wide' };
 const LEVEL_ONE = { species: 'Species', site: 'Site', section: 'Section', enclosure: 'Enclosure', animal: 'Animal' };
 const LEVEL_ICON = { species: 'pets', site: 'location_on', section: 'grid_view', enclosure: 'fence', animal: 'cruelty_free' };

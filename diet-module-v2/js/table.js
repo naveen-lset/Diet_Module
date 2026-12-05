@@ -12,13 +12,18 @@ function amountCols(p) {
   }
   return { head: ['Daily Amt'], vals: l => [l.qty] };
 }
+/* a mix's or a recipe's tag beside its name, only when the name doesn't say it already ("Greens Mix" needs no Mix tag), and a line's
+   preparation without "Mixed" on a mix (owner, 5 Dec 2026: "why these many Mix, Mixed and all?") */
+const mixWord = it => it.kind === 'recipe' ? 'Recipe' : 'Mix';
+const mixTag = (it, cls = 'tag tag--mix') => it && it.mix && !new RegExp(`\\b${mixWord(it)}\\b`, 'i').test(it.name) ? ` <span class="${cls}">${mixWord(it)}</span>` : '';
+const lineSub = (l, it) => [l.prep, l.cut].filter(x => x && !(it && it.mix && x === 'Mixed')).join(' · ');
 /* a line's item cell: name, mix parts, alternatives, the note */
 function itemCell(l, f) {
   const it = item(l.item) || { name: 'Pick an item' };
-  const sub = [l.prep, l.cut].filter(Boolean).join(' · ');
+  const sub = lineSub(l, it);
   const mix = it.mix ? `<span class="mixchips">${it.mix.map(m => `<span><b>${esc(item(m.item).name)}${it.kind === 'recipe' ? '' : ` · ${m.pct}%`}</b><small>${esc([m.prep, m.cut].filter(Boolean).join(' · '))}</small></span>`).join('')}</span>` : '';
   const alts = l.alt ? f.items.filter(x => x !== l && x.alt === l.alt) : [];
-  return `<b>${esc(it.name)}</b>${it.mix ? ` <span class="tag tag--mix">${it.kind === 'recipe' ? 'Recipe' : 'Mix'}</span>` : ''}${sub ? `<span class="mt__sub">${esc(sub)}</span>` : ''}${mix}${alts.length ? alts.map(a => `<span class="mt__alt">or ${esc(item(a.item).name)} · ${qtyText(a.qty, a.unit)}${a.prep ? ` (${esc(a.prep)})` : ''}</span>`).join('') : ''}${l.note ? `<span class="mt__note">${esc(l.note)}</span>` : ''}`;
+  return `<b>${esc(it.name)}</b>${mixTag(it)}${sub ? `<span class="mt__sub">${esc(sub)}</span>` : ''}${mix}${alts.length ? alts.map(a => `<span class="mt__alt">or ${esc(item(a.item).name)} · ${qtyText(a.qty, a.unit)}${a.prep ? ` (${esc(a.prep)})` : ''}</span>`).join('') : ''}${l.note ? `<span class="mt__note">${esc(l.note)}</span>` : ''}`;
 }
 /* the lines of a band to show: alternatives fold under their first line */
 function shownLines(f, dow) {

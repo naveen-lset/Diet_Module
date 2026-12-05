@@ -156,14 +156,17 @@ function closeMenu() { POPV = null; const p = $('#pop'); p.innerHTML = ''; p.cla
 
 /* ---------- the confirm box (owner, 2 Dec 2026: "as the reference image"; 3 Dec 2026: "these popups need no close icon, Cancel has to be
    outlined; apply all places"): the hero icon, the question, one sentence, then the action full width and Cancel outlined under it. A tap
-   outside or Escape also closes it. A notice with nothing to do (js empty) shows its one button only. ---------- */
-function confirmBox({ icon = 'help', tone = '', title, body = '', ok = 'Confirm', danger = false, js }) {
+   outside or Escape also closes it. A notice with nothing to do (js empty) shows its one button only.
+   field (owner, 5 Dec 2026: the Reject box as a centred popup): one field under the sentence; with need, the action waits for it (its
+   oninput sets #cfm-ok's disabled) and the field takes the focus ---------- */
+function confirmBox({ icon = 'help', tone = '', title, body = '', ok = 'Confirm', danger = false, js, field = '', need = false }) {
   const el = $('#pop'), only = !js;
   el.innerHTML = `<div class="scrim scrim--top" onclick="if(event.target===this)closeMenu()"><div class="az-confirm cfm" role="alertdialog" aria-labelledby="cfm-t">
     <span class="az-i az-confirm__icon${tone ? ' tone-' + tone : ''}${danger ? ' tone-err' : ''}">${icon}</span>
-    <div class="az-confirm__title" id="cfm-t">${title}</div>${body ? `<div class="az-confirm__body">${body}</div>` : ''}
-    <div class="cfm__acts"><button class="az-btn${danger ? ' az-btn--reject' : ''}" onclick="closeMenu();${js || ''}">${esc(ok)}</button>${only ? '' : '<button class="az-btn az-btn--outline cfm__cancel" onclick="closeMenu()">Cancel</button>'}</div></div></div>`;
+    <div class="az-confirm__title" id="cfm-t">${title}</div>${body ? `<div class="az-confirm__body">${body}</div>` : ''}${field ? `<div class="cfm__field">${field}</div>` : ''}
+    <div class="cfm__acts"><button class="az-btn${danger ? ' az-btn--reject' : ''}" id="cfm-ok"${need ? ' disabled' : ''} onclick="closeMenu();${js || ''}">${esc(ok)}</button>${only ? '' : '<button class="az-btn az-btn--outline cfm__cancel" onclick="closeMenu()">Cancel</button>'}</div></div></div>`;
   enter(el.querySelector('.az-confirm'), 'in');
+  const f = field && el.querySelector('.cfm__field textarea, .cfm__field input'); if (f) f.focus({ preventScroll: true });
 }
 
 /* ---------- the full-screen flow: an iPad full-screen cover with its own top bar (Close · title · main action) ---------- */

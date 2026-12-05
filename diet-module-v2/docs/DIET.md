@@ -24,24 +24,26 @@ The Diet module's screens and flows, as built in the prototype. Wording, rules a
 
 `#/overview`, `vOverview()` in `js/v-diets.js`.
 
+The same page for every role, set by the role (owner, 5 Dec 2026, picked from the dashboard-by-role mockup).
+
 - **Site chips** at the top: All Sites, then each site. The whole dashboard follows the chosen site.
-- **Four stat tiles:** Species Held · Certified · Uncertified · No Diet.
-- **By Class:** one row per class with its count and a share bar.
-- **Needs Attention:** Diets to certify · Updates to verify · Edited after certification · Waiting for a dietitian · Species with no diet · Diet requests (waiting for you).
-- **Recent Changes:** the latest diet changes as a list (what changed, the diet and species, its status, when).
-- **By Site:** a bar list of the sites (two columns when there are more than six).
-- **Every number taps through** to Diet by Species with the matching filter on (site, certification, class, has-diet), or to the page it counts.
+- **Three white figure tiles** (no Certified / Uncertified / No Diet): Species with a Diet (opens Diet by Species, with-a-diet on) · Live Diets (opens the Diet Directory) · the role's request figure: the count of its first request chip in its own view, Pending Requests (the kitchen: New Requests), which opens the Diet Requests tab on that chip.
+- **Three tabs as on the species page** (the white bar and its shadow) with a white band under them for the tab's controls (the grey search, the request chips and View All, Last 7 days and View All Changes); both stay on top while the cards scroll: **Diet Directory · Diet Requests · Recent Changes**. The request chain (Biologist, Site Manager, Dietitian, Head Nutritionist, Kitchen) starts on Diet Requests; the Diet Manager and the Super Admin on the Diet Directory.
+  - **Diet Directory:** its own search (diets, IDs, species), then every diet as its own card (v2's diet card): the name and its ID in a small chip; Year-Round · where · when; the species; the Directory's tags (Uncertified, Update Pending, Ended…). Two a row in landscape, one in portrait; 20 at a time, the next 20 as you scroll.
+  - **Diet Requests:** (a card opens the request page itself, in front) the Requests page's own chip row (whose ▾ · Pending · Approved · Closed · All; the kitchen: Kitchen Requests · New · Scheduled · Done), the same choice as the Requests page (View All opens it on the chip picked), then up to six request cards, two a row.
+  - **Recent Changes:** the last 7 days in a white panel, View All Changes.
+- **Quick Options** (the button at the foot): Raise Request · Import Diet · Remove Diet Duplicates, each for the roles that may do it; a role with none has no button.
 
 ## Diet by Species
 
 `#/species…`, `js/v-species.js`.
 
 - **Left container:** a teal summary card (Species · Diets · Certified · Uncertified), search, a filter (Certified / Uncertified / No Diet), class chips with counts, then species cards (photo, common and scientific name, a diet-count tile).
-- **Right container: the species.** A teal header (name, scientific name, Population · Sites · Sections · Enclosures; Sites opens the sites sheet; Old PDFs when there are any), then **Diets | Version History**, the scope chips (Species · Site · Section · Enclosure · Animal) and the diets as cards (kind, dates, Currently Active / Uncertified).
+- **Right container: the species.** A teal header (name, scientific name, Population · Sites · Enclosures; Sites opens the sites sheet; Old PDFs when there are any), then **Diets | Version History**, the scope chips (Species · Site · Enclosure · Animal; no Section-wise diets since 5 Dec 2026, the demo's section diets moved to their site) and the diets as cards (kind, dates, Currently Active / Uncertified).
 - **Place scopes** list every place as a card with its diets, or a Create link when it has none (with the reason it has none).
 - **A diet card opens Diet Details** in the same container.
 - **New diet:** New Base Diet (Configure New Diet, or Adopt an Existing Diet: species ranked by genus, then family, order and class, with a preview of the diet), or a new plan of any kind at any scope.
-- **Animals on the diet today** follow the precedence rule: animal, then enclosure, section, site, species; then group and sex; then dates.
+- **Animals on the diet today** follow the precedence rule: animal, then enclosure, site, species; then group and sex; then dates.
 
 ## Diet Details
 
@@ -98,6 +100,8 @@ A step strip under the bar (✓ once seen and clear; only seen steps can be tapp
    - **Next · <next food>** checks the food, folds it to its line and opens the next one (animated); the last food has **Done**.
 3. **Add N Items** puts the foods into the band in the order they were ticked (with their alternatives as one "or" group). It stays off while a food has a problem.
 
+For the Dietitian, the Head Nutritionist and the Super Admin the chooser starts with a **Create “…”** row (when the search finds no food by that name; otherwise **New Item / Mix / Recipe**). It opens the Diet Masters add page with the name filled in; after Create the diet comes back with the new food ticked. Back from the page returns to the diet.
+
 ### The item screen
 
 Tapping a food already in a band opens its own screen: the food (with Change), Prep | Cut, the same **Feeding Days** panel, Alternatives (each with ⋮ Add Note / Remove) and Notes. It ends with **Cancel · Add to Band**, or **Remove · Save**. Closing with changes asks "Discard the Changes to This Item?". Amounts are typed in the band's table.
@@ -137,14 +141,28 @@ Tapping a food already in a band opens its own screen: the food (with Change), P
 
 `#/requests`, `js/requests.js`. Since 3 Dec 2026 (owner: "A, build it in v2") these are the live Diet module's request screens (rev 46): its cards, its request page and its form, in v2's two containers. v2's own earlier request screens are gone.
 
-- **List:** one chip row (whose requests ▾ · Pending · Approved · Closed · All; the kitchen sees Kitchen Requests: New · Scheduled · Done) and search, then live's request cards on the page colour: the type's icon, the request ID and the priority flag; "Type • Requester • time"; the description; the Dates; the status strip ("Since 15 min"). The open card has a green outline.
-- **One request** (live's request page): the ID in the top bar (⋮ = Cancel Request for the requester while it is pending); a teal head with the type, the flag, when it was raised and the requester with call and chat; then one row per fact: Requested Site, Description (what was asked), For (the animal card, See Animals), Diet (Open Diet; older requests: What Changes / What Stops / New Diet Plan), Dates (Requested Start, Confirmed Start, End Date, Days), Requested By, Approvals, Attachments. Landscape shows the rows in two columns, portrait in one. Then Activity, and the status bar at the foot with the action that is yours.
-- **Raise** (a full-screen cover, one column): **Raise Request** at the foot of a diet (where and which diet filled in) or + on the Requests page. Kept simple (owner, 3 Dec 2026: "no Requesting To, I'm already in the Diet; no Requester; no What Changes; what kind of request and a text box is enough; no Reason, they write everything in the text"): **Request Details** (Request Type · Describe Your Request, a text box that asks in the type's words) → **Diet Applies To** (the animal card and the diet) → **Dates** → **Attachments If Any** → **Approval** (First: the Dietitian, Final: the Head Nutritionist; shown, not chosen). Priority sits at the top right. **Review Request** opens the request as the approvers will see it, in three cards; **Send Request** sends it. The requester is the person raising it.
-  - **Types:** Food Quantity Change (Increase Food · Decrease Food · Stop Food) and Diet Change (Replace An Item · Suggest New Diet). The words say which food, how much and why.
-  - **Dates:** Select Dates: One Day · Several Days (each day tapped; they show as chips) · A Week · Date Range.
+- **List:** one chip row (whose requests ▾ · Pending · Approved · Closed · All; the kitchen sees Kitchen Requests: New · Scheduled · Done) and search, then live's request cards on the page colour: the type's icon, the request ID and the priority flag; "Type • Requester • time"; the description; Applies To (the species and the place); the status strip ("Since 15 min"). The open card has a green outline.
+- **One request** (live's request page): the ID in the top bar (⋮ = Cancel Request for the requester while it is pending); a teal head with the type, the flag, when it was raised and the requester with call and chat; then one row per fact: Requested Site, Description (what was asked), For (the animal card; no animal list), Diet (Open Diet; older requests: What Changes / What Stops / New Diet Plan), Requested By, Approvals, Attachments. Landscape shows the rows in two columns, portrait in one. Then Activity, and the status bar at the foot with the action that is yours.
+- **Raise** (a full-screen cover, one column): **Raise Request** at the foot of a diet (where and which diet filled in) or the **New Request** floating button at the foot of the Requests list (since 5 Dec 2026). Kept simple (owner, 3 Dec 2026: "no Requesting To, I'm already in the Diet; no Requester; no What Changes; what kind of request and a text box is enough; no Reason, they write everything in the text"): **Request Details** (Request Type · Describe Your Request, a text box that asks in the type's words) → **Diet Applies To** (the species or the place, and the diet; no animal count) → **Attachments If Any** → **Approval** (First: the Dietitian, Final: the Head Nutritionist; shown, not chosen). Priority sits at the top right. **Review Request** opens the request as the approvers will see it, in three cards; **Send Request** sends it. The requester is the person raising it.
+  - **Types:** one list of four, Increase Food · Decrease Food · Stop Food · **Diet Change** (owner, 5 Dec 2026: Replace An Item and Suggest New Diet are one option; no Food Quantity Change heading). The words say which food, how much and why.
+  - **Diet Applies To** lists every place with a diet in force, by species: Whole Species · Site · Enclosure · Animal (no Section since 5 Dec 2026).
+  - **No dates** (owner, 5 Dec 2026): the requester does not pick dates; the kitchen confirms the start day.
   - Requests raised before (the demo's seeded ones) keep their food table (Feeding Time · Food · Was · Now) and Reason on the request page.
-- **Approvals:** the Dietitian approves first, then the Head Nutritionist. Approve goes at once; Reject asks why.
-- **Kitchen:** Acknowledge → Confirm Start Date (As Requested, or From Today when it was approved after the day asked, or A Later Date with the day, why and a note; a one-day request has no later date) → Updated from the start day. After the end date the usual diet is back on its own (Completed). The diet itself is never edited by a request.
+- **Approvals:** the Dietitian approves first, then the Head Nutritionist. Approve goes at once; Reject asks why in a centred popup (the confirm box with a Why field: Reject stays off until there is a reason, Cancel outlined under it, no ×).
+- **Kitchen:** Acknowledge → Confirm Start Date (Today · Tomorrow · Another Day, and an optional note) → Updated from the start day. There is no end date: the change stays until another request changes it (owner, 5 Dec 2026), so an Updated request sits in Closed (the kitchen's Done). The diet itself is never edited by a request.
+
+## Diet Masters
+
+`#/masters`, from the Dashboard's Quick Options tile **Diet Masters** (owner, 5 Dec 2026: "That is called Diet Masters. Yes if Head Nutritionist or Dietitian can access"). Only people with the `masters` permission open it: the Dietitians, the Head Nutritionist and the Super Admin. Anyone else has no tile, the link lands on the Dashboard, and their Add Item has no Create row. File: `js/v-masters.js`.
+
+- **The page:** Items | Mixes | Recipes as the species page's tabs (white bar and shadow), the grey search and the category chips in the white band under them (both on top); then a card per food (its name; what it is or what goes into it; New and how many diets use it), two a row in landscape; **New Item / Mix / Recipe** at the foot. A tap on a card opens **Edit** in a bottom sheet (owner, 5 Dec 2026): every field one after the other (Details, then Items & Shares or Ingredients, then Instructions), its dropdowns and Add as steps of the same sheet, Cancel and Save Changes; leaving with changes asks first.
+- **The add page** (`#/masters/new/<item|mix|recipe>`; `#/masters/edit/<id>` still opens a food on a page): its own page with Back and the steps of the create-diet flow; the design system's Text Field, Dropdown (a bottom sheet) and inline Add button; labels, values and one-line errors only (shown after Next or Create). A field is the full width unless two belong together; no row has an empty half.
+  - **Item** · one step: Name · Category | Item Type (off until a category is chosen) · Unit of Measure (kg · g · ltr · ml).
+  - **Mix** · Details: Name · Mix Category | Unit of Measure → Items & Shares: Add Item (a searchable sheet, ticks two a row), a share field per item with % inside, the **Total** as a figure; at least two items; Create only when the shares make 100 % (±0.5).
+  - **Recipe** · Details: Name · Unit of Measure → Ingredients: Add Ingredient, an amount per item with its unit inside the field (the unit opens a dropdown sheet; kg · g · ltr · ml · pcs), **Makes 1 kg** beside the button; at least one ingredient → Instructions (optional). Filed under Other.
+  - **New Category / New Type:** the first row of the Category and Item Type sheets. A centred popup with a Name field (no ×, outlined Cancel); a name already there, in any case, is refused. The new one is kept and picked. A new item category starts with no types, so its first Item Type is made the same way.
+  - A name already used by any item, mix or recipe (any case) is refused. Leaving with changes asks "Discard This Item?"; saving a food that diets use asks "Save Changes in N Diets?".
+- **Kept as the Kitchen & Diet web app (Masters › Diet Items, Mixes, Recipes, Diet categories, Item types):** the required fields above; item types belong to a category; pieces are never an item's main unit; a mix or recipe is measured by weight or volume; a mix's shares total 100 % within ±0.5 and need two items; a recipe's amounts are per 1 unit of the recipe, each in its own unit; recipes have no category. **Not here (web only):** item codes and the category code prefix, alternate units, preparations and cut sizes, procurement items, nutrition entry, substitutes in a mix, Effective From, Description, deactivate and history.
 
 ## Other pages
 
@@ -155,5 +173,5 @@ Tapping a food already in a band opens its own screen: the food (with Change), P
 
 ## Not built
 
-- Creating masters from the editor: "Create 'x'" for a new item, the New Mix / New Recipe form, a new Prep or Cut.
-- The Masters pages (items, mixes, time bands) and Diet Items Forecast.
+- A new Prep or Cut from the editor.
+- Masters for time bands, preparations and cut sizes, and Diet Items Forecast.

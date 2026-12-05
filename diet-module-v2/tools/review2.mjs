@@ -36,13 +36,7 @@ m = await menu(273, 'u-deepa');
 ok(!m.includes('Deactivate'), '9 menu: no Deactivate on the base diet (it can\'t be)');
 await E(`setUser('u-narendra')`, 200);
 
-/* 4 · the animals sheet: the design system's Animal card, which expands */
-await E(`${reset}location.hash=planHref(plan(313))`, 500); await E(`animalsSheet(313)`, 500);
-ok(await E(`document.querySelectorAll('#ovl .az-ac').length===eatersOf(plan(313)).length&&!!document.querySelector('#ovl .az-ac .az-ac-tag')&&document.querySelector('#ovl .az-ac .az-ac-l--aaid').textContent.startsWith('AID: ')`, 0), '4 animals: Animal cards with gender tag and AID');
-await E(`document.querySelector('#ovl .az-ac-exp').click()`, 300);
-ok(await E(`!!document.querySelector('#ovl .az-ac--big .az-ac-strip')`, 0), '4 animals: the corner expands the card');
-await E(`AC_OPEN.clear();${reset}`, 300);
-
+/* 4 · (the animals sheet went with Diet Details' figures, owner 5 Dec 2026: "remove this whole container") */
 /* 5 · Applied To: species cards, the check box picks with the outline */
 await E(`adopt(625070,plan(263),'species',null,{});S.tabFor=null;location.hash=planHref(plan(263))`, 600); await E(`S.tab='shared';render()`, 300);
 ok(await E(`document.querySelectorAll('.shc').length===sharers(plan(263)).length&&!document.querySelector('.shc').textContent.includes('Taxonomy ID')`, 0), '5 Applied To: one card per species, no taxonomy ID');
@@ -96,45 +90,30 @@ ok(await E(`!!FLOW&&ED&&ED.draft.sp===195022&&ED.draft.feeds.reduce((s,f)=>s+f.i
 await E(`${reset}`, 300); await click('.pastebar__x', '', 300); ok(await E(`CLIP===null&&!document.querySelector('.pastebar')`, 0), 'paste: × clears it');
 await E(`S.user='u-suresh';CLIP=273;render()`, 300); ok(await E(`!document.querySelector('.pastebar')`, 0), 'paste: not for the kitchen'); await E(`CLIP=null;setUser('u-narendra')`, 200);
 
-/* 3 Dec 2026: the link opens on Home; the Overview's site chips, its Needs Attention filled to the foot, and its three versions */
+/* 3 Dec 2026: the link opens on Home. 5 Dec 2026: the Diet Dashboard rebuilt (white figure tiles, underline tabs, a card per diet, the
+   Requests page's chips): site chips first, nothing overflows or is cut, a site chip filters it, a figure opens its page */
 await E(`${reset}location.hash='#/species/150254'`, 400); await E(`location.reload()`, 2200);
 ok(await E(`location.hash==='#/home'&&!document.getElementById('homefr').hidden`, 0), 'home: a reload with #/species opens on Home');
-await E(`setUser('u-aparna');go('#/overview')`, 700);
-for (const v of ['a']) {
-  await E(`${reset}go('#/overview')`, 500);
+await E(`setUser('u-narendra');go('#/overview')`, 700);
+for (const tab of ['dir', 'req', 'chg']) {
+  await E(`S.ovTab='${tab}';render()`, 400);
   const m = JSON.parse(await E(`JSON.stringify((()=>{const ov=document.querySelector('.ov'),ch=ov.querySelector('.ovchips'),R=e=>e.getBoundingClientRect();
-    const rows=[...ov.querySelectorAll('.ov__row')].map(row=>{const ps=[...row.children],hs=ps.map(p=>R(p).height);
-      /* the space left under each panel's last line */
-      const gaps=ps.map(p=>{const kids=[...p.querySelectorAll('button,tr,.dbprog,.ovbig')].filter(k=>R(k).height>0);const last=Math.max(...kids.map(k=>R(k).bottom));return Math.round(R(p).bottom-last)});
-      return {diff:Math.round(Math.max(...hs)-Math.min(...hs)),gap:Math.max(...gaps)}});
-    const clipSel='.dbr__t b,.dbstat .az-stat__label,.dbbars__l > span,.dbfeed__m > *';
-    return {chipsFirst:ov.firstElementChild===ch,chips:ch.querySelectorAll('.az-chip').length,chipH:R(ch).height,rows,
-      arrows:ov.querySelectorAll('button .az-i').length,
-      over:[...ov.querySelectorAll('button')].filter(e=>e.scrollWidth>e.clientWidth+1).length,
+    const clipSel='.ovtile b,.ovdcard__n .ovid,.dbfeed__m > *';
+    return {chipsFirst:ov.firstElementChild===ch,chips:ch.querySelectorAll('.az-chip').length,chipH:R(ch).height,
+      tiles:[...ov.querySelectorAll('.ovtile')].map(t=>getComputedStyle(t).backgroundColor),
       clip:[...ov.querySelectorAll(clipSel)].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.trim()),
       wide:ov.scrollWidth>ov.clientWidth+1}})())`, 0));
-  ok(m.chipsFirst && m.chips === D_SITES + 1 && m.chipH >= 32, `dashboard ${v}: site chips across the top (${m.chips})`);
-  ok(m.rows.every(r => r.diff <= 1 && r.gap <= 24), `dashboard ${v}: panels in a row the same height, no blank under their last line (${JSON.stringify(m.rows)})`);
-  ok(!m.over && !m.clip.length && !m.wide, `dashboard ${v}: nothing overflows or is cut (${m.over} boxes; cut: ${m.clip.join(', ') || 'none'})`);
+  ok(m.chipsFirst && m.chips === D_SITES + 1 && m.chipH >= 32, `dashboard ${tab}: site chips across the top (${m.chips})`);
+  ok(m.tiles.length === 3 && m.tiles.every(c => c === 'rgb(255, 255, 255)'), `dashboard ${tab}: three white figure tiles`);
+  ok(!m.clip.length && !m.wide, `dashboard ${tab}: nothing overflows or is cut (cut: ${m.clip.join(', ') || 'none'})`);
 }
-{
-  /* Recent Changes (picked B · List, 3 Dec 2026): five rows, every photo a framed 48 square, what changed on at most two lines, the
-     status and time never cut; By Class | Needs Attention (picked B · Plain rows): the rows of the two panels line up */
-  const t = JSON.parse(await E(`JSON.stringify((()=>{const R=e=>e.getBoundingClientRect(),rows=[...document.querySelectorAll('.dbfeed__r')];
-    const lh=e=>parseFloat(getComputedStyle(e).lineHeight)||22;
-    const [l,r]=document.querySelector('.dbrow').children,yl=[...l.querySelectorAll('.dbr')].map(x=>Math.round(R(x).top)),yr=[...r.querySelectorAll('.dbr')].map(x=>Math.round(R(x).top));
-    return {n:rows.length,thumbs:rows.filter(x=>{const t=x.querySelector('.thumb48');return Math.round(R(t).width)!==48||getComputedStyle(t).backgroundColor==='rgba(0, 0, 0, 0)'}).length,
-      tall:rows.filter(x=>{const b=x.querySelector('.dbfeed__t b');return R(b).height>lh(b)*2+2}).length,
-      cut:rows.filter(x=>[...x.querySelectorAll('.dbfeed__m > *')].some(e=>e.scrollWidth>e.clientWidth+1)).length,
-      align:yl.length===4&&yr.length===4&&yl.every((y,i)=>Math.abs(y-yr[i])<=1)}})())`, 0));
-  ok(t.n === 5 && !t.thumbs && !t.tall && !t.cut, `recent changes: 5 list rows, framed photos, change on ≤ 2 lines, status and time whole (${JSON.stringify(t)})`);
-  ok(t.align, 'by class | needs attention: the rows line up across the two panels');
-}
+await E(`S.ovTab='dir';render()`, 300);
+const all0 = await E(`document.querySelector('.ovtile:nth-child(2) b').textContent`, 0);
 await click('.ovchips .az-chip', 'Green Valley Zoo', 500);
-ok(await E(`S.site===D.sites[0].id&&document.querySelector('.dbstat .az-stat__value').textContent==='6'`, 0), 'dashboard: a site chip filters it');
+ok(await E(`S.site===D.sites[0].id&&document.querySelector('.ovtile:nth-child(2) b').textContent!=='${all0}'`, 0), 'dashboard: a site chip filters it');
 await click('.ovchips .az-chip', 'All Sites', 500);
-await click('.dbstat', 'Uncertified', 700);
-ok(await E(`location.hash==='#/species'&&S.spCert==='uncert'`, 0), 'dashboard: Uncertified opens the species list, Uncertified on');
+await click('.ovtile', 'Species with a Diet', 700);
+ok(await E(`location.hash==='#/species'&&S.spHas==='with'`, 0), 'dashboard: Species with a Diet opens the species list, with a diet on');
 
 /* a ⋮ menu's item takes the tap (until 3 Dec 2026 the menu's veil sat above every menu, so a tap only closed it) */
 await E(`${reset}setUser('u-aparna');location.hash='#/species/135332';startNew(135332,'species',null)`, 600); await E(`edNext();edPrefill(273)`, 500);
@@ -144,24 +123,23 @@ const nb = await E(`ED.draft.feeds.length`, 0); await click('#pop .menu a', 'Cop
 ok(await E(`ED.draft.feeds.length`, 0) === nb + 1, 'band menu: Copy Band adds a band');
 await E(`${reset}`, 300);
 
-/* Quick Options (owner, 3 Dec 2026): a popup with animation; Diet by Species opens the plain species list */
-for (const v of ['a']) {
-  await E(`${reset}go('#/overview')`, 600);
-  await click('.dbstat', 'Uncertified', 600); await E(`go('#/overview')`, 600);   /* a Dashboard figure leaves Uncertified on */
+/* Quick Options (owner, 3 Dec 2026: a popup with animation; 5 Dec 2026: Raise Request · Import Diet · Remove Diet Duplicates, by role) */
+{
+  await E(`${reset}setUser('u-narendra');go('#/overview')`, 600);
   await E(`document.querySelector('.ovfab').click()`, 120);
   const mid = JSON.parse(await E(`JSON.stringify((()=>{const q=document.querySelector('#pop .qo');return {open:!!q,anim:q?q.getAnimations({subtree:true}).length:0}})())`, 0));
   await b.sleep(500);
   const q = JSON.parse(await E(`JSON.stringify((()=>{const q=document.querySelector('#pop .qo'),fab=document.querySelector('.ovfab'),cl=document.querySelector('#pop .qo__btn');const R=e=>e.getBoundingClientRect();
     const items=[...q.querySelectorAll('.qo__tile')];
-    return {n:items.length,scrim:!!document.querySelector('#pop .qo-scrim'),close:!!cl&&/Close/.test(cl.textContent),over:cl?Math.abs(R(cl).right-R(fab).right)+Math.abs(R(cl).bottom-R(fab).bottom):99,
+    return {items:items.map(e=>e.querySelector('b').textContent).join('|'),scrim:!!document.querySelector('#pop .qo-scrim'),close:!!cl&&/Close/.test(cl.textContent),over:cl?Math.abs(R(cl).right-R(fab).right)+Math.abs(R(cl).bottom-R(fab).bottom):99,
       above:R(q).bottom<=R(cl).top,inside:items.every(e=>R(e).left>=R(document.querySelector('.device')).left&&R(e).top>=R(document.querySelector('.device')).top),
       clip:items.filter(e=>e.scrollWidth>e.clientWidth+1).length}})())`, 0));
-  ok(mid.open && mid.anim > 0, `quick options ${v}: opens with an animation (${mid.anim} running)`);
-  ok(q.n === 6 && q.scrim && q.close && q.over <= 2 && q.above && q.inside && !q.clip, `quick options ${v}: 6 pages above the button, dim behind, the button is Close (${JSON.stringify(q)})`);
-  await click('#pop .qo__tile', 'Diet by Species', 700);
-  ok(await E(`location.hash==='#/species'&&S.spCert==='all'&&S.spCls==='all'&&!document.querySelector('#pop .qo')`, 0), `quick options ${v}: Diet by Species opens the whole species list (the Uncertified filter cleared)`);
+  ok(mid.open && mid.anim > 0, `quick options: opens with an animation (${mid.anim} running)`);
+  ok(q.items === 'Import Diet|Remove Diet Duplicates' && q.scrim && q.close && q.over <= 2 && q.above && q.inside && !q.clip, `quick options: the Diet Manager's actions above the button, dim behind, the button is Close (${JSON.stringify(q)})`);
+  await click('#pop .qo__tile', 'Import Diet', 700);
+  ok(await E(`location.hash==='#/import'&&!document.querySelector('#pop .qo')`, 0), 'quick options: Import Diet opens Import');
   await E(`go('#/overview')`, 500); await E(`document.querySelector('.ovfab').click()`, 400); await E(`document.querySelector('#pop .qo-scrim').click()`, 400);
-  ok(await E(`!document.querySelector('#pop .qo')&&getComputedStyle(document.querySelector('.ovfab')).visibility==='visible'`, 0), `quick options ${v}: a tap outside folds it back`);
+  ok(await E(`!document.querySelector('#pop .qo')&&getComputedStyle(document.querySelector('.ovfab')).visibility==='visible'`, 0), 'quick options: a tap outside folds it back');
 }
 
 /* Adding foods A (owner, 3 Dec 2026: "where is Days Selection?"): each ticked food has the seven day buttons; no day → Add is off */

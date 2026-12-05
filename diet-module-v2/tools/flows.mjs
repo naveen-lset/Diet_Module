@@ -190,7 +190,7 @@ const evid = await E(`D.events.filter(e=>e.type==='edit').sort((a,b)=>b.at.local
 await E(`location.hash='#/changes/${evid}'`, 500); ok(await E(`!!document.querySelector('.col--main .tbl')`, 0), 'change diff table'); await shot('21-change-diff');
 /* the old Diet Dashboard page is the Dashboard now (owner, 3 Dec 2026) */
 await E(`location.hash='#/dash'`, 500); ok(await E(`location.hash==='#/overview'&&!!document.querySelector('.ov')`, 0), 'old #/dash opens the Diet Dashboard'); await shot('22-dash');
-await click('.dbr', 'Aves', 500); ok(await E(`location.hash==='#/species'&&S.spCls==='aves'`, 0), 'class drill'); await shot('23-dash-class');
+await click('.ovtile', 'Species with a Diet', 500); ok(await E(`location.hash==='#/species'&&S.spHas==='with'`, 0), 'Species with a Diet opens the species list'); await shot('23-dash-species');
 await E(`location.hash='#/diets'`, 500); await shot('25-directory');
 await E(`location.hash='#/species/150254/species/310'`, 500); await shot('26-cassowary-sex');
 await E(`S.tab='nutrition';render()`, 300); await shot('27-nutrition');

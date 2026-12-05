@@ -10,7 +10,7 @@ The Home's **Kitchen** card opens it (`?open=kitchen` starts there). Kitchen's h
 |---|---|
 | Super Admin | Packing · Packaging list · Prep Sheet · Kitchen Dashboard |
 | Kitchen Operator | Packing · Prep Sheet |
-| Diet roles (Dietitian, Diet Manager, Biologist, Head Nutritionist) | None: the module shows a "View as Suresh Gowda (Kitchen Operator)" button |
+| Diet roles (Dietitian, Diet Manager, Biologist, Site Manager, Head Nutritionist) | None: the module shows a "View as Suresh Gowda (Kitchen Operator)" button |
 
 ## Pages
 

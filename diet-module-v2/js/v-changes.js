@@ -3,6 +3,9 @@
 
 const CTYPE = e => { const x = evText(e); return x.cat; };
 const CTYPE_NAME = { created: 'Created', shared: 'Shared', edited: 'Edited', lifecycle: 'Lifecycle' };
+/* the change's own word for the title (owner's screenshot, 3 Dec 2026: a certification was titled "Edited", the filter group's name) */
+const CHANGE_WORD = { create: 'Created', edit: 'Edited', restore: 'Restored', cert: 'Certified', kcert: 'Confirmed by the Kitchen', verify: 'Verified',
+  deactivate: 'Deactivated', reactivate: 'Reactivated', shared: 'Shared', unshared: 'Unshared', replace: 'Replaced', fork: 'Became Its Own Diet', copy: 'Copied' };
 /* one person sharing one diet with many species at once is one row ("with N species") */
 function changeRows() {
   const rows = [];
@@ -45,7 +48,7 @@ function changeCol(r) {
   const e = r.e, p = plan(e.plan), x = evText(e), s = sp(p.sp);
   const when = `${new Date(e.at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(e.at)} · ${esc(user(e.by).name)}`;
   let detail = '';
-  const spLine = (pl, t) => `<div class="asrow">${spThumb(pl.sp)}<div class="row__t"><b>${esc(sp(pl.sp).name)}</b><span>${LEVEL_NAME[pl.scope].toLowerCase()}${pl.scope !== 'species' ? ' · ' + esc(placeName(pl.scope, pl.ref)) : ''} · ${fmtTime(e.at)}</span><span>${esc(t)}</span></div></div>`;
+  const spLine = (pl, t) => `<div class="asrow">${spThumb(pl.sp)}<div class="row__t"><b>${esc(sp(pl.sp).name)}</b><span>${LEVEL_NAME[pl.scope]}${pl.scope !== 'species' ? ' · ' + esc(placeName(pl.scope, pl.ref)) : ''} · ${fmtTime(e.at)}</span><span>${esc(t)}</span></div></div>`;
   if (r.more.length || e.type === 'shared') detail = `<section class="insp__sec"><h3>${I('pets', 20)}Species</h3>${[e, ...r.more].map(y => spLine(plan(y.slot) || p, evText(y).t)).join('')}</section>`;
   else detail = `<section class="insp__sec"><h3>${I('info', 20)}Details</h3>${spLine(p, x.d || x.t)}</section>`;
   if (x.diff && x.diff.length) detail += `<section class="insp__sec"><h3>${I('compare_arrows', 20)}What Changed</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Time</th><th>Item</th><th>Was</th><th>Now</th></tr></thead><tbody>${x.diff.map(c => `<tr class="diff--${c.op}"><td>${c.band ? `${band(c.band).start} – ${band(c.band).end}` : 'Any Time'}</td><td><b>${esc(item(c.item).name)}</b>${c.op === 'add' ? ' <span class="tag tag--yr">Added</span>' : c.op === 'remove' ? ' <span class="tag tag--err">Removed</span>' : ''}</td>
@@ -53,7 +56,7 @@ function changeCol(r) {
   if (e.type === 'cert') detail += `<section class="insp__sec"><h3>${I('verified', 20)}Certification</h3><div class="nowafter"><div><small>Before</small><b>${e.from ? esc(user(e.from).name) : 'Not certified'}</b></div>${I('arrow_forward')}<div><small>After</small><b>${e.to ? esc(user(e.to).name) : 'Not certified'}</b></div></div></section>`;
   if (e.type === 'deactivate' && (e.reason || e.remarks)) detail += `<section class="insp__sec"><h3>${I('block', 20)}Why</h3><p class="sh__p"><b>${esc(e.reason || '')}</b>${e.remarks ? ` — ${esc(e.remarks)}` : ''}</p></section>`;
   return `<section class="col col--main" data-k="ch-${e.id}">
-    <header class="rec__head">${foldBtn()}<span class="hist__dot hist__dot--${x.tone} hist__dot--40">${I(x.icon)}</span><div class="rec__t"><small class="eyebrow">${when}</small><h2>${esc(p.name || dname(p))} · ${CTYPE_NAME[x.cat]}</h2><div class="tags">${kindTag(p)}<span class="tag">${esc(s.name)}</span></div></div></header>
+    <header class="rec__head">${foldBtn()}<span class="hist__dot hist__dot--${x.tone} hist__dot--40">${I(x.icon)}</span><div class="rec__t"><small class="eyebrow">${when}</small><h2>${esc(p.name || dname(p))} · ${e.type === 'transfer' ? (e.mode === 'move' ? 'Moved' : 'Copied') : CHANGE_WORD[e.type] || CTYPE_NAME[x.cat]}</h2><div class="tags">${kindTag(p)}<span class="tag">${esc(s.name)}</span></div></div></header>
     <div class="col__body"><div class="rec__pad">${detail}</div></div>
     <div class="col__foot col__foot--links"><button class="az-btn az-btn--outline" onclick="go('${planHref(p)}')">${I('pets', 20)}Open in Diet by Species</button><button class="az-btn" onclick="go('#/diets/${owner(p).id}')">Open in Diet Directory${I('arrow_forward', 20)}</button></div></section>`;
 }

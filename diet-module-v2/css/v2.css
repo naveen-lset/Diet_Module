@@ -1143,7 +1143,8 @@ body.fill .device{position:fixed;inset:env(safe-area-inset-top,0) env(safe-area-
 .sphead__id small{display:block;font:var(--t-subtext-regular);color:rgba(255,255,255,.75)}
 .sphead__id h2{margin:2px 0;font:500 24px/30px var(--font);letter-spacing:-.01em;color:var(--white)}
 .sphead__id i{font:italic 400 15px/20px var(--font);color:rgba(255,255,255,.85)}
-.sphead__stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 4px;border-radius:var(--r-12);background:rgba(0,0,0,.18)}
+/* as many equal columns as figures (the species header has three since 5 Dec 2026: no Sections; Diet Details has four) */
+.sphead__stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:12px 4px;border-radius:var(--r-12);background:rgba(0,0,0,.18)}
 .sphead__stats > *{display:flex;flex-direction:column;align-items:center;gap:2px;color:rgba(255,255,255,.85);font:var(--t-subtext-regular);text-align:center}
 .sphead__stats b{font:500 22px/28px var(--font);color:#8EDDA9}
 .sphead__stats button{cursor:pointer;border-radius:var(--r-8)}
@@ -1201,20 +1202,15 @@ body.fill .device{position:fixed;inset:env(safe-area-inset-top,0) env(safe-area-
 .dcert__t b{font:var(--t-minor-medium);line-height:20px;color:var(--OnSurfaceVariant)}
 .dcert__t span{font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary)}
 .dcert .az-pill{font:var(--t-body-medium);flex:none}
-/* Diet Overview (owner, 2 Dec 2026): white panels (corners 24, padding 12) on the page colour, holding page-colour tiles (corners 12);
-   row 1 Diet Coverage | Needs Attention, then Recent Changes, then By Site. The Certified tile leads in teal; no gradients. */
+/* the Diet Dashboard's page and its white panel (the dashboard itself: "the Diet Dashboard (owner, 5 Dec 2026" below) */
 .ov__body{background:var(--Background)}
 .ov{padding:20px var(--pad) 32px;display:flex;flex-direction:column;gap:16px}
-.ov__row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:stretch}
-.tab-p .ov__row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .ovp{background:var(--white);border-radius:var(--r-16);padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .ovp__h{display:flex;align-items:center;gap:8px;min-height:36px;padding:8px 8px 0}
 .ovp__h > b{font:500 20px/28px var(--font);color:var(--OnSurfaceVariant);white-space:nowrap}
 .ovp__h > span{font:var(--t-body-regular);color:var(--neutralSecondary)}
 .ovp__h > .ovlink{margin-left:auto}
 .ovlink{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-4px -8px -4px 0;padding:0 8px;border-radius:var(--r-8);font:var(--t-body-medium);color:var(--OnPrimaryContainer);cursor:pointer;white-space:nowrap}
-.ovlg{display:inline-flex;align-items:center;gap:6px;font:var(--t-subtext-regular);color:var(--OnSurfaceVariant)}
-.ovlg .lg{margin:0}
 /* Needs Attention fills its panel down to Diet Coverage's height (the rows share the extra height) instead of ending short of it */
 /* (owner, 3 Dec 2026: "fix the Table") the header cells overlap by a pixel so no seam shows between them; names stay on one line, the
    change on one line (the row opens the diet) */
@@ -1546,6 +1542,8 @@ b,strong{font-weight:600}
    an empty species page is one white page under the chips, not a card on the page colour */
 .col__body.sppage{display:flex;flex-direction:column}
 .sppage__chips{flex:none}
+/* the filters stay on top while the diets or the history scroll under them (owner's screenshot, 3 Dec 2026: "has to fix on the top") */
+.sppage__chips{position:sticky;top:0;z-index:3}
 .sppage__list{flex:1 0 auto}
 .sppage__list:has(> .empty1:only-child){padding:0;background:var(--white)}
 .sppage__list > .empty1:only-child{border-radius:0;min-height:0}
@@ -1974,9 +1972,10 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .pdfrow__t b{font:var(--t-body-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pdfrow__t span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
 .pdfsplit__r{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
-.pdfmeta{display:flex;flex-direction:column;gap:4px}
-.pdfmeta b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
-.pdfmeta span{font:var(--t-subtext-regular);color:var(--neutralSecondary)}
+.pdfmeta{display:flex;flex-direction:column;gap:12px;flex:none}
+.pdfmeta > b{font:var(--t-minor-medium);color:var(--OnSurfaceVariant);overflow-wrap:anywhere}
+/* the PDF's facts: the request page's label | value rows, on white (the sheet's body is the page colour) */
+.pdffacts{background:var(--white)}
 .pdfpage{flex:1;min-height:0;aspect-ratio:1/1.414;align-self:center;max-width:100%;background:var(--white);border-radius:var(--r-4);box-shadow:0 2px 12px rgba(31,65,91,.12);padding:32px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .pdfpage__h{display:flex;align-items:center;gap:8px;color:var(--OnPrimaryContainer)}
 .pdfpage__h b{font:var(--t-minor-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2043,6 +2042,9 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .cfm__acts{display:flex;flex-direction:column;gap:12px;padding:24px 0 0}
 .cfm__acts .az-btn{width:100%;height:48px;margin:0;flex:none}
 .cfm__acts .cfm__cancel{font:var(--t-minor-medium);margin:0}
+/* a field in the confirm box (the Reject reason, 5 Dec 2026): left-aligned under the sentence, the box's side padding */
+.cfm__field{margin:20px 0 0;text-align:left}
+.cfm__field .az-field{margin:0}
 
 /* 6 · A · Details before adding: one short form per ticked food */
 .itds{display:flex;flex-direction:column;gap:var(--gap-item)}
@@ -2086,14 +2088,13 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .tab-p .dsp__list .spcard__n{width:52px;min-height:48px}
 .tab-p .dsp__list .row.spcard{gap:10px;min-height:72px}
 
-/* the Overview (owner, 3 Dec 2026): the site filter as chips across the top; a › beside every figure that opens the species list (A) */
+/* the Dashboard (owner, 3 Dec 2026): the site filter as chips across the top */
 .ovchips{flex:none}
 /* Diet pages: the page's name, not a menu (owner, 3 Dec 2026); the Dashboard's Quick Options button (design system Add button, tablet
    pill) opens the Antz Menu above it; the page keeps room under its last row for it */
 .pgsw--static{margin:0;cursor:default;font:inherit}
 .pgsw--static:active{background:none}
 .ov{padding-bottom:96px}
-.ovfab__dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--Tertiary);box-shadow:0 0 0 2px var(--white)}
 /* Quick Options (owner, 3 Dec 2026, picked A · Popup): the page dims, a card of tiles grows out of the button, the button turns into
    Close; closing folds everything back into the button */
 .qo-src{visibility:hidden}
@@ -2119,91 +2120,55 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 #pop.qo-out .qo--card{animation:qoOut .17s ease-in forwards}
 #pop.qo-out .qo__btn .az-i{animation:none}
 @keyframes qoOut{to{opacity:0;transform:translateY(24px) scale(.5)}}
-/* ================= the Diet Dashboard, versions A and B (owner, 3 Dec 2026: "still not good looking visually"): the design system's
-   Stat tile, Insight list, Share of a whole, Bar list and the Dashboard card's dark feature, on white panels (corners 24 = the
-   8-corner icon tiles + 16 padding) with no grey boxes inside them ================= */
+/* ================= the Diet Dashboard (owner, 5 Dec 2026, picked from the dashboard-by-role mockup): white figure tiles, v2's underline
+   tabs on the page colour, every diet its own card (two a row in landscape), the request cards two a row, Recent Changes in a white panel;
+   one gutter of 16 down the page, 12 between cards ================= */
 .ov--a{gap:16px}
-.dbp{padding:16px;gap:16px}
-.dbp .ovp__h{padding:0;min-height:28px}
-.dbp__b{flex:1;display:flex;flex-direction:column;gap:20px;min-height:0}
-.dbrow{align-items:stretch}
-/* A · Stat tiles: white, the tone's icon box, tablet number 28; each opens the species list (›) */
-.dbstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.dbstat{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;padding:16px 16px 16px 20px;border-radius:var(--r-16);background:var(--white);transition:transform .12s ease}
-.dbstat:active{transform:scale(.98)}
-.dbstat .az-stat__txt{gap:4px}
-.dbstat .az-stat__value{font:600 32px/40px var(--font);color:var(--neutralPrimary)}
-.dbstat .az-stat__label{display:inline-flex;align-items:center;gap:2px;font:var(--t-body-medium);color:var(--OnSurfaceVariant);white-space:nowrap}
-.dbstat .az-stat__label .az-i{color:var(--neutralSecondary)}
-.dbstat .az-stat__icon{border-radius:var(--r-8)}
-.tab-p .dbstat{padding:14px 12px 14px 16px}
-.tab-p .dbstat .az-stat__icon{width:36px;height:36px}
-.tab-p .dbstat .az-stat__value{font-size:28px;line-height:36px}
-/* the certification progress: track 8 tall on the page colour, Antz green fill */
-.dbprog{display:flex;flex-direction:column;gap:8px}
-.dbprog__l{display:flex;justify-content:space-between;align-items:baseline;font:var(--t-body-regular);color:var(--neutralSecondary)}
-.dbprog__l b{font:600 16px/20px var(--font);color:var(--OnSurfaceVariant)}
-.dbprog__tr{height:8px;border-radius:4px;background:var(--Background);overflow:hidden}
-.dbprog__tr i{display:block;height:100%;border-radius:4px;background:var(--Primary)}
-/* Insight list: a 40 tile (corners 8) tinted per row, 16 medium title, 14 grey sub, 34 semibold count; rows spread over the panel */
-.dbbars__l > .az-i{color:var(--neutralSecondary);flex:none}
-/* Share of a whole (By Class): icon, name with "x of y certified", the three-part bar, the percent */
-.dblg .ovlg{font:var(--t-body-regular);color:var(--neutralSecondary)}
-.dblg .lg{margin-right:0}
-/* Bar list (By Site): name and count over an 8-tall track (black at 5%), the site blue fill; two columns when there are more than six */
-.dbbars{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
-.dbbars--2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
-.dbbars__r{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-width:0;transition:transform .12s ease}
-.dbbars__r:active{transform:scale(.98)}
-.dbbars__l{display:flex;align-items:center;gap:8px;min-width:0}
-.dbbars__l > span{flex:1;min-width:0;font:var(--t-body-regular);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dbbars__l > b{font:600 14px/20px var(--font);color:#1F415B}
-.dbbars__tr{height:8px;border-radius:4px;background:rgba(0,0,0,.05);overflow:hidden}
-.dbbars__tr i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#0090B3,#4FCBEA)}
-/* B · the Dashboard card's dark feature: OnPrimaryContainer, white title and figures; the bar and the three figures open the list */
-/* Recent Changes: a photo with a white background takes the page colour, so every photo reads as the same framed square */
-
-/* the Dashboard's spacing (owner, 3 Dec 2026: "Dashboard needs improvements like spacing, show me properly"):
-   one gutter of 16 between every card, across and down (chips, tiles, panels, sections); inside every panel 16 padding, 16 under the
-   title, rows 48 tall 12 apart; the two panels side by side open with a top line of the same height (the legend | the progress), so their
-   rows line up and neither leaves a gap under its last row; table text starts 16 in, as the rest of the panel's content */
-.ov--a{gap:16px}
-.dbstats{gap:16px}
-.dbstat{padding:16px;border-radius:var(--r-16);align-items:center}
-.dbstat .az-stat__txt{gap:4px}
-.dbstat .az-stat__value{font:600 28px/36px var(--font)}
-.dbstat .az-stat__icon{width:44px;height:44px}
-.tab-p .dbstat{padding:16px 12px 16px 16px}
-.tab-p .dbstat .az-stat__value{font-size:28px;line-height:36px}
-.tab-p .dbstat .az-stat__icon{width:40px;height:40px}
+.ovtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ovtile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:var(--r-16);background:var(--white);min-width:0}
+.ovtile b{font:600 28px/36px var(--font);color:var(--neutralPrimary)}
+.ovtile span{font:var(--t-body-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovtile:active{transform:scale(.98)}
+/* the tabs as on the species page (owner, 5 Dec 2026: "this kind of tabs has to be there in the Dashboard"): the white bar across the page,
+   its shadow over a white band with the tab's controls (the grey search, the request chips, Last 7 days); both stay on top while the cards scroll */
+.ovbar{position:sticky;top:0;z-index:4;display:flex;flex-direction:column}
+.ov > .ovbar{margin:0 calc(var(--pad) * -1)}
+/* chips in the band scroll edge to edge, with the page's padding before the first chip and after the last (owner, 5 Dec 2026: "text was cutting",
+   "chips going fully right side, there is no padding"; Safari drops a scroller's right padding, so a spacer holds it) */
+.ovband .chiprow{padding-right:0}
+.ovband .chiprow::after{content:'';flex:0 0 calc(var(--pad) - 8px)}
+.ovband{background:var(--white);padding:12px var(--pad)}
+.ovband .az-search{flex:none}
+.ovband__h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.ovband__h > span{font:var(--t-body-medium);color:var(--neutralSecondary)}
+.ovband__h > .ovlink{margin:0}
+.ovdir{display:flex;flex-direction:column;gap:12px}
+.ovcount{padding:0 4px;font:var(--t-body-title);color:var(--OnSurfaceVariant)}
+.ovgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.ovgrid--1{grid-template-columns:minmax(0,1fr)}
+/* a diet's card: the name and its ID in a small chip, then the line and the species, one line each */
+.ovdcard .dcard__t{gap:4px}
+.ovdcard__n{display:flex;align-items:center;gap:8px;min-width:0}
+.ovdcard__n b{min-width:0;font:var(--t-minor-medium);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovdcard__n .ovid{flex:none;height:20px;padding:0 6px;font:var(--t-subtext-regular)}
+.ovdcard__l{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovdcard .tags{margin-top:2px}
+/* infinite scroll: the line at the end while more diets come in */
+.ovload{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font:var(--t-body-regular);color:var(--neutralSecondary)}
+.ovload__dot{width:8px;height:8px;border-radius:50%;background:var(--Primary);animation:ovpulse 1s ease-in-out infinite alternate}
+@keyframes ovpulse{from{opacity:.3}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ovload__dot{animation:none}}
+/* Diet Requests: the Requests page's chips and View All, then its cards */
+.ovreq{display:flex;flex-direction:column;gap:12px}
+.ovreq__h{display:flex;align-items:center;gap:12px;min-width:0}
+.ovreq__h .chiprow{flex:1;min-width:0;margin:0 0 0 calc(var(--pad) * -1);padding:0 0 0 var(--pad);overflow-x:auto}
+.ovreq__h .chiprow::after{flex-basis:1px}
+.ovreq__h > .ovlink{flex:none;margin:0}
+.ovempty{display:grid;place-items:center;padding:16px 0;background:var(--white);border-radius:var(--r-16)}
+/* Recent Changes: the list in a white panel ("Last 7 days" and View All Changes sit in the band) */
 .dbp{padding:16px;gap:16px}
 .dbp .ovp__h{padding:0;min-height:28px;gap:8px}
 .dbp .ovp__h > .ovlink{margin:-8px -8px -8px auto}
-.dbp__b{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:flex-start}
-.dbtop{height:36px;flex:none}
-.dbtop.dblg{display:flex;align-items:center;gap:16px}
-.dbtop.dbprog{justify-content:center;gap:8px}
-.dbbars{gap:16px}
-.dbbars--2{gap:16px 32px}
-/* ---------- the Dashboard's sections, versions (owner, 3 Dec 2026: "these sections need improvement") ----------
-   one figure size on both panels (24), a line and its sub-line 4 apart, rows 56 tall and 8 apart so the two panels' rows line up */
-.dbrs{display:flex;flex-direction:column;gap:8px}
-.dbr{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:56px;min-width:0;transition:transform .12s ease}
-.dbr:active{transform:scale(.98)}
-.dbr__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.dbr__t b{font:var(--t-minor-medium);line-height:22px;color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dbr__t > span{font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dbr__t .bar{height:6px;margin:0}
-.dbr > strong{min-width:48px;text-align:right;font:600 24px/32px var(--font);color:var(--OnSurfaceVariant)}
-.dbr > .az-i{flex:none;color:var(--neutralSecondary)}
-/* B · plain rows: no icon boxes; a hairline between rows; By Class's bar runs the row's full width under it */
-.dbrs{gap:0}
-.dbr--plain{flex-wrap:wrap;row-gap:8px;padding:10px 0;min-height:64px;border-top:1px solid rgba(31,81,91,.08)}
-.dbrs > .dbr--plain:first-child{border-top:0}
-.dbr__bar{flex:0 0 100%}
-.dbr__bar .bar{height:6px;margin:0}
-/* Recent Changes A · Change column: the species with its diet under it; what changed gets its own column, up to two lines */
-/* Recent Changes B · List: what changed leads (16 medium, up to two lines), the diet · species under it; status over the time at the right */
 .dbfeed{display:flex;flex-direction:column}
 .dbfeed__r{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 0;min-width:0;border-top:1px solid rgba(31,81,91,.08)}
 .dbfeed__r:first-child{border-top:0;padding-top:4px}
@@ -2217,9 +2182,9 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .dbfeed__m time{font:var(--t-body-regular);color:var(--neutralSecondary);white-space:nowrap}
 .dbfeed__m .az-pill{font:var(--t-body-medium);white-space:nowrap}
 .dbfeed__r > .az-i{flex:none;color:var(--neutralSecondary)}
-/* Current table: the diet and its change 4 apart (they touched) */
-/* rows the same height on both panels, so they line up: A 60 (By Class: title, bar, sub-line), B 76 (the bar under the row) */
-.dbrs .dbr--plain{min-height:76px;padding:8px 0}
+/* Quick Options' three actions in one row */
+.qo--acts{width:auto;min-width:300px}
+.qo--acts .qo__tile{min-width:136px}
 /* the band's note: its own line under the band header, a tap edits it (owner, 3 Dec 2026) */
 .bandnote{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:8px;width:100%;padding:10px 12px;background:#FFFBE6;border-bottom:1px solid rgba(31,81,91,.08);font:var(--t-body-regular);color:var(--OnSurfaceVariant);cursor:pointer}
 .bandnote > span{flex:1;min-width:0;white-space:pre-wrap}
@@ -2304,7 +2269,7 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 /* ---------- Feeding Days (owner, 3 Dec 2026: mockup B, "give some background colour"; Every day / Weekdays / Weekend removed) ----------
    one page-colour panel: "Feeding Days" and the switch on one line, then the week as seven white tiles (teal when fed).
    Corners concentric: the panel's 20 = the tiles' and the track's 8 + its 12 padding. No outline on the tiles (choice tiles). */
-.fdays{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:20px;background:var(--Background)}
+.fdays{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:var(--r-16);background:var(--Background)}
 .fdays__h{display:flex;align-items:center;gap:12px;min-width:0}
 .fdays__t{flex:none;padding-left:4px;font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
 /* the design system's Segmented control on a white track: 45 tall, padding 4, corners 8, segments 5, chosen Antz green + white semibold */
@@ -2330,7 +2295,7 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
    The design system's type tokens set line-height 1, so one-line text that hides its overflow (for the "…") clipped the tails of
    g, y, p ("No amount yet · Every day", "Vegetables", "Chopped"). Room above and below inside (padding), the same taken back
    outside (margin): nothing moves, nothing is cut. */
-:is(.az-topbar__title,.az-reqhead__title,.az-toast__msg,.az-animal__d > span,.col__title,.row__t b,.row__t span,.mini span,.az-topswitch span:not(.az-i),.pgsw__t,.backlbl span,.ddf span,.pkrow small,.frow__v,.esum__t span,.ddf--compact span,.pdfrow__t b,.pdfpage__h b,.shc__t b,.itd__h small,.pastebar__t,.dbbars__l > span,.dbfeed__t > span,.itd__sum > span){padding-block:.2em;margin-block:-.2em}
+:is(.az-topbar__title,.az-reqhead__title,.az-toast__msg,.az-animal__d > span,.col__title,.row__t b,.row__t span,.mini span,.az-topswitch span:not(.az-i),.pgsw__t,.backlbl span,.ddf span,.pkrow small,.frow__v,.esum__t span,.ddf--compact span,.pdfrow__t b,.pdfpage__h b,.shc__t b,.itd__h small,.pastebar__t,.dbfeed__t > span,.itd__sum > span){padding-block:.2em;margin-block:-.2em}
 
 /* =================== Diet Requests, as the live Diet module (rev 46; owner, 3 Dec 2026: "A, build it in v2") =================== */
 .lnk{display:inline-flex;align-items:center;gap:2px;font:500 14px/20px var(--font);color:var(--OnPrimaryContainer);cursor:pointer;white-space:nowrap;padding-block:10px;margin-block:-10px}
@@ -2486,8 +2451,6 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .forpick__x{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--Error)!important}
 .rqseg{align-self:flex-start}
 .rqnone{margin:0;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
-.rqchips{display:flex;flex-wrap:wrap;gap:8px}
-.rqchips .az-fchip button{display:grid;place-items:center;margin-left:2px;cursor:pointer}
 .rqadd{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:48px;padding:0 16px;border-radius:var(--r-8);background:var(--Background);font:500 14px/20px var(--font);color:var(--OnPrimaryContainer);cursor:pointer}
 .rqprio{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 0;font:500 14px/20px var(--font);color:var(--OnSurfaceVariant);cursor:pointer}
 .rqprio .az-flag{width:44px;height:30px;font-size:20px}
@@ -2496,7 +2459,6 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .az-option .az-flag--img{width:44px;height:29px}
 .flow__foot .rqf__go{width:min(688px,100%);margin:0 auto}
 .rqf__go[aria-disabled="true"]{opacity:.5}
-.rqgrp{padding:4px 2px 0}
 .pk-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-8);background:var(--Background);color:var(--OnPrimaryContainer)}
 /* Review Request: the three white cards on the page colour */
 .rvw{flex:none;border-radius:var(--r-12);overflow:hidden;background:var(--white)}
@@ -2506,29 +2468,6 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .rvw-what{display:flex;flex-direction:column;gap:10px}
 .rvw-stop{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:var(--r-12);background:var(--Background)}
 .rvw-stop b{font:500 16px/22px var(--font);color:var(--neutralPrimary)}
-/* Select Dates (the live module's component): the switch across the sheet, the month on a white panel, a week or range as one band */
-.calp__seg{display:flex;width:100%;flex:none}
-.calp__seg button{flex:1;text-align:center}
-.calp__panel{flex:none;padding:8px 12px 12px;border-radius:var(--r-12);background:var(--white)}
-.calp__h{display:flex;align-items:center;justify-content:space-between;padding:0 0 4px}
-.calp__h b{font:600 16px/22px var(--font);color:var(--neutralPrimary)}
-.calp__h .az-iconbtn{margin:0;width:44px;height:44px}
-.calp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;text-align:center}
-.calp > i{font:500 12px/28px var(--font);font-style:normal;color:var(--neutralSecondary)}
-.calp__d{height:44px;padding:0;border:0;background:none;display:grid;place-items:center;font:400 15px/1 var(--font);color:var(--neutralPrimary);cursor:pointer}
-.calp__d span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:background-color .2s,color .2s}
-.calp__d:disabled{color:var(--OutlineVariant);cursor:default}
-.calp__d.today span{box-shadow:inset 0 0 0 1.5px var(--Primary);color:var(--Primary);font-weight:600}
-.calp__d.in{background:var(--displaybgSecondary)}
-.calp__d.in.s{border-radius:22px 0 0 22px}
-.calp__d.in.e{border-radius:0 22px 22px 0}
-.calp__d.in.s.e{border-radius:22px}
-.calp__d.on span{background:var(--Primary);color:var(--white);box-shadow:none;font-weight:600}
-.calp__d:not(:disabled):not(.on):hover span{background:var(--Background)}
-.calp__d.in:not(.on):hover span{background:transparent}
-.calp__sum{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:12px 4px 0;border-top:1px solid var(--neutral05);font:500 14px/20px var(--font);color:var(--OnSurfaceVariant)}
-.calp__sum .az-i{color:var(--OnPrimaryContainer)}
-
 /* =================== portrait B: the side sheet's width and its notch (owner, 3 Dec 2026: "N1 is good, implement"; then "the dots are too
    dark, make proper animations") =================== */
 /* the notch grows out of the sheet's edge after the sheet has slid in (a clip opening from the edge), and goes back into it quickly */
@@ -2537,6 +2476,8 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .device.sl-open .slnotch{opacity:1;pointer-events:auto;clip-path:inset(-24px -140px -24px -4px);transition:opacity .2s .28s,clip-path .44s cubic-bezier(.32,.72,0,1) .28s,left .28s cubic-bezier(.32,.72,0,1)}
 body.sl-drag{cursor:col-resize;user-select:none;-webkit-user-select:none}
 body.sl-drag .slnotch,body.sl-drag .pl-b .col--list{transition:none!important}
+/* while the list sheet is swiped away, the notch steps aside so it never floats apart from the sheet */
+.device.sl-moving .slnotch{opacity:0;pointer-events:none;transition:opacity .1s}
 .slnotch__shape{position:absolute;left:0;top:0;width:30px;height:128px;overflow:visible;filter:drop-shadow(4px 1px 6px rgba(31,65,91,.14))}
 .slnotch__shape path{fill:var(--slbg,var(--Background));transition:fill .2s}
 .slnotch__in{position:absolute;left:0;top:28px;width:30px;height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--OnPrimaryContainer);transition:transform .18s cubic-bezier(.32,.72,0,1)}
@@ -2578,3 +2519,90 @@ body.sl-drag .slnotch__lbl{opacity:1;transform:translate(0,-50%)}
 .fbyprio__t{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
 .fbyprio__t b{font:500 14px/18px var(--font);color:var(--OnSurfaceVariant)}
 .fbyprio__t small{font:400 12px/16px var(--font);color:var(--neutralSecondary)}
+
+/* ================= Diet Masters (owner, 5 Dec 2026: "Adding new Item, Mixes, Recipe and I want masters… as simple"; picked Version A, the
+   Masters page; "Adding Master it has to be a separate page… proper flow… proper field components"): js/v-masters.js ================= */
+/* the list: the species page's tabs (Items | Mixes | Recipes) and a white band with the grey search and the category chips, both on top;
+   then a card per food, two a row in landscape (owner, 5 Dec 2026: "the tabs have to follow", "proper cards", "spacing between the text") */
+.dmband{display:flex;flex-direction:column;gap:12px}
+.dmfood{border:0;width:100%;font:inherit;color:inherit;text-align:left}
+.dmfood .dcard__t{gap:6px}
+.dmfood .dcard__t > b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmfood__l{font:var(--t-body-regular);line-height:20px;color:var(--neutralSecondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dmfood .tags{margin-top:2px}
+/* Edit Item · Mix · Recipe: one bottom sheet, the fields one after the other, a heading over Items & Shares or Ingredients */
+.dmsheet{display:flex;flex-direction:column;gap:20px}
+.dmsec{margin:8px 0 -4px;font:var(--t-minor-medium);color:var(--OnSurfaceVariant)}
+/* the add page: the steps, one white card of fields filling the screen on the page colour, the foot with Back and the main action.
+   A field is the card's full width unless two belong together (Category | Item Type, Mix Category | Unit); no row has an empty half */
+.dmpage{background:var(--Background)}
+.dmcol{padding:16px var(--pad) 32px;display:flex;flex-direction:column;gap:12px}
+.dmcard{gap:20px;padding:20px}
+.az-field > .dmerr{margin-top:-8px;font:var(--t-subtext-regular);color:var(--Error)}
+.dmcard > .dmerr{font:var(--t-subtext-regular);color:var(--Error)}
+.dmarea.az-textarea.fin{min-height:112px;padding:12px 16px 32px}
+.ddf:disabled{background:var(--neutral05);color:var(--neutralSecondary);cursor:default}
+.ddf:disabled .az-i{color:var(--neutralSecondary)}
+/* + New Category / + New Type, on top of the Dropdown's list */
+.az-option.dmnew .az-pickrow__t b{display:flex;align-items:center;gap:8px;color:var(--addPrimary)}
+/* Items & Shares · Ingredients: the inline Add button, the figure beside it, one Text Field per item (its name the label) */
+.dmparts__h{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px}
+.dmadd{width:auto;height:48px;padding:0 16px 0 12px;flex:none}
+.dmtot{display:flex;align-items:baseline;gap:8px;color:var(--Tertiary)}
+.dmtot span{font:var(--t-body-medium);color:var(--neutralSecondary)}
+.dmtot b{font:600 28px/36px var(--font)}
+.dmtot--ok{color:var(--Primary)}
+.dmtot--over{color:var(--Error)}
+.dmtot--plain{color:var(--OnSurfaceVariant)}
+.dmparts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.dmpart{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.dmpart > .az-field{flex:1;min-width:0}
+.dmpart__x{flex:none;margin-top:42px;color:var(--Tertiary)}
+.dmpart .az-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the Create row on top of a diet's Add Item list */
+.dmcreate-w{display:flex;flex-direction:column}
+.dmcreate .az-pickrow__t b{color:var(--OnPrimaryContainer)}
+
+/* ================= owner's iPad screenshots (3 Dec 2026, reviewed 5 Dec 2026) =================
+   the seam between the two containers was lost where both sides are the page colour (Species, Requests): the divider in the design
+   system's Line colour, the same as the tabs' underline */
+.tab-l .col--list,.pl-a .col--list{box-shadow:1px 0 0 var(--OutlineVariant)}
+/* "where is the line": a list's header ends with one line under its last row, the filter chips when there are any */
+.lc{border-bottom-color:rgba(31,81,91,.12)}
+.lc:has(+ .az-fchips){border-bottom:0}
+.lc + .az-fchips{padding:0 var(--pad) 12px;border-bottom:1px solid rgba(31,81,91,.12)}
+/* New Request at the foot of the Requests list (owner, 5 Dec 2026): the list keeps room under its last card for it. (The column is already
+   position:relative; giving .col--list its own position broke portrait B, where the list is an absolute side sheet: the hidden list
+   kept its 400 px and pushed the request page to the right half — owner's iPad screenshot, 5 Dec 2026) */
+.col--fab .rqlist{padding-bottom:96px}
+/* the Diet Directory's list as the Diet by Species list (owner, 5 Dec 2026: "this side sheet also has to be the Diet by Species list, with
+   proper spacing"): the page colour, a white card per diet with room inside and between, the open one outlined green (no green fill) */
+.dirlist{background:var(--Background)}
+.dirlist .lcount{background:transparent}
+.row.dircard{margin:0 var(--pad) var(--gap-item,8px);width:auto;min-height:84px;padding:14px 16px;gap:12px;align-items:center;border-radius:var(--r-12);background:var(--white)}
+.row.dircard::before{display:none}
+.dircard .row__t{gap:6px}
+.dircard .row__t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.row.dircard[aria-current="true"]{background:var(--white);box-shadow:0 0 0 2px var(--Primary),0 4px 12px rgba(31,81,91,.10)}
+.row.dircard[aria-current="true"]::after{display:none}
+/* the Directory card's first line: the name (up to two lines) and its ID chip after it */
+.dircard__n{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.dircard__n b{min-width:0}
+.dircard__n .dirid{flex:none;height:20px;padding:0 6px;font:var(--t-subtext-regular);color:var(--OnSurfaceVariant)}
+/* the Overview, 5 Dec 2026 (night): the Diet Directory tab is the species list (its cards in the grid), Diet Changes is the requests' list on
+   the left and the request picked on the right (that one stays in view while the list scrolls) */
+.ovsp .row.spcard{margin:0}
+.ovband > .az-searchrow + .chiprow{margin-top:12px}
+.ovband > .az-searchrow{padding:0;background:none}
+.ovsplit{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:12px;align-items:start}
+.tab-p .ovsplit{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+.ovsplit__l{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ovsplit__r{position:sticky;top:124px;min-width:0;display:flex;flex-direction:column;background:var(--white);border-radius:var(--r-16);overflow:hidden}
+.ovrqd{display:flex;flex-direction:column;flex:1;min-height:0}
+.ovrqd__b{flex:1;min-height:0;overflow-y:auto}
+.ovrqd > .rq2-top{flex:none}
+/* the request types as chips on the form, wrapping inside the card (no sideways scroll) */
+.chiprow.rqtypes{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
+.chiprow.rqtypes::after{display:none}
+/* the search in the Overview's band fills the row (the filter button at its end), as in the species list (owner, 5 Dec 2026: "what is this? search and filters") */
+.ovband .az-searchrow .az-search{flex:1;min-width:0}

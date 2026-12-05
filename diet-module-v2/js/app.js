@@ -1,10 +1,18 @@
 // js/app.js — router, the page switcher, render, saving in this browser, the prototype controls outside the device, and fitting the frame.
 // URL options: ?f=portrait|landscape · ?as=dietitian|manager|kitchen|admin · ?fill (fills a real iPad's screen).
 
-const STORE = 'antz-diet-v2-6';
-const AS_KEY = { biologist: 'u-kiran', kiran: 'u-kiran', requester: 'u-kiran', nutritionist: 'u-nisha', nisha: 'u-nisha', dietitian: 'u-aparna', aparna: 'u-aparna', manager: 'u-narendra', narendra: 'u-narendra', kitchen: 'u-suresh', suresh: 'u-suresh', admin: 'u-deepa', deepa: 'u-deepa' };
+const STORE = 'antz-diet-v2-10';   /* -7: the Site Manager; -8: requests with no dates, one Diet Change, no Section level; -9: the masters perm, Diet Masters (5 Dec 2026); -10: 150 species of review data (5 Dec 2026) */
+const AS_KEY = { biologist: 'u-kiran', kiran: 'u-kiran', requester: 'u-kiran', sitemanager: 'u-ravi', ravi: 'u-ravi', nutritionist: 'u-nisha', nisha: 'u-nisha', dietitian: 'u-aparna', aparna: 'u-aparna', manager: 'u-narendra', narendra: 'u-narendra', kitchen: 'u-suresh', suresh: 'u-suresh', admin: 'u-deepa', deepa: 'u-deepa' };
 const FRAMES = { portrait: 'tab-p', landscape: 'tab-l' };
-function storeSave() { try { localStorage.setItem(STORE, JSON.stringify({ day: TODAY, D, S: { user: S.user, frame: S.frame, site: S.site, pl: S.pl, slw: S.slw } })); } catch (e) {} }
+/* the Kitchen's packages of past days are made again the same way on every load (kFreeze), so only today's and tomorrow's (packing in
+   progress, labels) are kept; with 150 species the whole set was 4.6 MB, past the iPad's storage. If the save is still refused, the rest
+   is kept without any packages rather than nothing at all */
+function storeSave() {
+  const days = (D.k && D.k.days) || {}, keep = {};
+  Object.keys(days).forEach(key => { if (days[key].day >= TODAY) keep[key] = days[key]; });
+  const put = k => localStorage.setItem(STORE, JSON.stringify({ day: TODAY, D: { ...D, k }, S: { user: S.user, frame: S.frame, site: S.site, pl: S.pl, slw: S.slw } }));
+  try { put(D.k ? { ...D.k, days: keep } : D.k); } catch (e) { try { put(D.k ? { ...D.k, days: {} } : D.k); } catch (e2) {} }
+}
 (function load() {
   let o = null; try { o = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
   D = o && o.day === TODAY && o.D ? o.D : SEED(TODAY);
@@ -22,7 +30,7 @@ function resetData() { try { localStorage.removeItem(STORE); } catch (e) {} D = 
 /* ---------- the pages: no rail (owner, 30 Nov 2026: "I don't want three containers") — the left container's own header switches
    pages (the Antz mark + the page name, opening the Antz Menu), with the viewing-as avatar beside it ---------- */
 const PAGES = [
-  ['overview', 'Diet Dashboard', 'space_dashboard', () => true],   /* owner, 2 Dec 2026: the module opens on a dashboard; its numbers open the species list.
+  ['overview', 'Diet Overview', 'space_dashboard', () => true],   /* owner, 5 Dec 2026: "change the name Dashboard to Overview" */   /* owner, 2 Dec 2026: the module opens on a dashboard; its numbers open the species list.
      Owner, 3 Dec 2026: "This Overview is the Diet Dashboard" — the separate Diet Dashboard page is gone (#/dash comes here) */
   ['species', 'Diet by Species', 'pets', () => true],
   ['requests', 'Diet Requests', 'assignment', () => true],
@@ -30,6 +38,7 @@ const PAGES = [
   ['changes', 'Diet Changes', 'history', () => true],
   ['import', 'Import Diet', 'upload_file', () => can('import')],
   ['dupes', 'Diet Duplicates', 'difference', () => can('write') || can('super')],
+  ['masters', 'Diet Masters', 'inventory_2', () => can('masters')],   /* owner, 5 Dec 2026: Items · Mixes · Recipes, for the Dietitian and the Head Nutritionist */
 ];
 const curSec = () => { const r = route()[0]; return PAGES.some(p => p[0] === r) ? r : 'species'; };
 /* the Kitchen module (owner, 1 Dec 2026: "same way can you make Kitchen"): live's Kitchen menu (Operations: Packing · Packaging list ·
@@ -50,9 +59,6 @@ function vKitchenMod(parts) {
   if (!vis.some(p => p[0] === 'kitchen/' + parts[1])) { history.replaceState(null, '', '#/' + vis[0][0]); parts = route(); }
   return parts[1] === 'packaging' ? vPackaging(parts) : parts[1] === 'prep' ? vPrep(parts) : parts[1] === 'dashboard' ? vKdash(parts) : vPacking(parts);
 }
-const pendingCert = () => can('dietician') ? D.plans.filter(p => isLive(p) && !p.shareOf && !isCertified(p)).length : 0;
-/* what waits on the person viewing, per page: diets to certify, requests to act on */
-const todo = k => k === 'diets' ? pendingCert() : k === 'requests' ? reqTodo().length : 0;
 /* the header of every page's left container: Back · the page's name (no Antz logo: owner, 3 Dec 2026) · (page actions) · avatar */
 /* the Antz Home (the live diet module's Home, home/): Diet opens this module, Kitchen opens the Kitchen page (owner, 1 Dec 2026) */
 function showHome(on) { const fr = $('#homefr'); if (on && !fr.src) fr.src = 'home/index.html?v=1'; fr.hidden = !on; $('#app').hidden = on; }
@@ -62,7 +68,7 @@ function pageHead(extra = '') {
   const short = isKitchen() ? pg[1] : pg[1].replace(/^Diet by /, '').replace(/^Diet |^Import Diet$/, m => m === 'Import Diet' ? 'Import' : '');
   /* the way back: Diet pages go back to the Diet Dashboard; the Dashboard and Kitchen go back to the Antz Home */
   const toHome = isKitchen() || curPage() === 'overview';
-  const back = iconBtn(BACK(), toHome ? 'Home' : 'Diet Dashboard', toHome ? "go('#/home')" : "go('#/overview')", ' data-home');
+  const back = iconBtn(BACK(), toHome ? 'Home' : 'Diet Overview', toHome ? "go('#/home')" : "go('#/overview')", ' data-home');
   /* Diet pages: the page's name only (owner, 3 Dec 2026: "I don't want like these [the page menu], some quick options in a FAB" —
      the Dashboard's Quick Options button reaches the other pages, Back comes home to it); Kitchen keeps its page menu */
   const title = isKitchen()
@@ -89,6 +95,7 @@ function whoSheet() {
    leaves a page the new person can't open (Import, Duplicates) */
 function setUser(id) {
   S.user = id; closeSheet(); closeMenu();
+  S.ovTab = null; S.ovN = 20; S.rWho = null; S.rTab = null; S.rTurn = false;   /* their own Dashboard tab and request chips */
   if (FLOW) { FLOW = null; ED = null; IT = null; RQ = null; AS = null; drawFlow(); }
   storeSave(); toast(`Viewing as ${user(id).name}, ${user(id).title}`);
   const pg = PAGES.find(p => p[0] === route()[0]);
@@ -106,6 +113,7 @@ function view(parts) {
     case 'changes': return vChanges(parts);
     case 'import': return vImport(parts);
     case 'dupes': return vDupes(parts);
+    case 'masters': return vMasters(parts);
     default: return vSpecies(parts);
   }
 }
@@ -260,20 +268,29 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#pop').inner
     const t = e.touches[0], col = e.target.closest('.col--list'), sh = e.target.closest('.az-sheet__handle, .sh__title');
     const main = e.target.closest('.col--main');
     if (oneCol() && main && S.pane === 'main' && t.clientX - main.getBoundingClientRect().left < 32) g = { kind: 'list', x: t.clientX, el: main };
-    else if (PL() === 'b' && col && S.pane === 'list' && render.detail && !(/^spnav/.test(col.getAttribute('data-k')) && t.clientX - col.getBoundingClientRect().left < 40)) g = { kind: 'close', x: t.clientX, el: col };
+    /* the swipe that puts the list sheet away starts nowhere a finger scrolls sideways (chip rows, switches, fields) */
+    else if (PL() === 'b' && col && S.pane === 'list' && render.detail && !e.target.closest('.chiprow, .az-segment, .dayseg, input, textarea') && !(/^spnav/.test(col.getAttribute('data-k')) && t.clientX - col.getBoundingClientRect().left < 40)) g = { kind: 'close', x: t.clientX, y: t.clientY, el: col, lock: null };
     else if (col && /^spnav/.test(col.getAttribute('data-k')) && t.clientX - col.getBoundingClientRect().left < 40) g = { kind: 'back', x: t.clientX, el: col };
     else if (sh && sh.closest('.sh')) g = { kind: 'sheet', y: t.clientY, el: sh.closest('.sh') };
   }, { passive: true });
   document.addEventListener('touchmove', e => { if (!g) return; const t = e.touches[0];
     if (g.kind === 'back') { g.d = Math.max(0, t.clientX - g.x); g.el.style.transform = `translateX(${g.d * .5}px)`; g.el.style.opacity = 1 - Math.min(.5, g.d / 400); }
-    else if (g.kind === 'close') { g.d = Math.max(0, g.x - t.clientX); g.el.style.transition = 'none'; g.el.style.transform = `translateX(${-g.d}px)`; }
+    /* owner's screenshot, 3 Dec 2026: the sheet stayed half off the screen, the notch left behind. The sheet now moves only once the finger
+       goes clearly sideways (a scroll up or down never moves it), the notch hides while it moves, and a cancelled touch puts it back */
+    else if (g.kind === 'close') { const dx = g.x - t.clientX, dy = Math.abs(t.clientY - g.y);
+      if (g.lock == null) { if (Math.abs(dx) < 10 && dy < 10) return; g.lock = Math.abs(dx) > dy * 1.5 ? 'x' : 'y'; }
+      if (g.lock !== 'x') return;
+      g.d = Math.max(0, dx); g.el.style.transition = 'none'; g.el.style.transform = `translateX(${-g.d}px)`; const dv = $('.device'); if (dv) dv.classList.add('sl-moving'); }
     else if (g.kind === 'list') { g.d = Math.max(0, t.clientX - g.x); if (PL() === 'c') g.el.style.transform = `translateX(${g.d * .5}px)`; }
     else { g.d = t.clientY - g.y; if (g.d > 0) g.el.style.transform = `translateY(${g.d}px)`; } }, { passive: true });
-  document.addEventListener('touchend', () => { if (!g) return; const { kind, d = 0, el } = g; g = null; el.style.transition = 'transform .25s, opacity .25s'; el.style.transform = ''; el.style.opacity = '';
+  const end = cancel => { if (!g) return; const { kind, el } = g, d = cancel ? 0 : g.d || 0; g = null; el.style.transition = 'transform .25s, opacity .25s'; el.style.transform = ''; el.style.opacity = '';
+    const dv = $('.device'); if (dv) dv.classList.remove('sl-moving');
     setTimeout(() => { el.style.transition = ''; }, 260);
     if (kind === 'back' && d > 80) go('#/species'); if (kind === 'sheet' && d > 90 && SHEET && !SHEET.locked) { if (SHEET.step) stepBack(); else new Function(SHEET.shut || 'closeSheet()')(); }
     if (kind === 'close' && d > 60) showMain(); if (kind === 'list' && d > 60) showList();
-    if (kind === 'sheet' && d < -50 && SHEET && !SHEET.full) { SHEET.full = true; drawSheet(); } });
+    if (kind === 'sheet' && d < -50 && SHEET && !SHEET.full) { SHEET.full = true; drawSheet(); } };
+  document.addEventListener('touchend', () => end(false));
+  document.addEventListener('touchcancel', () => end(true));
 })();
 /* the link always opens on Home (owner, 3 Dec 2026: "when the link opens it goes straight to the Species list, it has to come to Home"):
    a page address kept in the tab (#/species…) is not reopened on a fresh load or a reload. Home opened on its own passes ?open=species
