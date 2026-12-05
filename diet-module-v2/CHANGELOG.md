@@ -2,7 +2,7 @@
 
 Releases of the Diet v2 iPad prototype to https://antz-diet-creation-request.pages.dev (Cloudflare Pages project `antz-diet-creation-request`, "Diet Creation & Request", since 3 Dec 2026; the releases up to `?v=52` went to https://antz-diet-v2-ipad.pages.dev). Each release raises the `?v=N` cache version in `index.html`. Newest first.
 
-## 5 Dec 2026 · `?v=63` · deploy 9bf8eb7c
+## 5 Dec 2026 · `?v=63` · deploy 9bf8eb7c, then b121c442 from commit e8b95cd (GitHub `Diet_creations` f30dca9; Design Hub rev 2)
 
 - **Overview · Diet Changes:** the request on the right is never taller than the screen leaves, so its status bar with the actions (the Dietitian's and Head Nutritionist's Approve / Reject, the kitchen's Acknowledge / Confirm Start Date / Updated) is always in view; it grows as the page scrolls.
 
