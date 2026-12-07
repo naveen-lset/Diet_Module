@@ -2606,3 +2606,24 @@ body.sl-drag .slnotch__lbl{opacity:1;transform:translate(0,-50%)}
 .chiprow.rqtypes::after{display:none}
 /* the search in the Overview's band fills the row (the filter button at its end), as in the species list (owner, 5 Dec 2026: "what is this? search and filters") */
 .ovband .az-searchrow .az-search{flex:1;min-width:0}
+
+/* ---------- Basic Information D1 (owner's pick, 7 Dec 2026: "D1 build it in v2"): Start in the card header as the design system's
+   Segmented control (45 track, pale green, r8, segments r5, chosen Antz green); four questions, label above; every answer an option tile
+   (56 tall, page colour on the white card, the chosen one Surface green with the green radio, no outline) on one 4-column grid; the
+   fields a question opens sit under it, two or three to a row ---------- */
+.cfcard__h .cfstart.az-segment{display:flex;flex:0 0 340px;box-sizing:border-box;height:45px;padding:4px;gap:4px;border-radius:var(--r-8);background:var(--Background)}
+.cfcard__h .cfstart.az-segment button{flex:1;display:grid;place-items:center;padding:0 10px;border-radius:5px;font:var(--t-body-medium);white-space:nowrap}
+.cfcard__h .cfstart.az-segment button[aria-selected="true"]{color:var(--white);font:var(--t-body-title)}
+.cfcard__h .cfstart.az-segment .hl{border-radius:5px}
+.cfbasic{display:grid;gap:24px;padding:4px 20px 24px}
+.cfbasic .az-field{margin:0;min-width:0}
+.cfq{display:grid;gap:16px;min-width:0}
+.cfopts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cfopts .az-option{min-height:56px}
+.cfbasic .az-option:not([aria-checked="true"]){background:var(--Background)}
+.cfbasic .az-option[aria-disabled="true"]{cursor:default}
+.cfadd{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 12px;border:0;border-radius:var(--r-8);background:none;color:var(--Primary);font:var(--t-minor-medium);cursor:pointer;text-align:left}
+.cfadd:active{transform:scale(.97)}
+.cf2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cfbasic .bv{min-width:0}

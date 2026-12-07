@@ -70,6 +70,13 @@ function kindOf(p) {
   if (p.from || p.to) return p.rec ? 'seasonal' : 'timebound';
   return 'base';
 }
+/* the diet's own kind (owner, 7 Dec 2026: "save it on the diet and show it on its name and cards"; Diet Masters people add kinds):
+   Maintenance · Breeding · any kind added since. A label only — it doesn't change who eats the diet (when and which animals do). Diets
+   saved before have none: Maintenance. A sharing slot (Adopt) keeps the kind picked when it was adopted. */
+const DIET_KINDS = [{ id: 'maint', name: 'Maintenance' }, { id: 'breed', name: 'Breeding' }];
+const dietKinds = () => D.dietKinds || (D.dietKinds = JSON.parse(JSON.stringify(DIET_KINDS)));
+const purposeOf = p => p.purpose || (p.shareOf ? owner(p).purpose : '') || 'maint';
+const purposeName = p => (dietKinds().find(k => k.id === purposeOf(p)) || dietKinds()[0]).name;
 const KIND_LABEL = { base: 'Year-Round', seasonal: 'Seasonal', timebound: 'Time-Bound', sex: 'Sex-Based', combined: 'Combined', age: 'Age-Based', weight: 'Weight-Based' };
 const KIND_TAG = { base: 'yr', seasonal: 'sea', timebound: 'tb', sex: 'grp', combined: 'grp', age: 'grp', weight: 'grp' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -218,7 +225,7 @@ function checkNew(p, ignoreId = null, { edit = false } = {}) {
   /* (live: "Create a base diet for this species before adding other plans." — dropped here, owner 3 Dec 2026: every kind may be first) */
   if (p.rec) {
     if (!p.from || !p.to) return 'A seasonal diet needs both a start and an end date — the window repeats yearly between them.';
-    const ov = live.find(x => x.rec && x.scope === p.scope && x.ref === p.ref && x.sex === p.sex && seasonsOverlap(x, p));
+    const ov = live.find(x => x.rec && x.scope === p.scope && x.ref === p.ref && x.sex === p.sex && sameAnimals(x, p) && seasonsOverlap(x, p));
     if (ov) return `Dates overlap with existing seasonal plan ${dname(ov)} (${whenText(ov).replace('Every year, ', '')}). Two seasonal plans cannot cover the same period.`;
   }
   if (p.from && p.to && !p.rec && p.from > p.to) return 'Valid from must not be after Valid to';
@@ -240,6 +247,9 @@ function seasonsOverlap(a, b) {
     while (n++ < 370) { out.add(`${pad(m)}-${pad(d)}`); if (m === m2 && d === d2) break; d++; if (d > new Date(2025, m, 0).getDate()) { d = 1; m = m % 12 + 1; } } return out; };
   const A = days(a); return [...days(b)].some(x => A.has(x));
 }
+/* two diets for the same animals: both for all of them, or overlapping groups of one kind (owner, 7 Dec 2026: a seasonal age-group diet
+   and the seasonal diet for all animals may share a season — the group one is more specific, spec() ranks it first) */
+const sameAnimals = (a, b) => (!a.target && !b.target) || (!!a.target && !!b.target && a.target.kind === b.target.kind && rangesOverlap(a.target, b.target));
 const rangesOverlap = (a, b) => tMonths(a, a.from) < (tMonths(b, b.to) ?? Infinity) && tMonths(b, b.from) < (tMonths(a, a.to) ?? Infinity);
 const newId = () => (D.seq = (D.seq || 600) + 1);
 function blankPlan(spId, scope = 'species', ref = null) {
@@ -256,7 +266,9 @@ function createPlan(draft) {
 function autoName(p) {
   const n = sp(p.sp).name, k = kindOf(p);
   const lead = { base: p.scope === 'species' ? 'Year Round' : placeName(p.scope, p.ref), seasonal: p.reason || 'Seasonal', timebound: p.reason || 'Time-Bound', sex: sexText(p.sex), combined: sexText(p.sex), age: targetText(p.target), weight: targetText(p.target) }[k];
-  return `${lead} ${n} Diet`;
+  /* the diet's kind in its name ("Year Round Coypu Maintenance Diet"), unless the lead already says it (reason Breeding + kind Breeding) */
+  const pk = purposeName(p);
+  return `${lead} ${n} ${lead.toLowerCase().includes(pk.toLowerCase()) ? '' : pk + ' '}Diet`;
 }
 /* every save is a new version; certifications carry over, verification resets (update()) */
 function diffFeeds(a, b) {
@@ -270,7 +282,7 @@ function diffFeeds(a, b) {
   });
   return out;
 }
-const PLAN_KEYS = ['name', 'feeds', 'note', 'siteNote', 'remark', 'reason', 'remarks', 'from', 'to', 'rec', 'qmode', 'bands', 'bandUnit', 'sex', 'target'];
+const PLAN_KEYS = ['name', 'feeds', 'note', 'siteNote', 'remark', 'reason', 'remarks', 'from', 'to', 'rec', 'qmode', 'bands', 'bandUnit', 'sex', 'target', 'purpose'];
 /* live: every edit is a new revision that takes effect on the activation date the user picks ("When should this diet take effect?").
    Today → the revision applies now. A later day → it waits as the diet's scheduled revision (p.next); the diet in force until then is
    unchanged, the kitchen packs the new content from that day (contentOn), and a new edit starts from it (diet-plans.service update()). */
@@ -291,12 +303,12 @@ function savePlan(p, draft, { forAll = true, activation = TODAY } = {}) {
   const diff = diffFeeds(base.feeds, draft.feeds);
   const head = ['name', 'note', 'siteNote', 'remark', 'reason', 'remarks', 'from', 'to', 'rec', 'qmode'].filter(k => JSON.stringify(base[k]) !== JSON.stringify(draft[k]));
   if (activation > TODAY) {
-    tgt.next = { at: activation, by: S.user, stamp: nowStamp(), ver: tgt.ver + 1, draft: Object.fromEntries(PLAN_KEYS.map(k => [k, clone(draft[k])])) };
+    tgt.next = { at: activation, by: S.user, stamp: nowStamp(), ver: tgt.ver + 1, draft: Object.fromEntries(PLAN_KEYS.map(k => [k, clone(draft[k] ?? null)])) };
     log('edit', tgt, { reason: draft.reason, diff, head, ver: tgt.ver + 1, from: activation });
     return tgt;
   }
   tgt.versions.push(snapshot(tgt));
-  PLAN_KEYS.forEach(k => { tgt[k] = clone(draft[k]); });
+  PLAN_KEYS.forEach(k => { tgt[k] = clone(draft[k] ?? null); });
   tgt.next = null;
   tgt.ver += 1; tgt.verified = false; tgt.review = true;
   log('edit', tgt, { reason: draft.reason, diff, head, ver: tgt.ver });
@@ -397,14 +409,14 @@ function forkPlan(p, { silent = false } = {}) {
      revision come along — the dates and group stay this slot's own */
   const next = s.next && s.next.follow ? null : s.next ? { ...clone(s.next), draft: { ...Object.fromEntries(['feeds', 'qmode', 'bands', 'bandUnit', 'note', 'siteNote', 'remark'].map(k => [k, clone(s.next.draft[k])])), ...Object.fromEntries(['from', 'to', 'rec', 'sex', 'target'].map(k => [k, clone(p[k] ?? null)])), name: rename(s.next.draft.name || s.name), reason: s.next.draft.reason, remarks: s.next.draft.remarks } } : null;
   Object.assign(p, { feeds: clone(s.feeds), qmode: s.qmode, bands: clone(s.bands), bandUnit: s.bandUnit, note: s.note, siteNote: s.siteNote, remark: s.remark,
-    name: rename(s.name), dietitian: s.dietitian, dietAt: s.dietAt, kitchenBy: s.kitchenBy, kitchenAt: s.kitchenAt, verified: false, review: true, shareOf: null, next });
+    purpose: p.purpose || s.purpose, name: rename(s.name), dietitian: s.dietitian, dietAt: s.dietAt, kitchenBy: s.kitchenBy, kitchenAt: s.kitchenAt, verified: false, review: true, shareOf: null, next });
   log('fork', p, { src: s.id }); log('unshared', s, { sp: p.sp, slot: p.id });
   if (!silent) return p;
 }
 /* Copy (unlink), Super Admin: an independent diet from the shared content; the old slot retires */
 function copyIndependent(p, keepCert) {
   const s = owner(p), n = clone(s);
-  Object.assign(n, { id: newId(), sp: p.sp, scope: p.scope, ref: p.ref, from: p.from, to: p.to, rec: p.rec, sex: p.sex, target: p.target, shareOf: null, versions: [], ver: 1,
+  Object.assign(n, { id: newId(), sp: p.sp, scope: p.scope, ref: p.ref, from: p.from, to: p.to, rec: p.rec, sex: p.sex, target: p.target, purpose: p.purpose || s.purpose, shareOf: null, versions: [], ver: 1,
     name: s.name.replace(sp(s.sp).name, sp(p.sp).name), created: nowStamp(), createdBy: S.user, activation: TODAY });
   n.lineage = n.id;
   if (!keepCert) Object.assign(n, { dietitian: null, dietAt: null, kitchenBy: null, kitchenAt: null, verified: true, review: false });

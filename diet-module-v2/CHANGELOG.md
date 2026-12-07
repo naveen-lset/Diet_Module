@@ -2,6 +2,11 @@
 
 Releases of the Diet v2 iPad prototype to https://antz-diet-creation-request.pages.dev (Cloudflare Pages project `antz-diet-creation-request`, "Diet Creation & Request", since 3 Dec 2026; the releases up to `?v=52` went to https://antz-diet-v2-ipad.pages.dev). Each release raises the `?v=N` cache version in `index.html`. Newest first.
 
+## 7 Dec 2026 · `?v=64` · deploy a8198065 from commit 6243ef8
+
+- **New Diet · Basic Information = D1** (owner's pick from the mockup): Start in the card header; Kind · When · Animals · Daily Amounts as option tiles on one grid. New **Kind** (Maintenance · Breeding · + New Kind for Diet Masters people) saved on the diet, in its name and on its cards. **When** and **Animals** are separate questions, so a seasonal age-group diet is possible.
+- **Adopt Existing** keeps the title and the step strip (1 Basic Information → 2 Choose Diet) and the Kind / When / Animals questions.
+
 ## 5 Dec 2026 · `?v=63` · deploy 9bf8eb7c, then b121c442 from commit e8b95cd (GitHub `Diet_creations` f30dca9; Design Hub rev 2)
 
 - **Overview · Diet Changes:** the request on the right is never taller than the screen leaves, so its status bar with the actions (the Dietitian's and Head Nutritionist's Approve / Reject, the kitchen's Acknowledge / Confirm Start Date / Updated) is always in view; it grows as the page scrolls.

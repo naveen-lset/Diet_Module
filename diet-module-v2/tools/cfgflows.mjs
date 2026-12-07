@@ -17,33 +17,33 @@ await E(`setUser('u-deepa')`, 300);
 
 /* 1 · the kinds offered (live sheetKindOptions) */
 await E(`startNew(135332,'species',null)`, 500);
-ok(await E(`[...document.querySelectorAll('.cfseg button')].map(b=>b.textContent).join('|')`, 0) === 'Seasonal|Time-Bound|Age Group|Weight Group', 'species scope with a base: Seasonal · Time-Bound · Age Group · Weight Group');
-ok(await E(`edTitle()`, 0) === 'New Seasonal Diet', 'title follows the kind: New Seasonal Diet');
-await click('.cfseg button', 'Time-Bound'); ok(await E(`edTitle()`, 0) === 'New Time-Bound Diet' && await E(`ED.draft.from===TODAY&&ED.draft.to===addDays(TODAY,30)`, 0), 'time-bound proposes today → +30 days');
+ok(await E(`[...[...document.querySelectorAll('.cfbasic .cfq')][0].querySelectorAll('.cfopts .az-option')].map(b=>b.firstChild.textContent).join('|')+'/'+ED.kind`, 0) === 'Year-Round|Seasonal|Time-Bound/seasonal', 'When: Year-Round · Seasonal · Time-Bound, Seasonal proposed (species has a base) (D1, 7 Dec 2026)');
+ok(await E(`edTitle()`, 0) === 'New Seasonal Maintenance Diet', 'title follows the When and the kind: New Seasonal Maintenance Diet');
+await click('.cfbasic .az-option', 'Time-Bound'); ok(await E(`edTitle()`, 0) === 'New Time-Bound Maintenance Diet' && await E(`ED.draft.from===TODAY&&ED.draft.to===addDays(TODAY,30)`, 0), 'time-bound proposes today → +30 days');
 await close();
 await E(`startNew(134467,'enclosure',14973)`, 500);
-ok(await E(`[...document.querySelectorAll('.cfseg button')].map(b=>b.textContent).join('|')`, 0) === 'Year-Round|Seasonal|Time-Bound', 'place with no year-round: Year-Round · Seasonal · Time-Bound');
-ok(await E(`edTitle()`, 0) === 'New Enclosure-Wide Diet', 'title: New Enclosure-Wide Diet');
+ok(await E(`ED.kind`, 0) === 'base' && await E(`![...document.querySelectorAll('.cfbasic .az-label')].some(l=>l.textContent==='Animals')`, 0), 'place with no year-round: Year-Round proposed; no Animals question below species-wide');
+ok(await E(`edTitle()`, 0) === 'New Enclosure-Wide Maintenance Diet', 'title: New Enclosure-Wide Maintenance Diet');
 await close();
 await E(`startNew(625070,'site',29)`, 500);
-ok(await E(`ED.mode`, 0) === 'base' && await E(`edTitle()`, 0) === 'New Base Diet', 'no base yet: any New goes to the species base (base first)');
+ok(await E(`ED.mode`, 0) === 'base' && await E(`edTitle()`, 0) === 'New Base Maintenance Diet', 'no base yet: any New goes to the species base (base first)');
 await close();
 
 /* 2 · Basic Information: seasonal overlap shows live; the age group checks */
 await E(`startNew(360599,'species',null)`, 500);
 await E(`ED.draft.from='12-15';ED.draft.to='01-31';drawFlow()`, 300);
-ok((await E(`document.querySelector('.cfcard__warn')?.textContent||''`, 0)).includes('Dates overlap with Winter Tortoise Diet'), 'seasonal overlap warns live, by name');
+ok((await E(`document.querySelector('.cfbasic .az-warnline')?.textContent||''`, 0)).includes('Dates overlap with Winter Tortoise Diet'), 'seasonal overlap warns live, by name');
 ok(await E(`stepErrors(0)[0]`, 0) === 'Dates overlap with Winter Tortoise Diet.', 'Next stops on the overlap');
-await click('.cfseg button', 'Age Group');
+await click('.cfbasic .az-option', 'Age Group');
 ok(await E(`!!document.getElementById('edtf')&&ED.draft.target.unit==='months'`, 0), 'age group: From / To, Months by default');
-await setVal('edtf', '0'); ok((await E(`document.querySelector('.cfcard__warn')?.textContent||''`, 0)).includes('An age group from 0 with no end covers every animal'), '0 with no end is refused');
+await setVal('edtf', '0'); ok((await E(`document.querySelector('.cfbasic .az-warnline')?.textContent||''`, 0)).includes('An age group from 0 with no end covers every animal'), '0 with no end is refused');
 await setVal('edtt', '6'); ok(!(await E(`stepErrors(0).length`, 0)), 'age 0 – 6 months is fine');
 await shot('01-age-group');
 await close();
 
 /* 3 · Daily amounts: By Sex columns, blank Female = the Daily amount; the Daily amount is required */
 await E(`startBase(625070)`, 500);
-await click('.cfrow .az-segment button', 'By Sex'); await E(`edNext()`, 300);
+await click('.cfbasic .az-option', 'By Sex'); await E(`edNext()`, 300);
 await E(`openAdd(0,'item')`, 300); await click('#ovl .az-option', 'Maize', 300); await click('#ovl .az-btn', 'Next', 300); await click('#ovl .az-btn', 'Add 1 Item', 500);
 ok(await E(`[...document.querySelectorAll('.cft th.c-amt')].map(t=>t.textContent).join('|')`, 0) === 'Female|Male|Unknown Sex', 'By Sex: Female · Male · Unknown Sex');
 await setVal('a0-0-1', '400'); await E(`edNext()`, 300);
@@ -121,8 +121,8 @@ ok(await E(`!inForce(plan(${tb}))&&inForce(plan(${tb}),addDays(TODAY,1))`, 0), '
 await E(`location.hash='#/species/135332/species/'+livePlansOf(135332).find(isBase).id`, 400);
 const bid = await E(`livePlansOf(135332).find(isBase).id`, 0);
 await E(`startEdit(${bid},true)`, 500);
-ok(await E(`edTitle()`, 0) === 'Edit Base Diet' && await E(`!document.querySelector('.cfstep')`, 0), 'edit is one page, no steps');
-ok(await E(`!document.querySelector('.cfrow')||![...document.querySelectorAll('.cfrow__l')].some(l=>l.textContent==='Dates')`, 0), 'the base has no dates');
+ok(await E(`edTitle()`, 0) === 'Edit Base Maintenance Diet' && await E(`!document.querySelector('.cfstep')`, 0), 'edit is one page, no steps');
+ok(await E(`!document.getElementById('mdfrom')&&!document.getElementById('edfrom')`, 0), 'the base has no dates');
 const before = await E(`owner(plan(${bid})).feeds[0].items[0].qty`, 0);
 await setVal(`a0-0-${await E(`amtCols(ED.draft).findIndex(c=>c.set==='qty')`, 0)}`, '321');
 await click('.flow__foot .az-btn', 'Next', 400);

@@ -124,7 +124,7 @@ function copyGo() {
     /* live Make a copy: the bands, items, Daily amounts and notes; not the name, the age or weight group, the band amounts, the quantity
        mode or the reason (a copy starts on Standard). The kind follows the source: no dates → year-round, recurring → seasonal, else time-bound */
     const strip = d => d.feeds.forEach(f => f.items.forEach(l => { delete l.qf; delete l.qm; delete l.bq; }));
-    if (MC.scope === 'species' && !livePlansOf(MC.sp).some(isBase)) { startBase(MC.sp); const o = owner(src); Object.assign(ED.draft, { feeds: clone(o.feeds), note: o.note, siteNote: o.siteNote, remark: o.remark }); strip(ED.draft); ED.orig = ''; drawFlow(); return; }
+    if (MC.scope === 'species' && !livePlansOf(MC.sp).some(isBase)) { startBase(MC.sp); const o = owner(src); Object.assign(ED.draft, { feeds: clone(o.feeds), note: o.note, siteNote: o.siteNote, remark: o.remark, purpose: purposeOf(src) }); strip(ED.draft); ED.orig = ''; drawFlow(); return; }
     const want = !src.from && !src.to ? 'base' : src.rec ? 'seasonal' : 'timebound';
     startNew(MC.sp, MC.scope, MC.ref, { kind: want, from: src });
     if (want === 'seasonal' && ED.kind === 'seasonal') { ED.draft.from = src.from; ED.draft.to = src.to; }

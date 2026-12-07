@@ -65,12 +65,13 @@ The same page for every role, set by the role (owner, 5 Dec 2026, picked from th
 
 A step strip under the bar (✓ once seen and clear; only seen steps can be tapped), Back / Next / Create Plan in the bottom bar, and the first problem shown on the bar's left.
 
-1. **Basic Information**
-   - Start: **New Diet | Adopt Existing**.
-   - **Kind:** Base (Year-Round) · Seasonal · Time-Bound · Age Group · Weight Group. Every kind can be picked.
-   - Dates: seasonal day and month, or time-bound From – To; the age or weight group.
-   - **Daily Amounts:** Standard | By Sex | By Age | By Weight, with the bands. The seasonal overlap shows as you go.
-   - Adopt shows the ranked species and a preview of the diet; Create Plan then saves a sharing slot.
+1. **Basic Information** (owner's pick D1, 7 Dec 2026). Start (**New Diet | Adopt Existing**) is the Segmented control in the card's header. Then four questions, label above, every answer an option tile on one 4-column grid:
+   - **Kind:** Maintenance · Breeding · any kind added since · **+ New Kind** (Diet Masters people: a centred popup, one Name field). Saved on the diet (`purpose`), in its name ("Year Round Coypu Maintenance Diet") and on its cards (tag + line); older diets read Maintenance. A label only: it doesn't change who eats the diet.
+   - **When:** Year-Round · Seasonal · Time-Bound, with From | To under it (seasonal: day and month; time-bound: dates).
+   - **Animals** (species-wide diets only; groups gate only there): All Animals · Age Group · Weight Group, with From | To (| Unit) under it. When and Animals are separate, so a diet can be seasonal *and* for an age group (live can't); a group diet doesn't clash with the all-animals diet of the same season.
+   - **Daily Amounts:** Standard · By Sex · By Age · By Weight, with the bands. The seasonal overlap shows as you go.
+   - The title follows the answers: "New Seasonal Age-Group Breeding Diet".
+   - **Adopt Existing** keeps the same title, a step strip (1 Basic Information → 2 Choose Diet) and the card without Daily Amounts (the adopted diet brings its amounts; owner: "Why the top view was changing. Please make it consistent"). Choose Diet shows the ranked species and a preview of the diet; Create Plan then saves a sharing slot with the kind, dates and group picked.
 2. **Feeding Times**
    - **Prefill From Base Diet**, **Prefill From Diet** (species → their diets with a preview → Copy This Diet), **Add Time Band**.
    - Each **band** has its time pill (Any Time, Ad Libitum, the saved time bands; times already used are greyed), its note line, **+ Item · + Mix · + Recipe**, and **⋮ Band Note · Copy Band · Delete Band**.
@@ -108,7 +109,7 @@ Tapping a food already in a band opens its own screen: the food (with Change), P
 
 ### Edit
 
-- One page: Basic Information (the dates or group if any, the quantity mode, the bands), Feeding Times (N), Notes. The bar holds Delete Override (place diets: Deactivate), Cancel and Next.
+- One page: Basic Information (the kind can change; When and Animals are shown locked; the dates or group values, the quantity mode — locked on a base — and the bands), Feeding Times (N), Notes. The bar holds Delete Override (place diets: Deactivate), Cancel and Next.
 - Next leads to **Why This Change?** (a reason is required for every edit), then Save Changes, then the activation date. An edit that takes effect later waits as the diet's scheduled revision; History says "Takes effect …".
 - A shared diet first asks **Edit for All N Species** or **Only for {Species} (Make a Copy)**.
 - Every save is a new version: certifications carry over and the update waits for verification.

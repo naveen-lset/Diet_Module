@@ -10,7 +10,7 @@ const clsKey = c => ['mammalia', 'aves', 'reptilia'].includes(c) ? c : 'other';
    system's Animal card does the same, .az-ac-ph__sil--logo) */
 const ANTZ_LOGO = 'assets/antz-mark.svg';
 const spThumb = (id, cls = '') => hasPhoto(id) ? `<span class="thumb48 ${cls}"><img src="${spPhoto(id)}" alt="" loading="lazy"></span>` : `<span class="thumb48 thumb--logo ${cls}"><img src="${ANTZ_LOGO}" alt=""></span>`;
-const kindTag = p => `<span class="tag">${KIND_LABEL[kindOf(p)]}</span>`;
+const kindTag = p => `<span class="tag">${esc(purposeName(p))}</span><span class="tag">${KIND_LABEL[kindOf(p)]}</span>`;   /* the diet's kind (Maintenance, Breeding…) then when / who (owner, 7 Dec 2026) */
 const statusTag = p => { const s = stateOf(p); return s.k === 'active' ? '' : pill(s.tone, s.label); };
 const certTag = p => !isLive(p) ? '' : isCertified(p) ? '' : pill('pending', 'Uncertified');
 /* the line under a plan's name: dates or who it is for, or since when */
@@ -22,7 +22,7 @@ function planLine(p) {
 }
 
 /* the line under a diet's name: Year-Round · Species-wide (or the place) · when · who for (Diet Details, the Dashboard's diet cards) */
-const dietLine = p => [KIND_LABEL[kindOf(p)] || 'Year-Round', `${LEVEL_NAME[p.scope]}${p.scope === 'species' ? '' : ` · ${placeName(p.scope, p.ref)}`}`, whenText(p), forText(p)].filter(Boolean).join(' · ');
+const dietLine = p => [purposeName(p), KIND_LABEL[kindOf(p)] || 'Year-Round', `${LEVEL_NAME[p.scope]}${p.scope === 'species' ? '' : ` · ${placeName(p.scope, p.ref)}`}`, whenText(p), forText(p)].filter(Boolean).join(' · ');
 
 /* ---------- the record ---------- */
 function recordCol(p, { key = 'rec', back = '' } = {}) {

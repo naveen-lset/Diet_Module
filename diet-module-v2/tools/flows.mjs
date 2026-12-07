@@ -20,7 +20,7 @@ await E(`location.hash='#/species/625070'`, 500);
 ok(await click('.col--main .az-btn', 'Create Species Diet', 600) === 'ok', 'create base button');
 ok(await E(`!!document.querySelector('.flow')`, 0), 'editor opened');
 ok(await E(`document.querySelectorAll('.cfstep').length`, 0) === 3, 'three steps');
-ok(await E(`[...document.querySelectorAll('.cfseg button')].filter(b=>b.disabled).length`, 0) === 4, 'only Base before a base exists');
+ok(await E(`document.querySelectorAll('.cfbasic .az-option:disabled').length`, 0) === 0 && await E(`edTitle()`, 0) === 'New Base Maintenance Diet', 'every answer open for the first diet (owner, 3 Dec 2026); New Base Maintenance Diet');
 await shot('01-editor-empty');
 ok(await click('.flow__foot .az-btn', 'Next', 400) === 'ok', 'next to feeding times');
 /* live's three kinds: a mix shows its shares, a recipe what goes into it */
@@ -58,7 +58,9 @@ await shot('05-created');
 /* 2 Adopt for Red-footed Tortoise (Start: Adopt Existing) */
 await E(`location.hash='#/species/173836'`, 500);
 await click('.col--main .az-btn', 'Create Species Diet', 600);
-ok(await click('.cfrow .az-segment button', 'Adopt Existing', 400) === 'ok', 'adopt start');
+ok(await click('.cfstart button', 'Adopt Existing', 400) === 'ok', 'adopt start');
+ok(await E(`document.querySelectorAll('.cfstep').length`, 0) === 2, 'adopt keeps a step strip: Basic Information → Choose Diet (owner, 7 Dec 2026)');
+ok(await click('.flow__foot .az-btn', 'Next', 400) === 'ok', 'adopt: next to Choose Diet');
 ok(((await E(`document.querySelector('.dsp__sp')?.textContent`, 0)) || '').includes('Aldabra'), 'ranked: same family first, picked at once');
 ok(await click('.dsp__sp', 'Aldabra', 400) === 'ok', 'pick aldabra');
 ok(await E(`!!document.querySelector('.dsp__r table')&&document.querySelector('.dsp__card .cert1').textContent.length>0`, 0), 'its diet beside the list, with who certified it');
