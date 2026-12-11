@@ -319,7 +319,7 @@ body.fill .device{position:fixed;inset:env(safe-area-inset-top,0) env(safe-area-
 .mt__bh{text-align:center!important}
 .mt__bands th{background:#D6E3E1;font:500 12px/16px var(--font);padding:6px 10px;text-align:right}
 .mixchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.mixchips > span{display:flex;flex-direction:column;gap:2px;padding:4px 8px;border:1px solid var(--OutlineVariant);border-radius:6px;background:rgba(0,0,0,.02)}
+.mixchips > span{display:flex;flex-direction:column;gap:2px;padding:4px 8px;border:0;border-radius:6px;background:var(--Background)}   /* no outline, the page colour on the white table (owner, 7 Dec 2026: "remove outline on the items, show proper background colour for all places") */
 .mixchips b{font:var(--t-subtext-title);line-height:16px;color:var(--OnSurface)}
 .mixchips small{font:var(--t-subtext-regular);line-height:16px;color:var(--neutralSecondary)}
 .mt-empty{padding:32px;text-align:center;font:var(--t-body-regular);color:var(--neutralSecondary);background:var(--Background);border-radius:var(--r-8)}
@@ -2260,11 +2260,27 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .itd .cfqty{width:100%}
 .itd__af,.tab-p .itd__af{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)) 40px}
 .itd__alt:has(.itd__af > :nth-child(3):last-child) .itd__af{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px}
-/* the dropdown list at the field: the Antz Menu look, scrolls when long, the picked option ticked */
-.menu--sel{overflow-y:auto;padding:4px 0}
-.menu--sel a{justify-content:space-between;gap:12px;min-height:44px}
-.menu--sel a[aria-selected="true"]{font-weight:600;color:var(--OnSurface)}
-.menu--sel a .az-i{color:var(--Primary);flex:none}
+/* the dropdown list at the field = the design system's Select, open (library select.html; owner, 8 Dec 2026): 4 under the field, white,
+   corners 5, the menu shadow, 8 top and bottom; rows 6 / 16 padding, Body 16 Regular in Ink; the row being pressed the grey Hover, the
+   chosen row Primary at 8 %; no tick, no lines; scrolls when long. The field: outline Antz green and the arrow turned up while open */
+.selist{box-sizing:border-box;overflow-y:auto;padding:8px 0;border-radius:5px;background:var(--white);box-shadow:0 5px 5px -3px rgba(76,78,100,.2),0 8px 10px 1px rgba(76,78,100,.14),0 3px 14px 2px rgba(76,78,100,.12)}
+.selist > button{display:block;width:100%;padding:6px 16px;border:0;border-radius:0;background:none;text-align:left;font:400 16px/24px var(--font);color:var(--OnSurfaceVariant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.selist > button:hover,.selist > button:active{background:rgba(76,78,100,.05)}
+.selist > button[aria-selected="true"]{background:rgb(55 189 105 / .08)}
+.selist > button:disabled{opacity:.38;background:none;cursor:default}
+.selist__none{padding:6px 16px;font:400 16px/24px var(--font);color:var(--neutralSecondary)}
+.selist > .selist__add{display:flex;align-items:center;gap:8px;color:var(--Primary);font-weight:500}
+.ddf.ddf--open,.tpill.ddf--open,.cfqty:has(.ddf--open){border-color:var(--Primary)}
+.ddf--compact.ddf--open{box-shadow:0 0 0 1px var(--Primary)}
+.ddf--open > .az-i:last-child{transform:rotate(180deg)}
+/* more than seven options: the searchable Select (library Autocomplete) — the field turns into a text box over itself (green outline, ×
+   clears), the list under it with corners 10 and the card shadow */
+.selac{position:absolute;z-index:58;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 6px 0 16px;border:1px solid var(--Primary);border-radius:var(--r-8);background:var(--white)}
+.selac input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:400 16px/24px var(--font);color:var(--OnSurfaceVariant)}
+.selac input::placeholder{color:var(--Outline)}
+.selac__x{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--OnSurfaceVariant);cursor:pointer}
+.selac__x[hidden]{display:none}
+.selist--ac{border-radius:10px;box-shadow:0 2px 10px 0 rgba(76,78,100,.22)}
 
 /* ---------- Feeding Days (owner, 3 Dec 2026: mockup B, "give some background colour"; Every day / Weekdays / Weekend removed) ----------
    one page-colour panel: "Feeding Days" and the switch on one line, then the week as seven white tiles (teal when fed).
@@ -2452,9 +2468,6 @@ div.ln__none{padding:20px 16px;text-align:center;font:var(--t-body-regular);colo
 .rqseg{align-self:flex-start}
 .rqnone{margin:0;font:400 14px/20px var(--font);color:var(--neutralSecondary)}
 .rqadd{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:48px;padding:0 16px;border-radius:var(--r-8);background:var(--Background);font:500 14px/20px var(--font);color:var(--OnPrimaryContainer);cursor:pointer}
-.rqprio{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 0;font:500 14px/20px var(--font);color:var(--OnSurfaceVariant);cursor:pointer}
-.rqprio .az-flag{width:44px;height:30px;font-size:20px}
-.rqprio .az-flag--img{width:44px;height:29px}
 .az-option .az-flag{width:44px;height:30px;font-size:20px}
 .az-option .az-flag--img{width:44px;height:29px}
 .flow__foot .rqf__go{width:min(688px,100%);margin:0 auto}
@@ -2513,12 +2526,6 @@ body.sl-drag .slnotch__lbl{opacity:1;transform:translate(0,-50%)}
 .rqs .dtsel{background:var(--white);border:1px solid var(--OutlineVariant)}
 .rqs .dtsel:active{background:var(--Background)}
 /* the Priority popup's rows: radio · flag · name and what it means */
-.az-fby__o.fbyprio{height:auto;min-height:56px}
-.fbyprio .az-flag{width:40px;height:26px;font-size:18px;flex:none}
-.fbyprio .az-flag--img{width:40px;height:26px}
-.fbyprio__t{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
-.fbyprio__t b{font:500 14px/18px var(--font);color:var(--OnSurfaceVariant)}
-.fbyprio__t small{font:400 12px/16px var(--font);color:var(--neutralSecondary)}
 
 /* ================= Diet Masters (owner, 5 Dec 2026: "Adding new Item, Mixes, Recipe and I want masters… as simple"; picked Version A, the
    Masters page; "Adding Master it has to be a separate page… proper flow… proper field components"): js/v-masters.js ================= */
@@ -2607,23 +2614,70 @@ body.sl-drag .slnotch__lbl{opacity:1;transform:translate(0,-50%)}
 /* the search in the Overview's band fills the row (the filter button at its end), as in the species list (owner, 5 Dec 2026: "what is this? search and filters") */
 .ovband .az-searchrow .az-search{flex:1;min-width:0}
 
-/* ---------- Basic Information D1 (owner's pick, 7 Dec 2026: "D1 build it in v2"): Start in the card header as the design system's
-   Segmented control (45 track, pale green, r8, segments r5, chosen Antz green); four questions, label above; every answer an option tile
-   (56 tall, page colour on the white card, the chosen one Surface green with the green radio, no outline) on one 4-column grid; the
-   fields a question opens sit under it, two or three to a row ---------- */
-.cfcard__h .cfstart.az-segment{display:flex;flex:0 0 340px;box-sizing:border-box;height:45px;padding:4px;gap:4px;border-radius:var(--r-8);background:var(--Background)}
-.cfcard__h .cfstart.az-segment button{flex:1;display:grid;place-items:center;padding:0 10px;border-radius:5px;font:var(--t-body-medium);white-space:nowrap}
-.cfcard__h .cfstart.az-segment button[aria-selected="true"]{color:var(--white);font:var(--t-body-title)}
-.cfcard__h .cfstart.az-segment .hl{border-radius:5px}
-.cfbasic{display:grid;gap:24px;padding:4px 20px 24px}
-.cfbasic .az-field{margin:0;min-width:0}
-.cfq{display:grid;gap:16px;min-width:0}
-.cfopts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.cfopts .az-option{min-height:56px}
-.cfbasic .az-option:not([aria-checked="true"]){background:var(--Background)}
-.cfbasic .az-option[aria-disabled="true"]{cursor:default}
-.cfadd{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 12px;border:0;border-radius:var(--r-8);background:none;color:var(--Primary);font:var(--t-minor-medium);cursor:pointer;text-align:left}
-.cfadd:active{transform:scale(.97)}
-.cf2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.cf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.cfbasic .bv{min-width:0}
+/* ---------- Basic Information E · Contextual (owner's pick, 7 Dec 2026: "E build it in v2"): property rows — the label in a 160 px
+   column (120 portrait), the answers as plain radios (glyph + words, no boxes), the fields a choice opens right under it at their own
+   widths, problems under their field; hairlines between rows. The Daily Amounts step carries the mode (Segmented, 45 track) in its header
+   and the cut-point band editor above the table ---------- */
+.cfprops{display:grid;padding:4px 20px 8px}
+.cfprow{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:start;padding:14px 0}
+.cfprow + .cfprow{border-top:1px solid rgba(31,81,91,.08)}
+.cfprow__l{display:flex;align-items:center;min-height:44px;font:var(--t-body-medium);color:var(--OnSurfaceVariant)}
+.cfprow__c{min-width:0}
+.cfprow .az-field{margin:0;min-width:0}
+.cfradios{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:44px}
+.cfradio{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 0;border:0;background:none;font:var(--t-minor-regular);color:var(--OnSurface);cursor:pointer;text-align:left}
+.cfradio .az-i{padding:8px;margin-left:-8px;box-sizing:content-box;color:var(--OnSurfaceVariant)}
+.cfradio[aria-checked="true"]{font:var(--t-minor-medium)}
+.cfradio[aria-checked="true"] .az-i{color:var(--Primary)}
+.cfradio:disabled{opacity:.45;cursor:default}
+.cfradio[aria-disabled="true"]{cursor:default}
+.cfradios .addb{height:44px;color:var(--Primary)}
+.cfsub{display:grid;gap:12px;margin-top:12px}
+.cfpair2{display:grid;grid-template-columns:repeat(2,minmax(0,240px));gap:16px}
+.cfrange{display:grid;grid-template-columns:repeat(2,minmax(0,200px)) minmax(0,160px);gap:16px;align-items:end}
+.cfrange--kg{grid-template-columns:repeat(2,minmax(0,200px))}
+.cferr{display:flex;align-items:flex-start;gap:6px;font:var(--t-body-regular);color:var(--Error)}
+.cferr .az-i{flex:none;margin-top:1px}
+.tab-p .cfprow{grid-template-columns:120px minmax(0,1fr)}
+.tab-p .cfpair2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tab-p .cfrange{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,120px)}
+.tab-p .cfrange--kg{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* the cut-point band editor: Band n · start · – · end (typed once; the next start follows) · remove */
+.cfbandsed{display:grid;gap:8px;max-width:560px}
+.cfbandsed__h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.cfuseg.az-segment{height:36px;padding:3px;gap:3px;border-radius:var(--r-8);background:var(--Background)}
+.cfuseg.az-segment button{display:grid;place-items:center;padding:0 12px;border-radius:5px;font:var(--t-body-medium)}
+.cfuseg.az-segment button[aria-selected="true"]{color:var(--white)}
+.cfuseg.az-segment .hl{border-radius:5px}
+.cfcut{display:grid;grid-template-columns:72px 120px 16px 160px 40px;align-items:center;gap:8px;min-height:44px}
+.cfcut__n{font:var(--t-body-medium);color:var(--neutralSecondary)}
+.cfcut > i{font-style:normal;text-align:center;color:var(--neutralSecondary)}
+.cfcut__v{font:var(--t-minor-regular);color:var(--OnSurface);padding-left:8px}
+.cfcut__v--end{color:var(--neutralSecondary)}
+.cfcut .qin{height:40px;background:var(--white)}
+.cfbandsed > .addb{justify-self:start;color:var(--Primary)}
+/* the Daily Amounts step: the mode in the header (the design system's Segmented size, as wide as its words), the bands above the table */
+.cfcard__h .cfhseg.az-segment{display:inline-flex;flex:none;margin-left:auto;width:auto;box-sizing:border-box;height:45px;padding:4px;gap:4px;border-radius:var(--r-8);background:var(--Background)}
+.cfcard__h .cfhseg.az-segment button{flex:none;display:grid;place-items:center;padding:0 16px;border-radius:5px;font:var(--t-body-medium);white-space:nowrap}
+.cfcard__h .cfhseg.az-segment button[aria-selected="true"]{color:var(--white);font:var(--t-body-title)}
+.cfcard__h .cfhseg.az-segment .hl{border-radius:5px}
+.cfamtbands{padding:0 20px 16px}
+
+/* ---------- the Priority picker (owner, 7 Dec 2026: "This Priority Component u can get from the Antz library"; library m-priority-picker,
+   Tablet): the circle in the form's top bar (36, the right-hand action) opens Set Priority — 326 wide, centred over the scrim, white, r8,
+   16 / 12 padding, gap 12; the title 12 Semibold; one row per level (56 tall, black 5 %, r4, 12 / 16 padding), a 32 circle and the level's
+   name (14 Medium), a check 16 on the chosen one. Normal = Secondary "!", High = Tertiary "!!!", Emergency = Error + the filled fire ---------- */
+.pdot{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--white);font:600 16px/1 var(--font)}
+.pdot--36{width:36px;height:36px;font:600 24px/1 var(--font)}
+.pdot--normal{background:var(--Secondary)}
+.pdot--high{background:var(--Tertiary)}
+.pdot--emergency{background:var(--Error)}
+.rqprio{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.rqprio:active .pdot{transform:scale(.94)}
+.prioset{width:326px;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px 12px;border-radius:8px;background:var(--white);box-shadow:0 8px 24px rgba(31,65,91,.18)}
+.prioset__t{font:var(--t-subtext-title);color:var(--OnSurfaceVariant)}
+.prioset__l{display:flex;flex-direction:column;gap:12px}
+.prioset__o{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;box-sizing:border-box;padding:12px 16px;border:0;border-radius:4px;background:var(--neutral05);cursor:pointer;text-align:left}
+.prioset__n{display:flex;align-items:center;gap:12px;font:var(--t-body-medium);letter-spacing:.1px;color:var(--OnSurfaceVariant)}
+.prioset__o > .az-i{color:var(--OnPrimaryContainer)}
+.prioset__o:active{transform:scale(.98)}

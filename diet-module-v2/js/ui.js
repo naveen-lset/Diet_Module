@@ -127,32 +127,15 @@ function openMenu(ev, items, align = 'right') {
   m.style.top = (top + h > H - 12 ? Math.max(12, (b.top - dev.top) / k - h - 4) : top) + 'px';
   enter(m, 'in');
 }
-/* a dropdown inside a sheet (owner, 3 Dec 2026: "give a dropdown for Prep & Cut" — and a step must not replace the form): the field
-   looks like the design system's Dropdown; its options open as a short list right at the field (the Antz Menu), the sheet stays */
-const PSEL = {};
+/* Prep / Cut in the food sheet and the unit inside a quantity box: the same dropdown as every other field (sel(), below). Their js
+   writes the value as $K (kjs) where sel()'s writes this.value */
 function popSel(id, opts, val, js, ph = 'Select') {
-  PSEL[id] = { opts: opts.map(o => [String(o[0]), String(o[1])]), js, val: val == null ? '' : String(val) };
+  SELS[id] = { opts: opts.map(o => [String(o[0]), String(o[1]), false]), js, kjs: true, val: val == null ? '' : String(val) };
   const cur = opts.find(o => String(o[0]) === String(val));
-  return `<button type="button" class="az-input az-input--select ddf${cur ? '' : ' ddf--ph'}" id="${id}" aria-haspopup="listbox" onclick="popSelOpen(event,'${id}')"><span>${esc(cur ? cur[1] : ph)}</span>${I('expand_more', 24)}</button>`;
+  return `<button type="button" class="az-input az-input--select ddf${cur ? '' : ' ddf--ph'}" id="${id}" data-title="__T__" aria-haspopup="listbox" aria-expanded="false" onclick="pickOpen(event,'${id}')"><span>${esc(cur ? cur[1] : ph)}</span>${I('expand_more', 24)}</button>`;
 }
-/* the unit inside a quantity box, opening the same short list */
-const popUnit = (id, unit, units, js) => { if (units.length < 2) return `<span class="az-unit az-unit--fixed">${esc(unit)}</span>`; PSEL[id] = { opts: units.map(u => [u, u]), js, val: unit }; return `<button type="button" class="az-unit" id="${id}" aria-haspopup="listbox" onclick="popSelOpen(event,'${id}')">${esc(unit)}${I('expand_more', 20)}</button>`; };
-function popSelOpen(ev, id) {
-  ev.stopPropagation();
-  const s = PSEL[id]; if (!s) return;
-  const f = ev.currentTarget, b = f.getBoundingClientRect(), dev = $('.device').getBoundingClientRect(), k = dev.width / $('.device').offsetWidth;
-  const q = v => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-  $('#pop').innerHTML = `<div class="menuveil" onclick="closeMenu()"></div><div class="az-menu menu menu--sel" role="listbox">${s.opts.map(([v, l]) => `<a href="javascript:void 0" role="option" aria-selected="${v === s.val}" onclick="closeMenu();${s.js.replace(/\$K/g, q(v)).replace(/"/g, '&quot;')}"><span>${esc(l)}</span>${v === s.val ? I('check', 20) : ''}</a>`).join('')}</div>`;
-  const m = $('#pop .menu'), H = $('.device').offsetHeight, w = Math.max(b.width / k, 160);
-  m.style.minWidth = w + 'px'; m.style.left = Math.min((b.left - dev.left) / k, $('.device').offsetWidth - w - 12) + 'px';
-  const below = (b.bottom - dev.top) / k + 4, above = (b.top - dev.top) / k - 4, room = H - below - 12;
-  m.style.maxHeight = Math.max(room, above - 12, 200) + 'px';
-  const h = Math.min(m.scrollHeight, parseFloat(m.style.maxHeight));
-  m.style.top = (h <= room ? below : Math.max(12, above - h)) + 'px';
-  const on = m.querySelector('[aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' });
-  enter(m, 'in');
-}
-function closeMenu() { POPV = null; const p = $('#pop'); p.innerHTML = ''; p.classList.remove('qo-out'); document.querySelectorAll('.qo-src').forEach(e => e.classList.remove('qo-src')); }
+const popUnit = (id, unit, units, js) => { if (units.length < 2) return `<span class="az-unit az-unit--fixed">${esc(unit)}</span>`; SELS[id] = { opts: units.map(u => [u, u, false]), js, kjs: true, val: unit }; return `<button type="button" class="az-unit" id="${id}" data-title="Unit" aria-haspopup="listbox" aria-expanded="false" onclick="pickOpen(event,'${id}')">${esc(unit)}${I('expand_more', 20)}</button>`; };
+function closeMenu() { POPV = null; document.querySelectorAll('.ddf--open').forEach(e => { e.classList.remove('ddf--open'); e.setAttribute('aria-expanded', 'false'); }); const p = $('#pop'); p.innerHTML = ''; p.classList.remove('qo-out'); document.querySelectorAll('.qo-src').forEach(e => e.classList.remove('qo-src')); }
 
 /* ---------- the confirm box (owner, 2 Dec 2026: "as the reference image"; 3 Dec 2026: "these popups need no close icon, Cancel has to be
    outlined; apply all places"): the hero icon, the question, one sentence, then the action full width and Cancel outlined under it. A tap
@@ -214,34 +197,57 @@ function drawPopover(fresh = false) {
 }
 function closePopover() { POPV = null; $('#pop').innerHTML = ''; }
 
-/* ---------- the dropdown field (design system Dropdown, tablet): the field opens a Bottom sheet titled with its label; one option row
-   per choice (white, 1px line, radio), the chosen one green with a filled radio; search on top when there are more than seven;
-   a tap chooses and closes (no Save). Inside an open sheet the list is that sheet's next step (a sheet never opens another sheet) ---------- */
+/* ---------- the dropdown field (owner, 8 Dec 2026: "use the proper Antz component", "I asked proper dropdown only", then "apply overall"):
+   every dropdown — on a page, in a sheet, compact in a toolbar, the unit inside a quantity box — opens its list right under the field as the
+   design system's Select, open (library select.html): white, corners 5, the menu shadow, 8 top and bottom; plain rows (6 / 16, Body 16), the
+   chosen row tinted Primary at 8 %, the pressed row the grey Hover, a disabled row at 38 %; no tick, no lines; the field outlined green with
+   its arrow up while open. One tap chooses and closes; a tap outside or Escape closes and keeps the choice. A sheet under it stays put.
+   More than seven options: the searchable Select (the library's Autocomplete): the field turns into a text box where you type, the options
+   that match under it (corners 10, the card shadow), × clears what you typed, Enter takes the first. No list ever opens as a sheet. ---------- */
 const SELS = {};
-let PICKQ = '';
+let PICK = null;
 function sel(id, opts, val, js, ph = '') {
   SELS[id] = { opts: opts.map(o => [String(o[0]), String(o[1]), !!o[2]]), js, val: val == null ? '' : String(val) };
   const cur = opts.find(o => String(o[0]) === String(val));
-  return `<button type="button" class="az-input az-input--select ddf${cur ? '' : ' ddf--ph'}" id="${id}" data-title="__T__" onclick="pickOpen(event,'${id}')"><span>${esc(cur ? cur[1] : 'Select')}</span>${I('expand_more', 24)}</button>`;
+  return `<button type="button" class="az-input az-input--select ddf${cur ? '' : ' ddf--ph'}" id="${id}" data-title="__T__" aria-haspopup="listbox" aria-expanded="false" onclick="pickOpen(event,'${id}')"><span>${esc(cur ? cur[1] : 'Select')}</span>${I('expand_more', 24)}</button>`;
 }
 function pickOpen(ev, id) {
-  const s = SELS[id], btn = ev.currentTarget, title = (btn.getAttribute('data-title') || '').replace('__T__', '') || 'Select';
-  PICKQ = '';
-  const view = () => { const list = s.opts.filter(o => !PICKQ || o[1].toLowerCase().includes(PICKQ.toLowerCase()));
-    return { title: esc(title), top: s.opts.length > 7 ? `<div class="sh__tools">${searchBox('pkq', PICKQ, 'Search', 'PICKQ=this.value;drawSheet()')}</div>` : '',
-      body: list.length ? `<div class="optgrid">${list.map(([v, l, dis]) => `<button class="az-option" role="radio" aria-checked="${v === s.val}"${dis ? ' disabled' : ''} onclick="pickSet('${id}',${JSON.stringify(v).replace(/"/g, '&quot;')})"><span>${esc(l)}</span>${I(v === s.val ? 'radio_button_checked' : 'radio_button_unchecked', 24, v === s.val)}</button>`).join('')}</div>` : empty1('Nothing matches', '', 'seal') }; };
-  PICK_IN_SHEET = !!SHEET;
-  if (SHEET) sheetStep(view); else openSheet(view);
+  ev.stopPropagation();
+  const s = SELS[id]; if (!s) return;
+  const f = ev.currentTarget, dv = $('.device'), b = f.getBoundingClientRect(), dev = dv.getBoundingClientRect(), k = dev.width / dv.offsetWidth;
+  const W = dv.offsetWidth, H = dv.offsetHeight, L = (b.left - dev.left) / k, T = (b.top - dev.top) / k, fw = b.width / k, fh = b.height / k;
+  const name = (f.getAttribute('data-title') || '').replace('__T__', '') || 'Options', search = s.opts.length > 7;
+  const cur = s.opts.find(o => o[0] === s.val);
+  PICK = { id, q: '' };
+  $('#pop').innerHTML = `<div class="menuveil" onclick="closeMenu()"></div>${search ? `<label class="selac" style="left:${L}px;top:${T}px;width:${fw}px;height:${fh}px">
+      <input id="selq" type="text" autocomplete="off" placeholder="${esc(cur ? cur[1] : 'Search')}" aria-label="Search ${esc(name)}" aria-controls="selist" oninput="PICK.q=this.value;pickRows()" onkeydown="if(event.key==='Enter'){event.preventDefault();const r=document.querySelector('#selist > button:not(:disabled)');if(r)r.click()}">
+      <button type="button" class="selac__x" hidden aria-label="Clear" onclick="const q=$('#selq');q.value='';PICK.q='';pickRows();q.focus()">${I('close', 20)}</button></label>` : ''}<div class="menu selist${search ? ' selist--ac' : ''}" id="selist" role="listbox" aria-label="${esc(name)}"></div>`;
+  f.classList.add('ddf--open'); f.setAttribute('aria-expanded', 'true');
+  const m = $('#selist'), w = Math.max(fw, 96), left = Math.max(12, Math.min(L, W - w - 12));
+  m.style.minWidth = w + 'px'; m.style.maxWidth = (W - left - 12) + 'px'; m.style.left = left + 'px';
+  /* under the field when the list fits there (or there is more room there), else over it; anchored to the field, so a search that
+     narrows the list keeps it against the field */
+  const room = H - (T + fh + 4) - 12, roomUp = T - 4 - 12;
+  pickRows();
+  const down = m.scrollHeight <= room || room >= roomUp;
+  m.style.maxHeight = Math.max(down ? room : roomUp, 120) + 'px';
+  if (down) m.style.top = (T + fh + 4) + 'px'; else m.style.bottom = (H - T + 4) + 'px';
+  const on = m.querySelector('[aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' });
+  enter(m, 'in');
+  if (search) $('#selq').focus();
 }
-let PICK_IN_SHEET = false;
+function pickRows() {
+  const s = SELS[PICK.id], q = PICK.q.trim().toLowerCase(), list = s.opts.filter(o => !q || o[1].toLowerCase().includes(q));
+  $('#selist').innerHTML = (s.add ? `<button type="button" class="selist__add" onclick="closeMenu();${s.add.js}">${I('add', 20)}${esc(s.add.label)}</button>` : '') + (list.length ? list.map(([v, l, dis]) => `<button type="button" role="option" aria-selected="${v === s.val}"${dis ? ' disabled' : ''} onclick="pickSet('${PICK.id}',${JSON.stringify(v).replace(/"/g, '&quot;')})">${esc(l)}</button>`).join('') : '<div class="selist__none">No options</div>');
+  const x = $('#pop .selac__x'); if (x) x.hidden = !PICK.q;
+}
 function pickSet(id, v) {
-  const s = SELS[id];
-  if (PICK_IN_SHEET && SHEET) SHEET.step = null; else closeSheet();
-  PICK_IN_SHEET = false;
-  try { new Function('v', s.js.replace(/\+this\.value/g, '(+v)').replace(/this\.value/g, 'v'))(v); } catch (e) { console.error(e); }
+  const s = SELS[id]; closeMenu(); PICK = null;
+  try { if (s.kjs) new Function(s.js.replace(/\$K/g, JSON.stringify(v)))(); else if (s.vjs) new Function('v', s.js)(v); else new Function('v', s.js.replace(/\+this\.value/g, '(+v)').replace(/this\.value/g, 'v'))(v); } catch (e) { console.error(e); }
   if (SHEET) drawSheet();
 }
 
+let PICK_IN_SHEET = false;   /* the date field: its month panel is the open sheet's next step when it sits in a sheet */
 /* ---------- the date field (design system Date field, tablet): opens a Bottom sheet titled with its label — a month panel (white, 36 round
    days, the chosen one Antz green), Cancel + Done; days outside the range can't be chosen ---------- */
 const DFS = {};

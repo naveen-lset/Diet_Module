@@ -8,6 +8,10 @@ Browser test suites for the prototype. Node 22, no dependencies. They talk to th
 python3 tools/serve.py . 8790     # from diet-module-v2/; a static server that sends no-cache headers
 ```
 
+## Mockups
+
+- `mockups/requests/` — the Diet Requests mockup (10–11 Dec 2026), waiting for the owner's pick. `python3 tools/mockups/requests/serve.py . 8791`, then http://127.0.0.1:8791/mock/requests.html; check: `JSDOM=<path to a node_modules/jsdom> node tools/mockups/requests/check.cjs`.
+
 ## How the suites reach the browser
 
 The suites **never start a browser, open a window or open a tab.** `cdp.mjs` connects to a Chromium-based browser that is already running and drives the prototype tab already open in it; at the end it hands the tab back as it was (emulation cleared, detached).

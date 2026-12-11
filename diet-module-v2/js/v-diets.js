@@ -88,6 +88,8 @@ document.addEventListener('scroll', e => { if (e.target.classList && e.target.cl
 addEventListener('resize', () => ovSplitFit());
 function vOverview() {
   if (!S.ovTab) S.ovTab = ovStart();
+  /* back from a diet opened on a Diet Changes request: the Overview where it was scrolled */
+  if (S.ovY != null) { const y = S.ovY; S.ovY = null; setTimeout(() => { const b = $('.ov__body'); if (b) b.scrollTop = y; }, 0); }
   const ch = (n = 20) => I('chevron_right', n), port = S.frame === 'tab-p';
   const figs = [['Species with a Diet', coverage('all').with, `ovGo({has:'with'})`], ['Live Diets', D.plans.filter(p => !p.shareOf && isLive(p) && ovSiteOk(p)).length, `ovDir('all','all')`], ovReqFig()];
   const tiles = `<div class="ovtiles">${figs.map(([l, n, js]) => `<button class="ovtile" onclick="${js}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>`;

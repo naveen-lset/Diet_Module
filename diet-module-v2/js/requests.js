@@ -10,7 +10,10 @@ const RTYPES = [['inc', 'Increase Food', 'More of a food', 'add_circle', 'qty'],
 const RT = Object.fromEntries(RTYPES.map(r => [r[0], { name: r[1], sub: r[2], icon: r[3], cat: r[4] }]));
 const SAMPLE_FILES = [{ name: 'Vet note.pdf', kind: 'pdf', size: '320 KB' }, { name: 'Photo of the enclosure.jpg', kind: 'image', size: '1.4 MB' }, { name: 'Weight chart.xlsx', kind: 'doc', size: '42 KB' }];
 const FILE_IC = { pdf: 'picture_as_pdf', image: 'image', doc: 'description' };
-const PRIO = { normal: ['Normal', '!', 'The usual turnaround'], high: ['High', '!!!', 'Needs a look today'], emergency: ['Emergency', '', 'An animal is at risk: right away'] };
+const PRIO = { normal: ['Normal', '!'], high: ['High', '!!!'], emergency: ['Emergency', ''] };
+/* the Priority picker's circle (Antz library, m-priority-picker: Low Secondary "!", High Tertiary "!!!", Critical Error + the filled fire
+   icon — the module's own names Normal / High / Emergency, as the library asks): 36 in the top bar, 32 in the Set Priority rows */
+const prioDot = (k, big = false) => `<span class="pdot pdot--${k}${big ? ' pdot--36' : ''}" aria-hidden="true">${k === 'emergency' ? I('local_fire_department', big ? 24 : 18, true) : PRIO[k][1]}</span>`;
 
 function rState(r) {
   switch (r.state) {
@@ -199,8 +202,10 @@ function reqCol(r, embed = false) {
     <p class="rq2-time">${fmtTime(r.events[0].at)} • ${wday(r.events[0].at)} ${fmtDate(r.events[0].at)}</p>
     <div class="rq2-user">${avatar(req.name)}<span>${esc(youName(r.by))}</span>${r.by === S.user ? '' : `<button class="rq2-act" onclick="toast('Calling ${esc(req.name)}')" aria-label="Call ${esc(req.name)}">${I('call', 18)}</button><button class="rq2-act" onclick="toast('Chat with ${esc(req.name)}')" aria-label="Chat with ${esc(req.name)}">${I('chat', 18)}</button>`}</div></div>`;
   /* Open Diet remembers the request, so Diet Details offers the way back to it (owner, 5 Dec 2026: "after that I want to come back to the
-     Request Details, where is the way") */
-  const ret = d => ` onclick="S.ret={h:'${embed ? '#/overview' : `#/requests/${r.id}`}',plan:${d.id},t:'${r.id}'}"`;
+     Request Details, where is the way"). data-main: the diet opens full page in portrait, not under the species list (owner, 8 Dec 2026:
+     "Sidesheet also opening, it has to open full details page"; the Overview is one container, so without it the tap counted as nowhere).
+     From the Overview it also keeps this request picked and the Overview's scroll, so Back lands on the same request */
+  const ret = d => ` data-main onclick="S.ret={h:'${embed ? '#/overview' : `#/requests/${r.id}`}',plan:${d.id},t:'${r.id}'${embed ? `,y:($('.ov__body')||{}).scrollTop||0};S.ovTab='req';S.ovRq='${r.id}'` : '}'}"`;
   const open = `<a class="lnk" href="${planHref(p)}"${ret(p)}>Open Diet${I('chevron_right', 18)}</a>`;
   /* requests raised with the text box say it all in the Description; older requests still show their food table */
   const hasChange = nd || (r.type === 'stop' && r.stopBy && r.stopBy !== 'items') || r.changes.length;
@@ -305,7 +310,7 @@ function reqFormView() {
     out.push(rsec('attach_file', 'Attachments If Any', `${RQ.files.length ? `<div class="ftiles">${RQ.files.map((f, i) => `<span class="ftile"><span class="ftile__p">${I(FILE_IC[f.kind], 24)}</span><b>${esc(f.name)}</b><small>${esc(f.size)}</small><button class="ftile__x" onclick="RQ.files.splice(${i},1);drawFlow()" aria-label="Remove ${esc(f.name)}">${I('cancel', 20, true)}</button></span>`).join('')}</div>` : ''}${RQ.files.length < SAMPLE_FILES.length ? `<button class="rqadd" onclick="rqAddFile()">${I('add_photo_alternate', 20)}Add Photo or File</button>` : ''}`, false));
     out.push(rsec('how_to_reg', 'Approval', rfield('First Approval', personCard(APPROVER1)) + rfield('Final Approval', personCard(APPROVER2))));
   }
-  const prio = `<button class="rqprio" onclick="rqPrioSheet()" aria-label="Priority: ${PRIO[RQ.prio][0]}. Change">${flag(RQ.prio)}<span>${PRIO[RQ.prio][0]}</span>${I('expand_more', 20)}</button>`;
+  const prio = `<button class="rqprio" onclick="rqPrioSheet()" aria-label="Priority: ${PRIO[RQ.prio][0]}">${prioDot(RQ.prio, true)}</button>`;   /* the library's Priority picker: a circle in the top bar */
   /* the form's title (owner, 5 Dec 2026: "change the header label name (Diet Change)"; no "Raise a request on a diet" line) */
   return { title: 'Diet Change', sub: p ? `${esc(sp(p.sp).name)} · ${esc(dname(p))}` : '', actions: prio,
     body: `<div class="rqf" data-k="rqf"><div class="rqf__col">${warn}${out.join('')}</div></div>`,
@@ -328,9 +333,14 @@ function rqPlaceView() {
       : empty1(`No species match “${esc(S.rqQ)}”`, '', 'seal') };
 }
 function rqSetSp(id) { const p = rqSpPlan(id); if (!p) return; Object.assign(RQ, { plan: p.id, sp: id, scope: 'species', ref: null }); closeSheet(); drawFlow(); }
-/* Priority: the centred popup for a short one-of choice (owner, 3 Dec 2026: "priority can be a centre popup"), as v2's Filter by popups */
+/* Set Priority (owner, 7 Dec 2026: "This Priority Component u can get from the Antz library"; library m-priority-picker, Tablet): a 326
+   modal centred over the scrim — the title, one grey row per level (56 tall, 32 circle, the level's name), a tick on the chosen one. One
+   tap sets the level and closes; a tap on the scrim closes without a change; no Save or Cancel. */
 function rqPrioSheet() {
-  openSheet(() => ({ title: 'Priority', count: '3', body: `<div class="az-fby__l">${Object.entries(PRIO).map(([k, [l, , s]]) => `<button class="az-fby__o fbyprio" role="radio" aria-checked="${RQ.prio === k}" onclick="RQ.prio='${k}';closeSheet();drawFlow()"><span class="az-fby__radio"></span>${flag(k)}<span class="fbyprio__t"><b>${l}</b><small>${s}</small></span></button>`).join('')}</div>` }), 'filter');
+  const el = $('#pop');
+  el.innerHTML = `<div class="scrim scrim--top" onclick="if(event.target===this)closeMenu()"><div class="prioset" role="dialog" aria-labelledby="prioset-t"><span class="prioset__t" id="prioset-t">Set Priority</span>
+    <div class="prioset__l" role="radiogroup" aria-labelledby="prioset-t">${Object.keys(PRIO).map(k => `<button class="prioset__o" role="radio" aria-checked="${RQ.prio === k}" onclick="closeMenu();RQ.prio='${k}';drawFlow()"><span class="prioset__n">${prioDot(k)}<span>${PRIO[k][0]}</span></span>${RQ.prio === k ? I('check', 16) : ''}</button>`).join('')}</div></div></div>`;
+  enter(el.querySelector('.prioset'), 'in');
 }
 
 

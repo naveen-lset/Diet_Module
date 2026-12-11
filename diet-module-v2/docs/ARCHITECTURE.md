@@ -11,7 +11,7 @@ How the prototype's code is put together. There is no framework, bundler or buil
 | `#app` | The pages (one or two containers) | `render()` in `js/app.js` |
 | `#flow` | Full-screen forms: the diet editor, New Request, the item screen | `openFlow()`, `drawFlow()`, `closeFlow()` in `js/ui.js` |
 | `#ovl` | Sheets: Bottom sheet, the Filter by popup, the Filter screen, small centred cards (confirm) | `openSheet()`, `sheetStep()`, `stepBack()`, `drawSheet()`, `closeSheet()` |
-| `#pop` | Menus (⋮), dropdown lists that open at their field, Quick Options | `openMenu()`, `popSel()`, `closeMenu()` |
+| `#pop` | Menus (⋮), every dropdown's list (under its field), Set Priority, Quick Options | `openMenu()`, `pickOpen()`, `closeMenu()` |
 | `#toast` | The toast | `toast()` |
 
 Inside `#pop` the menu sits above its veil (`#pop .menuveil` z-index 55, `#pop .menu` 57), so a tap on a menu item reaches the item; a tap anywhere else lands on the veil and closes the menu.

@@ -17,12 +17,12 @@ await E(`setUser('u-deepa')`, 300);
 
 /* 1 · the kinds offered (live sheetKindOptions) */
 await E(`startNew(135332,'species',null)`, 500);
-ok(await E(`[...[...document.querySelectorAll('.cfbasic .cfq')][0].querySelectorAll('.cfopts .az-option')].map(b=>b.firstChild.textContent).join('|')+'/'+ED.kind`, 0) === 'Year-Round|Seasonal|Time-Bound/seasonal', 'When: Year-Round · Seasonal · Time-Bound, Seasonal proposed (species has a base) (D1, 7 Dec 2026)');
+ok(await E(`[...document.querySelectorAll('.cfprow[data-k="cfp-when"] .cfradio')].map(b=>b.lastChild.textContent).join('|')+'/'+ED.kind`, 0) === 'Year-Round|Seasonal|Time-Bound/seasonal', 'When: Year-Round · Seasonal · Time-Bound, Seasonal proposed (species has a base) (E, 7 Dec 2026)');
 ok(await E(`edTitle()`, 0) === 'New Seasonal Maintenance Diet', 'title follows the When and the kind: New Seasonal Maintenance Diet');
-await click('.cfbasic .az-option', 'Time-Bound'); ok(await E(`edTitle()`, 0) === 'New Time-Bound Maintenance Diet' && await E(`ED.draft.from===TODAY&&ED.draft.to===addDays(TODAY,30)`, 0), 'time-bound proposes today → +30 days');
+await click('.cfradio', 'Time-Bound'); ok(await E(`edTitle()`, 0) === 'New Time-Bound Maintenance Diet' && await E(`ED.draft.from===TODAY&&ED.draft.to===addDays(TODAY,30)`, 0), 'time-bound proposes today → +30 days');
 await close();
 await E(`startNew(134467,'enclosure',14973)`, 500);
-ok(await E(`ED.kind`, 0) === 'base' && await E(`![...document.querySelectorAll('.cfbasic .az-label')].some(l=>l.textContent==='Animals')`, 0), 'place with no year-round: Year-Round proposed; no Animals question below species-wide');
+ok(await E(`ED.kind`, 0) === 'base' && await E(`![...document.querySelectorAll('.cfprow__l')].some(l=>l.textContent==='Animals')`, 0), 'place with no year-round: Year-Round proposed; no Animals question below species-wide');
 ok(await E(`edTitle()`, 0) === 'New Enclosure-Wide Maintenance Diet', 'title: New Enclosure-Wide Maintenance Diet');
 await close();
 await E(`startNew(625070,'site',29)`, 500);
@@ -32,21 +32,22 @@ await close();
 /* 2 · Basic Information: seasonal overlap shows live; the age group checks */
 await E(`startNew(360599,'species',null)`, 500);
 await E(`ED.draft.from='12-15';ED.draft.to='01-31';drawFlow()`, 300);
-ok((await E(`document.querySelector('.cfbasic .az-warnline')?.textContent||''`, 0)).includes('Dates overlap with Winter Tortoise Diet'), 'seasonal overlap warns live, by name');
+ok((await E(`document.querySelector('.cfprops .cferr')?.textContent||''`, 0)).includes('Dates overlap with Winter Tortoise Diet'), 'seasonal overlap warns live, by name');
 ok(await E(`stepErrors(0)[0]`, 0) === 'Dates overlap with Winter Tortoise Diet.', 'Next stops on the overlap');
-await click('.cfbasic .az-option', 'Age Group');
+await click('.cfradio', 'Age Group');
 ok(await E(`!!document.getElementById('edtf')&&ED.draft.target.unit==='months'`, 0), 'age group: From / To, Months by default');
-await setVal('edtf', '0'); ok((await E(`document.querySelector('.cfbasic .az-warnline')?.textContent||''`, 0)).includes('An age group from 0 with no end covers every animal'), '0 with no end is refused');
+await setVal('edtf', '0'); ok((await E(`document.querySelector('.cfprops .cferr')?.textContent||''`, 0)).includes('An age group from 0 with no end covers every animal'), '0 with no end is refused');
 await setVal('edtt', '6'); ok(!(await E(`stepErrors(0).length`, 0)), 'age 0 – 6 months is fine');
 await shot('01-age-group');
 await close();
 
 /* 3 · Daily amounts: By Sex columns, blank Female = the Daily amount; the Daily amount is required */
 await E(`startBase(625070)`, 500);
-await click('.cfbasic .az-option', 'By Sex'); await E(`edNext()`, 300);
+await E(`edNext()`, 300);   /* E: Basic Information has no Daily Amounts; By Sex is picked in the Daily Amounts step */
 await E(`openAdd(0,'item')`, 300); await click('#ovl .az-option', 'Maize', 300); await click('#ovl .az-btn', 'Next', 300); await click('#ovl .az-btn', 'Add 1 Item', 500);
-ok(await E(`[...document.querySelectorAll('.cft th.c-amt')].map(t=>t.textContent).join('|')`, 0) === 'Female|Male|Unknown Sex', 'By Sex: Female · Male · Unknown Sex');
-await setVal('a0-0-1', '400'); await E(`edNext()`, 300);
+await E(`edNext()`, 300); await click('.cfhseg button', 'By Sex', 300);
+ok(await E(`[...document.querySelectorAll('.cft th.c-amt')].map(t=>t.textContent).join('|')`, 0) === 'Female|Male|Unknown Sex', 'By Sex (in Daily Amounts): Female · Male · Unknown Sex');
+await setVal('a0-0-1', '400');
 ok(await E(`stepErrors(2)[0]`, 0) === 'Band 1 · Item 1 (Maize): qty must be > 0', 'the Daily amount (Unknown Sex) is required');
 await setVal('a0-0-2', '500'); ok(!(await E(`stepErrors(2).length`, 0)), 'with the Daily amount set, no problem');
 ok(await E(`cleanDraft(ED.draft).feeds[0].items[0].qf===null&&cleanDraft(ED.draft).feeds[0].items[0].qm===400`, 0), 'blank Female saves as blank (= the Daily amount)');
@@ -62,7 +63,7 @@ await close();
 await E(`startBase(625070)`, 500); await E(`edNext()`, 300);
 ok(await E(`bandText(ED.draft.feeds[0])`, 0) === 'Any Time', 'a new plan starts on one Any Time band');
 await E(`edAddBand()`, 300); ok(await E(`bandText(ED.draft.feeds[1])`, 0) === 'Ad Libitum', 'a new band takes a free time');
-await E(`bandPick(1)`, 300); ok(await E(`[...document.querySelectorAll('#ovl .az-option')].find(o=>o.textContent.includes('Any Time')).disabled`, 0), 'a time already used can\'t be picked again'); await E(`closeSheet()`, 300);
+await E(`document.querySelectorAll('.tpill')[1].click()`, 300); ok(await E(`[...document.querySelectorAll('#selist > button')].find(o=>o.textContent.includes('Any Time')).disabled`, 0), 'a time already used can\'t be picked again'); await E(`closeMenu()`, 300);
 await E(`ED.draft.feeds[1].adlib=false;ED.draft.feeds[1].band=null`, 0); ok(await E(`contentErrors(ED.draft).some(e=>e.startsWith('Band 2 (Any Time) is already used.'))`, 0), 'the duplicate band check (live wording)');
 await E(`edDeleteBand(1)`, 200); await E(`edDeleteBand(0)`, 200); ok(await E(`ED.draft.feeds.length===1&&!ED.draft.feeds[0].items.length`, 0), 'the last band empties, never goes');
 await E(`openAdd(0,'item')`, 300); await click('#ovl .az-option', 'Apple', 300); await click('#ovl .az-btn', 'Next', 300); await click('#ovl .az-btn', 'Add 1 Item', 400); await setVal('a0-0-0', '50');

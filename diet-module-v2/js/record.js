@@ -29,7 +29,9 @@ function recordCol(p, { key = 'rec', back = '' } = {}) {
   if (!p) return '';
   if (S.tabFor !== p.id) { S.tabFor = p.id; S.tab = 'items'; S.shSel = []; }
   const o = owner(p), shared = sharedCount(p);
-  /* opened from a request's Open Diet: Back returns to that request */
+  /* opened from a request's Open Diet: Back returns to that request, and it is the only way out in the header (owner, 8 Dec 2026: "it has
+     to open full details page, when I click back it has to [go to] that details page of the request") — no Show the List / Back to the
+     List beside it */
   const ret = S.ret && S.ret.plan === p.id ? S.ret : null;
   /* Diet Details (owner's pick, 2 Dec 2026, from the header variations: "use this and make one version"): the teal header with the way
      back, "Diet Details", Edit (only when you can), the PDF and the menu; the diet's name over one line (type · where · when · who for);
@@ -38,7 +40,7 @@ function recordCol(p, { key = 'rec', back = '' } = {}) {
   const editBtn = canEdit(p) ? `<span class="rec__acts"><button class="az-btn az-btn--compact dhead__edit" onclick="startEdit(${p.id})">${I('edit', 20)}Edit</button></span>` : '';
   const line = dietLine(p);
   const head = `<header class="dhead">
-      <div class="dhead__bar">${foldBtn()}${ret ? iconBtn(BACK(), `Back to ${ret.t}`, `const h=S.ret.h;S.ret=null;go(h)`) : back ? iconBtn(BACK(), 'Back', back) : ''}<span class="dhead__title">Diet Details</span><span class="dhead__sp"></span>${editBtn}${iconBtn('picture_as_pdf', 'Diet PDF', `openPdf(${p.id})`)}${iconBtn('more_vert', 'Plan Actions', `planMenu(event,${p.id})`)}</div>
+      <div class="dhead__bar">${ret ? iconBtn(BACK(), `Back to ${ret.t}`, `const r=S.ret;S.ret=null;if(r.y!=null)S.ovY=r.y;go(r.h)`) : `${foldBtn()}${back ? iconBtn(BACK(), 'Back', back) : ''}`}<span class="dhead__title">Diet Details</span><span class="dhead__sp"></span>${editBtn}${iconBtn('picture_as_pdf', 'Diet PDF', `openPdf(${p.id})`)}${iconBtn('more_vert', 'Plan Actions', `planMenu(event,${p.id})`)}</div>
       <div class="dhead__id"><span class="davatar dhead__av${isLive(p) ? '' : ' davatar--off'}">${I('restaurant')}</span>
         <div class="dhead__t"><h2>${esc(dname(p))}</h2><span>${esc(line)}</span>${statusTag(p) || p.shareOf ? `<span class="tags">${statusTag(p)}${p.shareOf ? `<span class="tag tag--share">${I('link', 16)}Follows ${esc(sp(o.sp).name)}</span>` : ''}</span>` : ''}</div></div>
     </header>

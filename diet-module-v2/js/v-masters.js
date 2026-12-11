@@ -58,32 +58,28 @@ function dmErr(step) {
 }
 const dmStepOk = i => !Object.keys(dmErr(i)).length;
 
-/* ---------- fields: the design system's Text Field, Dropdown (a bottom sheet) and the amount field with its unit inside ---------- */
+/* ---------- fields: the design system's Text Field, Dropdown (the list under the field) and the amount field with its unit inside ---------- */
 const dmMsg = m => m ? `<span class="dmerr">${esc(m)}</span>` : '';
 const dmText = (label, id, val, js, { req = false, err = '', multi = false } = {}) => `<div class="az-field"><label class="az-label" for="${id}">${label}${req ? ' <span class="az-req">*</span>' : ''}</label>${multi
   ? `<textarea class="az-input az-textarea fin dmarea${err ? ' az-input--warn' : ''}" id="${id}" rows="5" oninput="${js}">${esc(val || '')}</textarea>`
   : `<input class="az-input fin${err ? ' az-input--warn' : ''}" id="${id}" value="${esc(val || '')}" oninput="${js}" autocomplete="off">`}${dmMsg(err)}</div>`;
-/* Category and Item Type: the Dropdown's sheet, with + New Category / + New Type on top (owner, 5 Dec 2026: "New Category") */
+/* Category and Item Type: the shared dropdown list under the field, with + New Category / + New Type on top (owner, 5 Dec 2026: "New Category") */
 const DMS = {};
 function dmDrop(label, id, opts, val, js, { err = '', add = '', off = false } = {}) {
   DMS[id] = { label, opts, js, val, add };
   const btn = off ? `<button type="button" class="az-input az-input--select ddf ddf--ph" id="${id}" disabled><span>Select</span>${I('expand_more', 24)}</button>`
-    : `<button type="button" class="az-input az-input--select ddf${val ? '' : ' ddf--ph'}${err ? ' az-input--warn' : ''}" id="${id}" aria-haspopup="dialog" onclick="dmPick('${id}')"><span>${esc(val || 'Select')}</span>${I('expand_more', 24)}</button>`;
+    : `<button type="button" class="az-input az-input--select ddf${val ? '' : ' ddf--ph'}${err ? ' az-input--warn' : ''}" id="${id}" data-title="${esc(label)}" aria-haspopup="listbox" aria-expanded="false" onclick="dmPick(event,'${id}')"><span>${esc(val || 'Select')}</span>${I('expand_more', 24)}</button>`;
   return `<div class="az-field"><span class="az-label">${label} <span class="az-req">*</span></span>${btn}${dmMsg(err)}</div>`;
 }
 /* the form redraws where it sits: the edit bottom sheet (owner, 5 Dec 2026: "Edit item, mix & recipe has to be a proper bottom sheet") or the add page */
 const dmRedraw = () => { if (DM && DM.sheet) drawSheet(); else render(); };
-let DMQ = '';
-/* inside the edit sheet a picker is a step of the same sheet (no sheet on a sheet) */
-function dmPick(id) { DMQ = ''; if (SHEET && DM && DM.sheet) sheetStep(() => dmPickView(id)); else openSheet(() => dmPickView(id)); }
-function dmPickView(id) {
-  const s = DMS[id]; if (!s) return null;
-  const list = s.opts.filter(o => !DMQ || o.toLowerCase().includes(DMQ.toLowerCase()));
-  const add = s.add ? `<button class="az-option dmnew" onclick="dmAddOpen('${id}')"><span class="az-pickrow__t"><b>${I('add_circle', 24, true)}New ${s.add}</b></span></button>` : '';
-  return { title: esc(s.label), top: s.opts.length > 7 ? `<div class="sh__tools">${searchBox('dmq', DMQ, 'Search', 'DMQ=this.value;drawSheet()')}</div>` : '',
-    body: `<div class="optgrid">${add}${list.map(o => `<button class="az-option" role="radio" aria-checked="${o === s.val}" onclick="dmPickSet('${id}',${attr(o)})"><span>${esc(o)}</span>${I(o === s.val ? 'radio_button_checked' : 'radio_button_unchecked', 24, o === s.val)}</button>`).join('')}</div>${list.length ? '' : empty1('Nothing matches', '', 'seal')}` };
+/* the dropdown (owner, 8 Dec 2026: "apply overall"): the shared list under the field (ui.js pickOpen), + New … as its first row */
+function dmPick(ev, id) {
+  const s = DMS[id]; if (!s) return;
+  SELS[id] = { opts: s.opts.map(o => [o, o, false]), js: `dmPickSet('${id}',v)`, vjs: true, val: s.val == null ? '' : String(s.val), add: s.add ? { label: `New ${s.add}`, js: `dmAddOpen('${id}')` } : null };
+  pickOpen(ev, id);
 }
-function dmPickSet(id, v) { const s = DMS[id]; if (DM && DM.sheet) stepBack(); else closeSheet(); if (!s || !DM) return; new Function('v', s.js)(v); dmRedraw(); }
+function dmPickSet(id, v) { const s = DMS[id]; if (!s || !DM) return; new Function('v', s.js)(v); dmRedraw(); }
 /* + New Category / + New Type: a centred popup with a Name field (no ×, outlined Cancel, no body line); a name already there, in any case, is refused */
 function dmAddOpen(id) {
   const s = DMS[id]; if (DM && DM.sheet) stepBack(); else closeSheet();

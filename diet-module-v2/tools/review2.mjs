@@ -149,9 +149,9 @@ await E(`itTick(ITEM_ID['Apple']);itTick(ITEM_ID['Carrot']);itDetails()`, 500);
 /* an accordion, everything in place (owner, 3 Dec 2026): one food open, the other one line; no step opens over the form */
 ok(await E(`document.querySelectorAll('#ovl .itd--open').length===1&&document.querySelectorAll('#ovl .itd--closed').length===1`, 0), 'adding foods: one food open, the other one line');
 await E(`document.getElementById('itdp'+ITEM_ID['Apple']).click()`, 300);
-ok(await E(`!!document.querySelector('#pop .menu--sel')&&!SHEET.step&&(()=>{const m=document.querySelector('#pop .menu--sel').getBoundingClientRect(),v=document.querySelector('#pop .menuveil');return document.elementFromPoint(m.left+20,m.top+20).closest('.menu--sel')!==null})()`, 0), 'adding foods: Prep opens its list at the field, above its veil, the sheet stays');
-await click('#pop .menu--sel a', 'Chopped', 300);
-ok(await E(`!SHEET.step&&IT.det[ITEM_ID['Apple']].prep==='Chopped'&&!document.querySelector('#pop .menu--sel')`, 0), 'adding foods: Chopped picked from the list');
+ok(await E(`!!document.querySelector('#pop .selist')&&!SHEET.step&&(()=>{const m=document.querySelector('#pop .selist').getBoundingClientRect(),v=document.querySelector('#pop .menuveil');return document.elementFromPoint(m.left+20,m.top+20).closest('.selist')!==null})()`, 0), 'adding foods: Prep opens its list at the field, above its veil, the sheet stays');
+await click('#pop .selist button', 'Chopped', 300);
+ok(await E(`!SHEET.step&&IT.det[ITEM_ID['Apple']].prep==='Chopped'&&!document.querySelector('#pop .selist')`, 0), 'adding foods: Chopped picked from the list');
 await click('#ovl .itd--open .fdays__seg button', 'Every few days', 300);
 ok(await E(`!SHEET.step&&IT.det[ITEM_ID['Apple']].cad&&IT.det[ITEM_ID['Apple']].cad.kind==='every'&&!document.querySelector('#ovl .itd--open .nextline')`, 0), 'adding foods: Every few days in place (no "Next:" line)');
 await click('#ovl .itd--open .fdays__seg button', 'Weekly', 300);

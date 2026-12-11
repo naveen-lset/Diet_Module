@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Diet Requests · 7+ Days · Request Details</title>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/antz.css">
+<style>
+  html,body{margin:0;height:100%;background:var(--Background);font:var(--t-body-regular);color:var(--OnSurface)}
+  body{display:flex;flex-direction:column}
+  .mbar{display:flex;flex-direction:column;gap:8px;padding:12px 24px;background:var(--white);box-shadow:0 1px 2px rgba(31,81,91,.1)}
+  .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .mrow > b{font:var(--t-body-medium);color:var(--Primary);min-width:128px}
+  .mrow .az-chip{border:0;cursor:pointer}
+  .mrow .sep{width:1px;align-self:stretch;background:var(--OutlineVariant);margin:0 8px}
+  .mrow .info{margin-left:auto;font:var(--t-minor-regular);color:var(--OnSurfaceVariant)}
+  iframe{display:block;flex:1;width:100%;border:0}
+</style>
+</head>
+<body>
+<div class="mbar" role="region" aria-label="Mockup switches" id="bar"></div>
+<iframe id="fr" title="Diet v2 with the mockup"></iframe>
+<script>
+  /* the mockup's choices; the details and blink switches redraw the page in place, the person and the iPad way round reload it */
+  const DET = [['now', 'Now'], ['a', 'A · Four Rows'], ['b', 'B · Species On Top'], ['c', 'C · Details | Activity']];
+  const BLINK = [['off', 'No Blink'], ['strip', '1 · Status Strip Blinks'], ['tag', '2 · Days Tag Blinks'], ['ring', '3 · Red Outline Blinks']];
+  const PAGE = [['ov', 'Overview › Diet Requests'], ['req', 'Requests Page']];
+  const AS = [['aparna', 'Aparna · Dietitian'], ['nisha', 'Nisha · Head Nutritionist'], ['kiran', 'Kiran · Biologist'], ['suresh', 'Suresh · Kitchen']];
+  const FR = [['landscape', 'Landscape'], ['portrait', 'Portrait']];
+  const st = { det: 'b', blink: 'strip', page: 'ov', as: 'aparna', f: 'landscape' };
+  const fr = document.getElementById('fr'), bar = document.getElementById('bar');
+  function chip(label, on, fn) { const b = document.createElement('button'); b.className = 'az-chip'; b.textContent = label; b.setAttribute('aria-selected', String(on)); b.onclick = fn; return b; }
+  function row(title, opts, key, fn) {
+    const r = document.createElement('div'); r.className = 'mrow';
+    const t = document.createElement('b'); t.textContent = title; r.appendChild(t);
+    for (const [k, l] of opts) r.appendChild(chip(l, st[key] === k, () => { st[key] = k; fn(); }));
+    return r;
+  }
+  function redraw() { const w = fr.contentWindow; if (w && w.mockGo) w.mockGo(); paint(); }
+  function reload() { fr.src = `/index.html?f=${st.f}&as=${st.as}&open=species`; paint(); }
+  function paint() {
+    bar.innerHTML = '';
+    bar.appendChild(row('Request Details', DET, 'det', redraw));
+    bar.appendChild(row('Over 7 Days', BLINK, 'blink', redraw));
+    const r = row('Page', PAGE, 'page', redraw);
+    const s1 = document.createElement('i'); s1.className = 'sep'; r.appendChild(s1);
+    for (const [k, l] of AS) r.appendChild(chip(l, st.as === k, () => { st.as = k; reload(); }));
+    const s2 = document.createElement('i'); s2.className = 'sep'; r.appendChild(s2);
+    for (const [k, l] of FR) r.appendChild(chip(l, st.f === k, () => { st.f = k; reload(); }));
+    const w = fr.contentWindow, info = document.createElement('span'); info.className = 'info';
+    info.textContent = w && w.MK_INFO ? w.MK_INFO() : ''; r.appendChild(info);
+    bar.appendChild(r);
+  }
+  fr.addEventListener('load', () => {
+    const w = fr.contentWindow; w.MOCK = st;
+    const s = w.document.createElement('script');
+    s.src = '/mock/inject.js?' + Date.now();
+    s.onload = () => setTimeout(redraw, 150);
+    w.document.body.appendChild(s);
+  });
+  reload();
+</script>
+</body>
+</html>

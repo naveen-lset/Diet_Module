@@ -20,7 +20,7 @@ await E(`location.hash='#/species/625070'`, 500);
 ok(await click('.col--main .az-btn', 'Create Species Diet', 600) === 'ok', 'create base button');
 ok(await E(`!!document.querySelector('.flow')`, 0), 'editor opened');
 ok(await E(`document.querySelectorAll('.cfstep').length`, 0) === 3, 'three steps');
-ok(await E(`document.querySelectorAll('.cfbasic .az-option:disabled').length`, 0) === 0 && await E(`edTitle()`, 0) === 'New Base Maintenance Diet', 'every answer open for the first diet (owner, 3 Dec 2026); New Base Maintenance Diet');
+ok(await E(`document.querySelectorAll('.cfprops .cfradio:disabled').length`, 0) === 0 && await E(`edTitle()`, 0) === 'New Base Maintenance Diet', 'every answer open for the first diet (owner, 3 Dec 2026); New Base Maintenance Diet');
 await shot('01-editor-empty');
 ok(await click('.flow__foot .az-btn', 'Next', 400) === 'ok', 'next to feeding times');
 /* live's three kinds: a mix shows its shares, a recipe what goes into it */
@@ -32,8 +32,8 @@ await setVal('itemq', 'carr'); ok(await click('#ovl .az-option', 'Carrot', 400) 
 ok((await click('#ovl .az-btn', 'Next', 300), await click('#ovl .az-btn', 'Add 1 Item', 500)) === 'ok', 'add 1 item (version A: Next, the details, Add)');
 await E(`openLine(0,0)`, 400);
 ok(await E(`!SHEET&&!!document.querySelector('.cfg--item .fdays')`, 0), 'a tap on the row opens its details');
-ok(await click('#itpp', '', 300) === 'ok' && await E(`!!SHEET&&!!document.querySelector('#ovl .optgrid')`, 0), 'preparation opens its list');
-await click('#ovl .az-option', 'Washed', 300); ok(await E(`IT.line.prep==='Washed'&&!SHEET`, 0), 'prep set, back to the item');
+ok(await click('#itpp', '', 300) === 'ok' && await E(`!SHEET&&!!document.querySelector('#pop #selist')`, 0), 'preparation opens its list under the field');
+await click('#selist > button', 'Washed', 300); ok(await E(`IT.line.prep==='Washed'&&!SHEET&&!document.querySelector('#selist')`, 0), 'prep set, the list closed');
 await click('.flow__foot .az-btn', 'Save', 500);
 ok(await E(`ED.draft.feeds[0].items.length===1&&!SHEET`, 0), 'carrot added to the band');
 await setVal('a0-0-0', '300'); ok(await E(`ED.draft.feeds[0].items[0].qty===300`, 0), 'amount typed in the table');
@@ -43,7 +43,7 @@ const nb = await E(`ED.draft.feeds.findIndex(f=>!f.items.length)`, 0); await E(`
 await E(`openLine(${nb},0)`, 400); await click('.cfaddbtn', 'Add Alternative', 300); await E(`itAlt(0,{item:ITEM_ID['Guava']});IT.alts[0].qty=120`, 200);
 await click('.flow__foot .az-btn', 'Save', 400); await setVal(`a${nb}-0-0`, '150');
 ok(await E(`ED.draft.feeds[${nb}].items.length===2&&!!ED.draft.feeds[${nb}].items[0].alt&&ED.draft.feeds[${nb}].items[1].alt===ED.draft.feeds[${nb}].items[0].alt`, 0), 'the alternative joins a choice group');
-await E(`bandPick(0)`, 300); ok(await E(`!!document.querySelector('#ovl .sh')`, 0), 'feeding time sheet'); await shot('02b-band-sheet'); await E(`closeSheet()`, 300);
+await E(`document.querySelector('.tpill').click()`, 300); ok(await E(`!SHEET&&!!document.querySelector('#pop #selist')`, 0), 'feeding time list under the pill'); await shot('02b-band-list'); await E(`closeMenu()`, 300);
 await shot('03-editor-filled');
 ok(await click('.flow__foot .az-btn', 'Next', 400) === 'ok', 'next to daily amounts');
 ok(await E(`!document.getElementById('edreason')`, 0), 'first base: no reason asked');
@@ -58,7 +58,7 @@ await shot('05-created');
 /* 2 Adopt for Red-footed Tortoise (Start: Adopt Existing) */
 await E(`location.hash='#/species/173836'`, 500);
 await click('.col--main .az-btn', 'Create Species Diet', 600);
-ok(await click('.cfstart button', 'Adopt Existing', 400) === 'ok', 'adopt start');
+ok(await click('.cfradio', 'Adopt Existing', 400) === 'ok', 'adopt start');
 ok(await E(`document.querySelectorAll('.cfstep').length`, 0) === 2, 'adopt keeps a step strip: Basic Information → Choose Diet (owner, 7 Dec 2026)');
 ok(await click('.flow__foot .az-btn', 'Next', 400) === 'ok', 'adopt: next to Choose Diet');
 ok(((await E(`document.querySelector('.dsp__sp')?.textContent`, 0)) || '').includes('Aldabra'), 'ranked: same family first, picked at once');
@@ -78,8 +78,8 @@ await click('.cfcard__h .az-btn', 'Prefill From Base Diet', 400);
 ok(await E(`ED.draft.feeds.some(f=>f.items.length)`, 0), 'base bands copied');
 await setVal(`a0-0-${await E(QI, 0)}`, '999');   /* a seasonal diet must differ from the base (live DIET_PLAN_SAME_AS_BASE) */
 await click('.flow__foot .az-btn', 'Next', 400);
-await click('#edreason', '', 400); ok(await E(`!!document.querySelector('#ovl .optgrid')&&!!document.getElementById('pkq')`, 0), 'reason: bottom sheet with search'); await setVal('pkq', 'win'); await click('#ovl .az-option', 'Winter', 400);
-ok(await E(`ED.draft.reason`, 0) === 'Winter' && !(await E(`!!SHEET`, 0)), 'reason picked, sheet closed');
+await click('#edreason', '', 400); ok(await E(`!SHEET&&!!document.querySelector('#pop .selac #selq')&&!!document.querySelector('#selist.selist--ac')`, 0), 'reason: the searchable list under the field'); await setVal('selq', 'win'); await click('#selist > button', 'Winter', 400);
+ok(await E(`ED.draft.reason`, 0) === 'Winter' && !(await E(`!!document.querySelector('#selist')`, 0)), 'reason picked, list closed');
 await shot('07-new-seasonal');
 const e3 = await E(`[0,1,2].flatMap(stepErrors).join('|')`, 0); ok(!e3, 'seasonal errors: ' + e3);
 await click('.flow__foot .az-btn', 'Create Plan', 500); await click('#ovl .sh .az-btn', 'Save Diet', 800);

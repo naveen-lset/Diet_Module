@@ -2,6 +2,23 @@
 
 Releases of the Diet v2 iPad prototype to https://antz-diet-creation-request.pages.dev (Cloudflare Pages project `antz-diet-creation-request`, "Diet Creation & Request", since 3 Dec 2026; the releases up to `?v=52` went to https://antz-diet-v2-ipad.pages.dev). Each release raises the `?v=N` cache version in `index.html`. Newest first.
 
+## 8 Dec 2026 · `?v=71` · committed 8cb1ddb (branch `explore/basic-information`), not deployed
+
+- **Every dropdown = the Antz Select, its list under the field** (owner: "apply overall"): on pages and in sheets, compact ones in the Kitchen toolbars, the units inside amounts, the band's Feeding Time pill (times other bands use are off) and Diet Masters' Category / Type (+ New … still the first row). No dropdown opens a bottom sheet or a sheet step any more. **More than 7 options** (Reason, Cut, foods, species lists): the searchable Select: the field turns into a text box, the matches under it, × clears, Enter takes the first.
+
+- **Prep, Cut and the unit in the food sheet: the list under the field is the Antz Select** (owner: "this kind of dropdown, use the proper Antz component"; then, on a bottom-sheet try at `?v=69`: "I asked proper dropdown only"): white, corners 5, the menu shadow, plain rows (16 px, 6 / 16 padding), the chosen row tinted Primary at 8 %, no tick and no lines; the field outlined green with its arrow turned up while open. Still opens at the field; the sheet stays.
+- **Open Diet from a request opens the diet full page** (`?v=68`) (owner: "Sidesheet also opening, it has to open full details page; when I click back it has to [go to] that details page of the request"): from the Overview's Diet Changes the species list no longer slides over the diet in portrait. The header shows only **Back to the request** (no Show the List or Back to the List beside it); from the Overview, Back lands on Diet Changes with the same request picked and the page where it was scrolled.
+
+## 7 Dec 2026 · `?v=67` · committed at the session close, not deployed (branch `explore/basic-information`)
+
+- **Mix and recipe ingredients in every diet table** (Diet Details, Copy This Diet / Choose Diet preview, Version History, the PDF): no outline; the page colour as their background.
+- **Raise Request · Priority = the Antz library's Priority picker:** a 36 px circle in the top bar (Normal "!", High "!!!", Emergency fire) opens **Set Priority** (326 wide, one grey row per level, a tick on the chosen one, one tap). The descriptions, radios and flags are gone from the picker; request cards keep their flags.
+
+## 7 Dec 2026 · `?v=65` · deploy 16eb5a5e from commit 09d693f (branch `explore/basic-information`)
+
+- **New Diet · Basic Information = E · Contextual** (owner's pick of five layouts): property rows with plain radios (Start, Kind, When, Animals), no repeated heading, fields and problems under their choice; each choice keeps its values while switching.
+- **Daily Amounts step:** Standard · By Sex · By Age · By Weight in its header; a band editor above the table where each boundary is typed once.
+
 ## 7 Dec 2026 · `?v=64` · deploy a8198065 from commit 6243ef8
 
 - **New Diet · Basic Information = D1** (owner's pick from the mockup): Start in the card header; Kind · When · Animals · Daily Amounts as option tiles on one grid. New **Kind** (Maintenance · Breeding · + New Kind for Diet Masters people) saved on the diet, in its name and on its cards. **When** and **Animals** are separate questions, so a seasonal age-group diet is possible.

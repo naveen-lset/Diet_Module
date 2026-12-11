@@ -167,45 +167,63 @@ const num = v => String(v).replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');   
 const cfwarn = m => m ? `<div class="az-warnline">${I('error', 18)}<span>${esc(m)}</span></div>` : '';
 
 /* ---------- step 1 · Basic Information (also the edit page's top card) ----------
-   Owner's pick D1 (7 Dec 2026, mockup "Need more improvement" → D1 · Tiles): Start sits in the card's header (the design system's
-   Segmented control, 45 track); then four questions, label above, each answer an option tile (56 tall, the green radio when chosen, one
-   selected look) on one 4-column grid so the tiles line up from question to question:
-     Kind          Maintenance · Breeding · (kinds added since) · + New Kind (Diet Masters people)      — saved on the diet, in its name
-     When          Year-Round · Seasonal · Time-Bound        → From | To under it
-     Animals       All Animals · Age Group · Weight Group    → From | To | Unit under it (species-wide diets: groups only gate there)
-     Daily Amounts Standard · By Sex · By Age · By Weight    → the bands under it
-   Adopt keeps the same card without Daily Amounts (the adopted diet brings its amounts); an edit locks When and Animals (live: who and
-   when a diet is for is set at creation) and a base diet's Daily Amounts. */
+   Owner's pick E · Contextual (7 Dec 2026, from five layouts on the exploration page: "E build it in v2"). Basic Information asks who the
+   diet is for and when, as property rows (the label left, the answers right as plain radios, no boxes; the fields a choice opens right
+   under it, problems under the field they are about); no "Basic Information" heading in New / Adopt (the step strip names the step):
+     Start          New Diet · Adopt Existing
+     Kind           Maintenance · Breeding · (kinds added since) · + New Kind (Diet Masters people) — saved on the diet, in its name
+     When           Year-Round · Seasonal · Time-Bound        → From | To (Seasonal: day + month, no year; Time-Bound: dates)
+     Animals        All Animals · Age Group · Weight Group    → From | To | Unit (species-wide diets: groups only gate there)
+   How much (Standard · By Sex · By Age · By Weight and the bands) is set in the Daily Amounts step, next to the amounts it changes
+   (amountsStep). The edit page has no steps, so its card keeps a Daily Amounts row. Each choice keeps its own values while you switch
+   (ED.memo: Seasonal / Time-Bound dates, the age / weight group, age / weight bands). An edit locks When and Animals (live: who and when
+   a diet is for is set at creation) and a base diet's Daily Amounts. Adopt asks the same minus Daily Amounts. */
 const WHEN_OPTS = [['base', 'Year-Round'], ['seasonal', 'Seasonal'], ['timebound', 'Time-Bound']];
 const WHO_OPTS = [['all', 'All Animals'], ['age', 'Age Group'], ['weight', 'Weight Group']];
-function tiles(opts, cur, fn, { lock = false, extra = '' } = {}) {
-  return `<div class="cfopts" role="radiogroup">${opts.map(([k, l]) => { const on = String(cur) === String(k);
-    return `<button class="az-option" role="radio" aria-checked="${on}"${lock ? (on ? ' aria-disabled="true"' : ' disabled') : ` onclick="${fn}('${k}')"`}><span>${esc(l)}</span>${I(on ? 'radio_button_checked' : 'radio_button_unchecked', 24, on)}</button>`; }).join('')}${extra}</div>`;
+const START_OPTS = [['new', 'New Diet'], ['adopt', 'Adopt Existing']];
+/* plain radios (the radio glyph and the words); lock = shown, not changeable (an edit) */
+function radios(opts, cur, fn, { lock = false, extra = '' } = {}) {
+  return `<div class="cfradios" role="radiogroup">${opts.map(([k, l]) => { const on = String(cur) === String(k);
+    return `<button class="cfradio" role="radio" aria-checked="${on}"${lock ? (on ? ' aria-disabled="true"' : ' disabled') : ` onclick="${fn}('${k}')"`}>${I(on ? 'radio_button_checked' : 'radio_button_unchecked', 24, on)}<span>${esc(l)}</span></button>`; }).join('')}${extra}</div>`;
 }
+const fieldErr = m => m ? `<div class="cferr" role="alert">${I('error', 18)}<span>${esc(m)}</span></div>` : '';
 function whenFields(create, w) {
-  const d = ED.draft, pair = (a, b) => `<div class="cf2">${a}${b}</div>`;
-  if (w === 'seasonal') return pair(fieldRow('From', mdField('from')), fieldRow('To', mdField('to')));
-  if (w === 'timebound') return pair(fieldRow(create ? 'From' : 'Valid From', dfield('edfrom', d.from, 'ED.draft.from=this.value;edLive()', { min: create ? TODAY : (ED.origFrom && ED.origFrom < TODAY ? ED.origFrom : TODAY) })),
-    fieldRow(create ? 'To' : 'Valid To', dfield('edto', d.to, 'ED.draft.to=this.value;edLive()', { min: d.from || TODAY })));
-  return '';
+  const d = ED.draft;
+  const f = w === 'seasonal' ? `${fieldRow('From', mdField('from'))}${fieldRow('To', mdField('to'))}`
+    : w === 'timebound' ? `${fieldRow(create ? 'From' : 'Valid From', dfield('edfrom', d.from, 'ED.draft.from=this.value;edLive()', { min: create ? TODAY : (ED.origFrom && ED.origFrom < TODAY ? ED.origFrom : TODAY) }))}${fieldRow(create ? 'To' : 'Valid To', dfield('edto', d.to, 'ED.draft.to=this.value;edLive()', { min: d.from || TODAY }))}` : '';
+  return f ? `<div class="cfsub"><div class="cfpair2">${f}</div>${fieldErr(datesError())}</div>` : '';
 }
 function setupCard() {
   const d = ED.draft, create = ED.mode !== 'edit', base = ED.mode === 'base', adopt = create && ED.start === 'adopt', isBaseEdit = !create && isBase(d);
-  const head = `<header class="cfcard__h"><b>Basic Information</b>${create ? seg([['new', 'New Diet'], ['adopt', 'Adopt Existing']], ED.start, "edStart('$K')", 'cfstart') : ''}</header>`;
-  const add = can('masters') ? `<button class="cfadd" onclick="newDietKind()">${I('add', 24)}<span>New Kind</span></button>` : '';
-  const qs = [fieldRow('Kind', tiles(dietKinds().map(x => [x.id, x.name]), d.purpose, 'edPurpose', { extra: add }))];
+  const row = (k, label, ctrl) => `<div class="cfprow" data-k="cfp-${k}"><span class="cfprow__l">${label}</span><div class="cfprow__c">${ctrl}</div></div>`;
+  const add = can('masters') ? `<button class="addb" onclick="newDietKind()">${I('add', 20)}New Kind</button>` : '';
+  const rows = [];
+  if (create) rows.push(row('start', 'Start', radios(START_OPTS, ED.start, 'edStart')));
+  rows.push(row('kind', 'Kind', radios(dietKinds().map(x => [x.id, x.name]), d.purpose, 'edPurpose', { extra: add })));
   if (!(base && adopt)) {   /* adopting a species' first diet makes it the base: year-round, every animal */
     const w = edWhenOf(d), who = d.target ? d.target.kind : d.sex ? 'sex' : 'all';
-    qs.push(`<div class="cfq">${fieldRow('When', tiles(WHEN_OPTS, w, 'edWhen', { lock: !create }))}${whenFields(create, w)}</div>`);
-    if (d.scope === 'species') qs.push(`<div class="cfq">${fieldRow('Animals', tiles(d.sex ? [WHO_OPTS[0], ['sex', `${sexText(d.sex)} Only`], ...WHO_OPTS.slice(1)] : WHO_OPTS, who, 'edWho', { lock: !create }))}${d.target ? groupFields() : ''}</div>`);
+    rows.push(row('when', 'When', radios(WHEN_OPTS, w, 'edWhen', { lock: !create }) + whenFields(create, w)));
+    if (d.scope === 'species') rows.push(row('who', 'Animals', radios(d.sex ? [WHO_OPTS[0], ['sex', `${sexText(d.sex)} Only`], ...WHO_OPTS.slice(1)] : WHO_OPTS, who, 'edWho', { lock: !create }) + (d.target ? groupFields() : '')));
   }
-  if (!adopt && d.scope !== 'animal') qs.push(`<div class="cfq">${fieldRow('Daily Amounts', tiles(QMODES, d.qmode, 'edQmode', { lock: isBaseEdit }))}${bandsEditor()}</div>`);
-  const live = setupLiveError();
-  return `<section class="cfcard">${head}<div class="cfbasic">${qs.join('')}${live ? cfwarn(live) : ''}</div></section>`;
+  if (!create && d.scope !== 'animal') { const be = bandsEditor(); rows.push(row('amt', 'Daily Amounts', radios(QMODES, d.qmode, 'edQmode', { lock: isBaseEdit }) + (be ? `<div class="cfsub">${be}</div>` : ''))); }
+  return `<section class="cfcard">${create ? '' : '<header class="cfcard__h"><b>Basic Information</b></header>'}<div class="cfprops">${rows.join('')}</div></section>`;
 }
 function edPurpose(k) { ED.draft.purpose = k; drawFlow(); }
-function edWhen(k) { if (edWhenOf(ED.draft) === k) return; setKind(ED.draft, k); ED.err = ''; drawFlow(); }
-function edWho(k) { const d = ED.draft; if ((d.target ? d.target.kind : 'all') === k) return; setWho(d, k); ED.err = ''; drawFlow(); }
+/* each choice keeps its own values while you switch (owner's brief: "Preserve entered values when switching") */
+const edMemo = () => ED.memo || (ED.memo = { dates: {}, target: {}, bands: {} });
+function edWhen(k) {
+  const d = ED.draft, cur = edWhenOf(d); if (cur === k) return;
+  if (cur !== 'base') edMemo().dates[cur] = { from: d.from, to: d.to };
+  setKind(d, k);
+  const m = edMemo().dates[k]; if (m) { d.from = m.from; d.to = m.to; }
+  ED.err = ''; drawFlow();
+}
+function edWho(k) {
+  const d = ED.draft, cur = d.target ? d.target.kind : 'all'; if (cur === k) return;
+  if (d.target) edMemo().target[cur] = clone(d.target);
+  if (k === 'all') d.target = null; else if (edMemo().target[k]) d.target = clone(edMemo().target[k]); else setWho(d, k);
+  ED.err = ''; drawFlow();
+}
 /* + New Kind (Diet Masters people): a centred popup with one field; a name already there picks that kind */
 let NK = '';
 function newDietKind() {
@@ -227,16 +245,20 @@ function seasonalClash() {
   const d = ED.draft; if (!d.rec || !d.from || !d.to) return null;
   return D.plans.find(x => x.active && x.rec && x.sp === d.sp && x.scope === d.scope && (d.scope === 'species' || x.ref === d.ref) && !x.sex && sameAnimals(x, d) && x.id !== ED.planId && x.id !== (ED.planId && plan(ED.planId).shareOf) && seasonsOverlap(x, d)) || null;
 }
-function setupLiveError() {
+/* the problem with the dates, under them: the seasonal overlap as you go; empty dates once Next was tried */
+function datesError() {
+  const d = ED.draft, w = edWhenOf(d); if (w === 'base') return '';
   const c = seasonalClash(); if (c) return `Dates overlap with ${dname(c)}. Two seasonal diets cannot cover the same period.`;
-  const d = ED.draft; if (d.target && (d.target.from != null && d.target.from !== '')) return groupError(d.target);
+  if (w === 'timebound' && d.from && d.to && d.from > d.to) return 'Valid from must not be after Valid to';
+  if (ED.tried && (!d.from || !d.to)) return 'Pick the dates.';
   return '';
 }
-/* the age or weight group (live TargetGroupFields): From | To (| Unit for age) as text fields and a dropdown, under Animals */
+/* the age or weight group (live TargetGroupFields): From | To (Not Included) | Unit for age (Months / Years); weight is kg, live's only unit */
 function groupFields() {
   const t = ED.draft.target, age = t.kind === 'age';
   const inp = (id, v, key, ph) => `<input class="az-input" id="${id}" inputmode="decimal" value="${v ?? ''}" placeholder="${ph}" oninput="this.value=num(this.value);ED.draft.target.${key}=this.value===''?null:+this.value;edLive()">`;
-  return `<div class="${age ? 'cf3' : 'cf2'}">${fieldRow(age ? 'From Age' : 'From Weight (kg)', inp('edtf', t.from, 'from', '0'))}${fieldRow(age ? 'To Age (Not Included)' : 'To Weight (kg, Not Included)', inp('edtt', t.to, 'to', age ? 'And Older' : 'And Above'))}${age ? fieldRow('Unit', sel('edtu', [['months', 'Months'], ['years', 'Years']], t.unit, 'ED.draft.target.unit=this.value;edLive()')) : ''}</div>`;
+  const err = (t.from != null && t.from !== '') || ED.tried ? groupError(t) : '';
+  return `<div class="cfsub"><div class="cfrange${age ? '' : ' cfrange--kg'}">${fieldRow(age ? 'From Age' : 'From Weight (kg)', inp('edtf', t.from, 'from', '0'))}${fieldRow(age ? 'To Age (Not Included)' : 'To Weight (kg, Not Included)', inp('edtt', t.to, 'to', age ? 'And Older' : 'And Above'))}${age ? fieldRow('Unit', sel('edtu', [['months', 'Months'], ['years', 'Years']], t.unit, 'ED.draft.target.unit=this.value;edLive()')) : ''}</div>${fieldErr(err)}</div>`;
 }
 /* validateTargetGroup (live) */
 function groupError(t) {
@@ -261,19 +283,30 @@ function mdView() {
       <div class="cgrid cgrid--md">${[...Array(n)].map((_, i) => `<button class="cday${i + 1 === d ? ' on' : ''}" onclick="MD.v='${pad(m)}-${pad(i + 1)}';drawSheet()">${i + 1}</button>`).join('')}</div></div>`,
     foot: `<button class="az-btn az-btn--outline az-btn--approve" onclick="${MD.step ? 'stepBack()' : 'closeSheet()'}">Cancel</button><button class="az-btn az-btn--approve" onclick="${MD.set ? 'MD.set(MD.v)' : 'ED.draft[MD.which]=MD.v'};${MD.step ? 'SHEET.step=null;drawSheet()' : 'closeSheet()'};${MD.set ? 'drawFlow()' : 'edLive()'}">Done</button>` };
 }
-/* the age or weight bands for the amounts (live: From / To "No limit" / ✕, Add Band) */
-/* the age or weight bands (live QuantityBandEditor: From – To per band, the highest open, Add Band; Years | Months for age), as a
-   compact table (owner's pick of three, 2 Dec 2026: "A · Compact table"): Band · From · To with the unit inside each field, Add Band
-   as the table's last row; the unit switch sits on the heading line */
+/* the age or weight bands (live QuantityBandEditor rules: bands follow on without gaps, only the highest is open-ended — bandsError).
+   Owner's brief (7 Dec 2026): "configure continuous ranges without entering the same boundary twice": each boundary is typed once —
+   Band 1 starts at the value typed (usually 0); a band's end is typed and the next band starts there by itself; the last band reads
+   "and older / and above". Add Band splits the last band; removing a band joins it to the next. Saved as before: d.bands [{from, to}]. */
 function bandsEditor() {
   const d = ED.draft; if (d.qmode !== 'age' && d.qmode !== 'weight') return '';
   const age = d.qmode === 'age', u = age ? (d.bandUnit === 'months' ? 'months' : 'years') : 'kg', short = age ? (u === 'months' ? 'mo' : 'y') : 'kg', last = d.bands.length - 1;
-  const unitSeg = age ? `<div class="az-segment seg-sm bvunit">${hl()}${[['years', 'Years'], ['months', 'Months']].map(([k, l]) => `<button aria-selected="${u === k}" onclick="edBandUnit('${k}')">${l}</button>`).join('')}</div>` : '';
-  const num1 = (id, val, i, key, ph, label) => `<label class="qin bvin"><input id="${id}" inputmode="decimal" value="${val ?? ''}" placeholder="${ph}" aria-label="${label}" oninput="this.value=num(this.value);edBand(${i},'${key}',this.value)"><span>${short}</span></label>`;
-  return `<div class="bv bv--a"><div class="bv__h"><span class="az-label">${age ? 'Age Bands' : 'Weight Bands'}</span>${unitSeg}</div>
-    <table class="cft bvt"><thead><tr><th class="c-no">Band</th><th>From</th><th>To</th><th class="c-x"><span class="vh">Remove</span></th></tr></thead>
-    <tbody>${d.bands.map((b, i) => `<tr><td class="c-no">${i + 1}</td><td>${num1('bf' + i, b.from, i, 'from', '0', `Band ${i + 1} from`)}</td><td>${num1('bt' + i, b.to, i, 'to', i === last ? 'No limit' : '', `Band ${i + 1} to`)}</td><td class="c-x">${d.bands.length > 1 ? iconBtn('close', 'Remove Band', `edBandDel(${i})`) : ''}</td></tr>`).join('')}
-      <tr class="bvt__add"><td colspan="4"><button class="addb" onclick="edBandAdd()">${I('add', 20)}Add Band</button></td></tr></tbody></table></div>`;
+  const box = (id, v, i, key, label) => `<label class="qin"><input id="${id}" inputmode="decimal" value="${v ?? ''}" placeholder="${key === 'from' ? '0' : ''}" aria-label="${label}" oninput="this.value=num(this.value);edCut(${i},'${key}',this.value)"><span>${short}</span></label>`;
+  const rows = d.bands.map((b, i) => `<div class="cfcut"><span class="cfcut__n">Band ${i + 1}</span>${i === 0 ? box('bf0', b.from, 0, 'from', 'Band 1 from') : `<span class="cfcut__v">${b.from == null ? '—' : fmtNum(b.from)} ${short}</span>`}<i>–</i>${i === last ? `<span class="cfcut__v cfcut__v--end">${age ? 'and older' : 'and above'}</span>` : box('bt' + i, b.to, i, 'to', `Band ${i + 1} to`)}${d.bands.length > 1 ? iconBtn('close', `Remove Band ${i + 1}`, `edCutDel(${i})`) : '<span></span>'}</div>`).join('');
+  const unit = age ? `<div class="az-segment cfuseg">${hl()}${[['years', 'Years'], ['months', 'Months']].map(([k, l]) => `<button aria-selected="${u === k}" onclick="edBandUnit('${k}')">${l}</button>`).join('')}</div>` : '';
+  return `<div class="cfbandsed"><div class="cfbandsed__h"><span class="az-label">${age ? 'Age Bands' : 'Weight Bands'}</span>${unit}</div>${rows}<button class="addb" onclick="edCutAdd()">${I('add', 20)}Add Band</button>${fieldErr(bandsError(d))}</div>`;
+}
+function edCut(i, k, v) { const d = ED.draft, n = v === '' ? null : +v; d.bands[i][k] = n; if (k === 'to' && d.bands[i + 1]) d.bands[i + 1].from = n; ED.err = ''; drawFlow(); }
+function edCutAdd() {
+  const d = ED.draft, b = d.bands, L = b[b.length - 1], P = b[b.length - 2];
+  const step = P && P.to != null && P.from != null && P.to > P.from ? P.to - P.from : 1, cut = (L.from ?? 0) + step;
+  L.to = cut; b.push({ from: cut, to: null });
+  d.feeds.forEach(f => f.items.forEach(l => { if (l.bq) l.bq.push(null); }));
+  drawFlow(); setTimeout(() => { const x = document.getElementById('bt' + (b.length - 2)); if (x) x.focus(); }, 0);
+}
+function edCutDel(i) {
+  const d = ED.draft, b = d.bands; if (b.length < 2) return;
+  if (i === b.length - 1) b[i - 1].to = null; else b[i + 1].from = b[i].from;
+  b.splice(i, 1); d.feeds.forEach(f => f.items.forEach(l => { if (l.bq) l.bq.splice(i, 1); })); drawFlow();
 }
 function edQmode(k) {
   const d = ED.draft; if (d.qmode === k) return;
@@ -282,8 +315,10 @@ function edQmode(k) {
   else edQmodeGo(k);
 }
 function edQmodeGo(k) {
-  const d = ED.draft; d.qmode = k; d.bandUnit = k === 'age' ? 'years' : k === 'weight' ? 'kg' : null;
-  d.bands = k === 'age' ? [{ from: 0, to: 1 }, { from: 1, to: 5 }, { from: 5, to: null }] : k === 'weight' ? [{ from: 0, to: 10 }, { from: 10, to: 50 }, { from: 50, to: null }] : [];
+  const d = ED.draft; if (d.qmode === 'age' || d.qmode === 'weight') edMemo().bands[d.qmode] = { bands: clone(d.bands), unit: d.bandUnit };   /* age and weight bands each kept */
+  const m = edMemo().bands[k];
+  d.qmode = k; d.bandUnit = m ? m.unit : k === 'age' ? 'years' : k === 'weight' ? 'kg' : null;
+  d.bands = m ? clone(m.bands) : k === 'age' ? [{ from: 0, to: 1 }, { from: 1, to: 5 }, { from: 5, to: null }] : k === 'weight' ? [{ from: 0, to: 10 }, { from: 10, to: 50 }, { from: 50, to: null }] : [];
   d.feeds.forEach(f => f.items.forEach(l => { delete l.qm; delete l.qf; delete l.bq; if (k === 'sex') { l.qm = null; l.qf = null; } if (k === 'age' || k === 'weight') l.bq = d.bands.map(() => null); }));
   ED.err = ''; drawFlow(); if (SHEET) drawSheet();
 }
@@ -294,9 +329,6 @@ function edBandUnit(u) {
   d.bands = d.bands.map(b => ({ ...b, from: cv(b.from), to: cv(b.to) }));
   d.bandUnit = u; ED.err = ''; drawFlow();
 }
-function edBand(i, k, v) { const b = ED.draft.bands[i]; b[k] = v === '' ? (k === 'to' ? null : null) : +v; ED.err = ''; drawFlow(); }
-function edBandAdd() { const d = ED.draft, last = d.bands[d.bands.length - 1]; d.bands.push({ from: last ? last.to : 0, to: null }); d.feeds.forEach(f => f.items.forEach(l => { if (l.bq) l.bq.push(null); })); drawFlow(); }
-function edBandDel(i) { const d = ED.draft; d.bands.splice(i, 1); d.feeds.forEach(f => f.items.forEach(l => { if (l.bq) l.bq.splice(i, 1); })); drawFlow(); }
 /* validateQuantityBands (live) */
 function bandsError(d) {
   if (d.qmode !== 'age' && d.qmode !== 'weight') return '';
@@ -335,7 +367,7 @@ const altsOf = (f, l) => l.alt ? f.items.filter(x => x !== l && x.alt === l.alt)
 function bandBlock(f, fi, view) {
   const lines = groupLines(f), n = lines.length;
   const head = view === 'build'
-    ? `<div class="cfband__h"><button class="tpill" onclick="bandPick(${fi})">${I(f.adlib ? 'all_inclusive' : 'schedule', 18)}<span>${bandText(f)}</span>${I('expand_more', 18)}</button><span class="grow"></span>
+    ? `<div class="cfband__h"><button class="tpill" data-title="Feeding Time" aria-haspopup="listbox" aria-expanded="false" onclick="bandPick(event,${fi})">${I(f.adlib ? 'all_inclusive' : 'schedule', 18)}<span>${bandText(f)}</span>${I('expand_more', 18)}</button><span class="grow"></span>
         <span class="cfband__adds">${FOOD_KINDS.map(([k, l]) => `<button class="addb" onclick="openAdd(${fi},'${k}')">${I('add', 20)}${l}</button>`).join('')}</span>${iconBtn('more_vert', 'Band Options', `bandMenu(event,${fi})`)}</div>`
     : `<div class="cfband__h cfband__h--ro"><span class="tpill tpill--ro">${I(f.adlib ? 'all_inclusive' : 'schedule', 18)}<span>${bandText(f)}</span></span></div>`;
   /* the band's note (owner, 3 Dec 2026: "band Notes is not working" — it only showed as grey text after the item count): its own line
@@ -404,12 +436,14 @@ function edRemoveLine(fi, li) { const f = ED.draft.feeds[fi], l = f.items[li]; f
 /* a band's time (live: Any time, Ad libitum, then the saved Time Bands; no typed times) */
 let BP = null;
 const bandKey = f => f.adlib ? 'adlib' : f.band ? String(f.band) : 'any';
-function bandPick(fi) { BP = fi; openSheet(() => {
-  const d = ED.draft, f = d.feeds[BP]; if (!f) return null;
+/* Feeding Time: the band's pill opens the shared dropdown list under it (owner, 8 Dec 2026: "apply overall"); a time another band has is off */
+function bandPick(ev, fi) {
+  const d = ED.draft, f = d.feeds[fi]; if (!f) return;
   const cur = bandKey(f), used = d.feeds.filter(x => x !== f).map(bandKey);
   const opts = [['any', 'Any Time'], ['adlib', 'Ad Libitum'], ...TIME_BANDS.map(b => [String(b.id), `${b.start} – ${b.end}`])];
-  return { title: 'Feeding Time', body: `<div class="optgrid">${opts.map(([v, l]) => `<button class="az-option" role="radio" aria-checked="${v === cur}"${used.includes(v) ? ' disabled' : ''} onclick="edBandTime('${v}')"><span>${l}</span>${I(v === cur ? 'radio_button_checked' : 'radio_button_unchecked', 24, v === cur)}</button>`).join('')}</div>` };
-}); }
+  SELS['bp' + fi] = { opts: opts.map(([v, l]) => [v, l, used.includes(v)]), js: `BP=${fi};edBandTime(v)`, vjs: true, val: cur };
+  pickOpen(ev, 'bp' + fi);
+}
 function edBandTime(v) { const f = ED.draft.feeds[BP]; f.adlib = v === 'adlib'; f.band = v === 'adlib' || v === 'any' ? null : +v; closeSheet(); if (ED.err) ED.err = ''; drawFlow(); }
 /* the band's ⋮ (live): Band Note, Copy Band, Delete Band */
 function bandMenu(ev, fi) {
@@ -442,8 +476,9 @@ function edDeleteBand(fi) { const d = ED.draft; if (d.feeds.length === 1) d.feed
 /* ---------- step 3 · Daily Amounts: the amounts for every food, the reason, the notes ---------- */
 function amountsStep() {
   const d = ED.draft, withItems = d.feeds.map((f, fi) => ({ f, fi })).filter(({ f }) => f.items.some(l => l.item));
-  const mode = d.scope !== 'animal' ? `${seg(QMODES, d.qmode, "edQmode('$K')")}${bandsEditor()}` : '';
-  return `<section class="cfcard"><header class="cfcard__h"><b>Daily Amounts</b></header>${mode ? `<div class="cfmode">${mode}</div>` : ''}<div class="cfbands">${withItems.map(({ f, fi }) => bandBlock(f, fi, 'amounts')).join('')}</div></section>
+  /* E (owner, 7 Dec 2026): how much is set here, next to the amounts it changes — the mode in the header, the bands right above the table */
+  const mode = d.scope !== 'animal' ? seg(QMODES, d.qmode, "edQmode('$K')", 'cfhseg') : '', be = d.scope !== 'animal' ? bandsEditor() : '';
+  return `<section class="cfcard"><header class="cfcard__h"><b>Daily Amounts</b>${mode}</header>${be ? `<div class="cfamtbands">${be}</div>` : ''}<div class="cfbands">${withItems.map(({ f, fi }) => bandBlock(f, fi, 'amounts')).join('')}</div></section>
     ${reasonNeeded() ? whyCard() : ''}${notesCard()}`;
 }
 function whyCard() {

@@ -1,1 +1,4 @@
 .DS_Store
+
+# Project memory (names people and folders; the code goes to a public GitHub repo)
+/memory/
